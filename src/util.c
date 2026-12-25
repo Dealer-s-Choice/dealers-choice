@@ -257,7 +257,8 @@ void parse_signed(const char *s, long minv, long maxv, long *out) {
   char *endptr;
   long v = strtol(s, &endptr, 0);
 
-  if (errno == ERANGE || *endptr != '\0' || v < minv || v > maxv) {
+  /* endptr == s: no digits at all, such as the empty field in "100,,500" */
+  if (errno == ERANGE || endptr == s || *endptr != '\0' || v < minv || v > maxv) {
     dc_log(DC_LOG_ERROR, "Invalid signed integer value: '%s'", s);
     exit(EXIT_FAILURE);
   }
@@ -270,7 +271,7 @@ void parse_unsigned(const char *s, unsigned long maxv, unsigned long *out) {
   char *endptr;
   unsigned long v = strtoul(s, &endptr, 0);
 
-  if (errno == ERANGE || *endptr != '\0' || v > maxv) {
+  if (errno == ERANGE || endptr == s || *endptr != '\0' || v > maxv) {
     dc_log(DC_LOG_ERROR, "Invalid unsigned integer value: '%s'", s);
     exit(EXIT_FAILURE);
   }
