@@ -26,6 +26,7 @@
     so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,
     and even before your turn
+  + Build only the server and bot, without SDL2, with -Dgui=false
   + Optional, experimental server registry for listing internet games next to
     the LAN ones; build it with -Dregistry=true (see docs/REGISTRY.md)
   + Each server in the list has a red diamond button to connect

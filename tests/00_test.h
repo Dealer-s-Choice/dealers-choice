@@ -3,7 +3,9 @@
 #endif
 #include <assert.h>
 
+#ifndef DC_TEST_NO_GUI
 #include "client.h"
+#endif
 #include "dc_config.h"
 #include "debug.h"
 #include "game.h"

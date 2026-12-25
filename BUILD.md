@@ -23,6 +23,11 @@ build directory, use:
 
     meson configure
 
+To build only the server and the bot, without the game client, use
+`-Dgui=false`. SDL2 is not needed for this build:
+
+    meson setup _build -Dgui=false
+
 Periodically the build may break if changes were made to the subprojects. You
 can update them by using:
 
