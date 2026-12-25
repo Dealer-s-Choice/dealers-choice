@@ -13,32 +13,34 @@
 #include <string.h>
 
 #include "00_test.h"
+#include "dc_time.h"
+#include "tcpme/tests/tcpme_test_helpers.h" /* portable threads */
 
 typedef struct {
   uint16_t port;
   int result;
 } ServerArgs_t;
 
-static int SDLCALL server_thread(void *data) {
+static TC_THREAD_FN server_thread(void *data) {
   ServerArgs_t *args = (ServerArgs_t *)data;
   args->result = -1;
 
   tcpme_socket_t server_sock = tcpme_listen("127.0.0.1", args->port);
   if (!tcpme_socket_valid(server_sock)) {
     fprintf(stderr, "server: listen failed: %s\n", tcpme_get_error());
-    return -1;
+    return TC_THREAD_RET;
   }
 
   tcpme_socket_t client = TCPME_INVALID_SOCKET;
   for (int i = 0; i < 50 && !tcpme_socket_valid(client); i++) {
     client = tcpme_accept(server_sock);
-    SDL_Delay(50);
+    dc_sleep_ms(50);
   }
   tcpme_close(server_sock);
 
   if (!tcpme_socket_valid(client)) {
     fprintf(stderr, "server: no client connected within timeout\n");
-    return -1;
+    return TC_THREAD_RET;
   }
 
   /* Send nonce — zeros are fine here; the server side only checks that
@@ -48,7 +50,7 @@ static int SDLCALL server_thread(void *data) {
   if (send_all_tcp(client, nonce, NONCE_SIZE) != 0) {
     fprintf(stderr, "server: failed to send nonce\n");
     tcpme_close(client);
-    return -1;
+    return TC_THREAD_RET;
   }
 
   /* Receive the hash response — discard it; we only care that the client
@@ -58,51 +60,44 @@ static int SDLCALL server_thread(void *data) {
   tcpme_close(client);
 
   args->result = (rc < 0) ? -1 : 0;
-  return args->result;
+  return TC_THREAD_RET;
 }
 
 int main(int argc, char *argv[]) {
   (void)argc;
   (void)argv;
-  if (SDL_Init(0) != 0) {
-    fprintf(stderr, "SDL init failed: %s\n", SDL_GetError());
-    return 1;
-  }
   if (tcpme_init() != 0) {
     fprintf(stderr, "tcpme_init failed: %s\n", tcpme_get_error());
-    SDL_Quit();
     return 1;
   }
 
   uint16_t port = dc_test_port();
 
   ServerArgs_t server_args = {.port = port, .result = -1};
-  SDL_Thread *thread = SDL_CreateThread(server_thread, "auth_server", &server_args);
-  assert(thread != NULL);
+  tc_thread_t thread;
+  assert(tc_thread_create(&thread, server_thread, &server_args) == 0);
 
-  SDL_Delay(200);
+  dc_sleep_ms(200);
 
   tcpme_socket_t sock = TCPME_INVALID_SOCKET;
   for (int i = 0; i < 20 && !tcpme_socket_valid(sock); i++) {
     sock = tcpme_connect("127.0.0.1", port);
     if (!tcpme_socket_valid(sock))
-      SDL_Delay(100);
+      dc_sleep_ms(100);
   }
   assert(tcpme_socket_valid(sock));
 
   int client_rc = authenticate_with_server(sock, "");
   tcpme_close(sock);
 
-  int thread_rc;
-  SDL_WaitThread(thread, &thread_rc);
+  tc_thread_join(thread);
 
   assert(client_rc == 0);
-  assert(thread_rc == 0);
   assert(server_args.result == 0);
 
-  fprintf(stderr, "sodium_compat: handshake OK (client=%d server=%d)\n", client_rc, thread_rc);
+  fprintf(stderr, "sodium_compat: handshake OK (client=%d server=%d)\n", client_rc,
+          server_args.result);
 
   tcpme_quit();
-  SDL_Quit();
   return 0;
 }
