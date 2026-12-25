@@ -319,6 +319,33 @@ Two things it needs on this machine:
 ASAN_OPTIONS="halt_on_error=1:abort_on_error=1:print_stacktrace=1:detect_leaks=0:verify_asan_link_order=0" ./scripts/soak.sh
 ```
 
+- **`DONE: all phases passed` means the server survived, not that hands were
+  played.** `soak.sh` never checks for play. Count it in the server log:
+  `grep -c 'Received action' "$SRVLOG"`. Bots act slowly, so expect tens of
+  actions in 5 minutes, not thousands (38 in one such run); zero means the soak
+  tested nothing.
+- **A static binary leaves the bot logs almost empty.** `stdbuf` works through
+  `LD_PRELOAD`, which a static binary ignores, so stdout stays block-buffered and
+  is lost when the bot is killed. To watch play, give it a terminal:
+  `script -qefc "./dealers-choice-bot ..." bot.log`.
+
+## A server built with another compiler (Fil-C)
+
+The game-logic tests reach the server only over a socket, so a normal build's
+clients can test a server from any toolchain:
+
+```sh
+MESON_BUILD_ROOT=<server-builddir> MESON_BUILD_TEST_ROOT=<normal-builddir>/tests \
+DEALERSCHOICE_DATADIR=$PWD/data DC_DISABLE_LAN_DISCOVERY=1 DC_PORT=24001 \
+python3 tests/game_logic.py test_fold
+```
+
+Set that build up with `-Dgui=false`: it needs no SDL, and `meson test` there
+runs the core unit tests, the fuzzers and `test_server_bot` with the other
+compiler. A Fil-C violation kills the server, and `soak.sh` reports that as an
+`ANOMALY`; its sanitizer greps do not match Fil-C's own message, so read
+`$SRVLOG` for `filc`.
+
 ## Before claiming a result
 
 - The server you probed is the one you built: pid checked, log free of bind errors.
