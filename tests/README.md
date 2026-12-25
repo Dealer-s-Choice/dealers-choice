@@ -19,7 +19,7 @@ parent tree.
 
     meson test -C _build_dealers_choice -v
 
-Two groups (see `tests/meson.build`):
+Three groups (see `tests/meson.build`):
 
 - **Unit tests** — compiled C binaries that exercise specific functions
   in isolation. Includes `serialization`, `get_next_player`,
@@ -30,6 +30,11 @@ Two groups (see `tests/meson.build`):
   server binary plus C test clients over TCP and exercises full hand
   flows. Each test gets a unique TCP port derived from `base_port =
   22778` so they parallelize cleanly.
+- **Server and bot test** — `server_bot.py` runs the real server with two
+  bots and passes once both are dealt a hand.
+
+With `-Dgui=false` the game-logic tests and the unit tests of client code are
+not built, because they need SDL.
 
 ### Single test or suite
 
