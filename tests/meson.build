@@ -1,16 +1,22 @@
 no_lto = ['b_lto=false']
 
 
+# Tests of the headless core. They link only dc_core_dep, so they also build
+# with -Dgui=false. DC_TEST_NO_GUI keeps 00_test.h from including the client
+# header, which needs SDL.
 unit_tests = [
   'serialization',
   'registry',
   'get_next_player',
   'debug_print_cards',
-  'layout_cards',
   'no_peek',
   'rate_limit',
-  'ping_probe_cooldown',
   'reconnect_store',
+]
+
+gui_unit_tests = [
+  'layout_cards',
+  'ping_probe_cooldown',
   'action_trigger',
 ]
 
@@ -30,7 +36,8 @@ foreach name : unit_tests
   exe = executable(
     'test_' + name,
     [name + '.c', '00_test.c'],
-    dependencies: game_dep,
+    dependencies: dc_core_dep,
+    c_args: ['-DDC_TEST_NO_GUI'],
     override_options: no_lto,
   )
   test('test_' + name, exe, env: environment(base_env))
@@ -41,24 +48,10 @@ endforeach
 lan_discovery_exe = executable(
   'test_lan_discovery',
   'lan_discovery_test.c',
-  dependencies: game_dep,
+  dependencies: dc_core_dep,
   override_options: no_lto,
 )
 test('test_lan_discovery', lan_discovery_exe, env: environment(base_env))
-
-# Manual verification harness (NOT a registered test: runs ~12s by design,
-# longer than the ping-probe cooldown). Gated behind -Dtools so default/CI builds
-# skip it — the fast, time-injected test_ping_probe_cooldown is the CI guard.
-# With -Dtools: `meson compile` then run the binary directly.
-if get_option('tools')
-  ping_probe_flood_exe = executable(
-    'test_ping_probe_flood',
-    'ping_probe_flood.c',
-    dependencies: game_dep,
-    install: false,
-    override_options: no_lto,
-  )
-endif
 
 # All tests that bind a TCP socket get a unique port derived from base_port so
 # they can run in parallel without colliding.  Add new entries to game_logic
@@ -68,57 +61,21 @@ base_port = 22778
 sodium_compat_exe = executable(
   'test_sodium_compat',
   ['sodium_compat.c', '00_test.c'],
-  dependencies: game_dep,
-  c_args: ['-DDC_TEST_DEFAULT_PORT=' + base_port.to_string()],
+  dependencies: dc_core_dep,
+  c_args: [
+    '-DDC_TEST_NO_GUI',
+    '-DDC_TEST_DEFAULT_PORT=' + base_port.to_string(),
+  ],
   override_options: no_lto,
 )
 sodium_compat_env = environment(base_env)
 sodium_compat_env.set('DC_PORT', base_port.to_string())
 test('test_sodium_compat', sodium_compat_exe, env: sodium_compat_env)
 
-game_logic_script = files('game_logic.py')
-
-game_logic = [
-  'fold',
-  'check',
-  '5_card_showdown',
-  '5_card_draw',
-  '5_card_triple_draw',
-  '5_card_stud',
-  'kick_ban',
-  'texas_holdem',
-  'raises',
-]
-
-port = base_port + 1
-foreach name : game_logic
-  exe = executable(
-    'test_' + name,
-    [name + '.c', '00_test.c'],
-    dependencies: game_dep,
-    c_args: ['-DDC_TEST_DEFAULT_PORT=' + port.to_string()],
-    override_options: no_lto,
-  )
-
-  env = environment(base_env)
-  env.set('DC_PORT', port.to_string())
-
-  test(
-    'test_' + name,
-    game_logic_script,
-    args: ['test_' + name],
-    env: env,
-    timeout: 90,
-    depends: [_lib, exe_target],
-  )
-
-  port += 1
-endforeach
-
 pokeval_fuzz_exe = executable(
   'test_pokeval_fuzz',
   'pokeval_fuzz.c',
-  dependencies: game_dep,
+  dependencies: dc_core_dep,
   override_options: no_lto,
 )
 
@@ -163,7 +120,7 @@ foreach name : fuzz_parsers
   exe = executable(
     'test_' + name,
     name + '.c',
-    dependencies: game_dep,
+    dependencies: dc_core_dep,
     override_options: no_lto,
   )
   fuzz_env = base_env
@@ -194,3 +151,71 @@ add_test_setup(
     },
   ),
 )
+
+# Everything below uses SDL or the GUI library.
+if not build_gui
+  subdir_done()
+endif
+
+foreach name : gui_unit_tests
+  exe = executable(
+    'test_' + name,
+    [name + '.c', '00_test.c'],
+    dependencies: game_dep,
+    override_options: no_lto,
+  )
+  test('test_' + name, exe, env: environment(base_env))
+endforeach
+
+# Manual verification harness (NOT a registered test: runs ~12s by design,
+# longer than the ping-probe cooldown). Gated behind -Dtools so default/CI builds
+# skip it — the fast, time-injected test_ping_probe_cooldown is the CI guard.
+# With -Dtools: `meson compile` then run the binary directly.
+if get_option('tools')
+  ping_probe_flood_exe = executable(
+    'test_ping_probe_flood',
+    'ping_probe_flood.c',
+    dependencies: game_dep,
+    install: false,
+    override_options: no_lto,
+  )
+endif
+
+game_logic_script = files('game_logic.py')
+
+game_logic = [
+  'fold',
+  'check',
+  '5_card_showdown',
+  '5_card_draw',
+  '5_card_triple_draw',
+  '5_card_stud',
+  'kick_ban',
+  'texas_holdem',
+  'raises',
+]
+
+port = base_port + 1
+foreach name : game_logic
+  exe = executable(
+    'test_' + name,
+    [name + '.c', '00_test.c'],
+    dependencies: game_dep,
+    c_args: ['-DDC_TEST_DEFAULT_PORT=' + port.to_string()],
+    override_options: no_lto,
+  )
+
+  env = environment(base_env)
+  env.set('DC_PORT', port.to_string())
+
+  test(
+    'test_' + name,
+    game_logic_script,
+    args: ['test_' + name],
+    env: env,
+    timeout: 90,
+    depends: [_lib, exe_target],
+  )
+
+  port += 1
+endforeach

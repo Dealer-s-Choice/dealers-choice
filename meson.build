@@ -82,14 +82,9 @@ canfigger_dep = dependency(
 
 protobuf_dep = dependency('libprotobuf-c')
 
-conf = configuration_data()
+build_gui = get_option('gui')
 
-miniaudio_dep = dependency(
-  'miniaudio',
-  version: '0.11.26',
-  required: false,
-  fallback: ['miniaudio', 'miniaudio_dep'],
-)
+conf = configuration_data()
 
 shared_dep = [
   canfigger_dep,
@@ -129,17 +124,27 @@ foreach dep : dep_names
   shared_dep += dependency(dep)
 endforeach
 
-client_only_deps = []
-foreach dep : client_only_dep_names
-  client_only_deps += dependency(dep)
-endforeach
-foreach pair : client_only_deps_versioned
-  client_only_deps += dependency(pair[0], version: pair[1])
-endforeach
-
 # GUI-only dependencies: SDL and audio. The headless core library (libdc_core)
-# links none of these; only the GUI binary does.
-gui_deps = client_only_deps + [dependency('SDL2'), miniaudio_dep]
+# links none of these; only the GUI binary does. With -Dgui=false they are not
+# even looked up, so a server-only build needs no SDL installed.
+if build_gui
+  miniaudio_dep = dependency(
+    'miniaudio',
+    version: '0.11.26',
+    required: false,
+    fallback: ['miniaudio', 'miniaudio_dep'],
+  )
+
+  client_only_deps = []
+  foreach dep : client_only_dep_names
+    client_only_deps += dependency(dep)
+  endforeach
+  foreach pair : client_only_deps_versioned
+    client_only_deps += dependency(pair[0], version: pair[1])
+  endforeach
+
+  gui_deps = client_only_deps + [dependency('SDL2'), miniaudio_dep]
+endif
 
 shared_inc = [
   include_directories(
@@ -210,34 +215,36 @@ dc_core_dep = declare_dependency(
 )
 
 # GUI library: rendering, widgets, menus. Adds SDL + audio on top of the core.
-_lib = static_library(
-  'game',
-  [gui_src, widgets_src],
-  dependencies: [dc_core_dep] + gui_deps,
-  include_directories: shared_inc,
-)
+if build_gui
+  _lib = static_library(
+    'game',
+    [gui_src, widgets_src],
+    dependencies: [dc_core_dep] + gui_deps,
+    include_directories: shared_inc,
+  )
 
-game_dep = declare_dependency(
-  link_with: _lib,
-  dependencies: [dc_core_dep] + gui_deps,
-  include_directories: [shared_inc, include_directories('.')],
-)
+  game_dep = declare_dependency(
+    link_with: _lib,
+    dependencies: [dc_core_dep] + gui_deps,
+    include_directories: [shared_inc, include_directories('.')],
+  )
 
-exe_sources = ['src/main.c']
-if platform_is_windows
-  windows = import('windows')
-  exe_sources += windows.compile_resources(
-    'icons/dealers-choice.rc',
-    depend_files: ['icons/dealers-choice.ico'],
+  exe_sources = ['src/main.c']
+  if platform_is_windows
+    windows = import('windows')
+    exe_sources += windows.compile_resources(
+      'icons/dealers-choice.rc',
+      depend_files: ['icons/dealers-choice.ico'],
+    )
+  endif
+
+  exe_target = executable(
+    meson.project_name(),
+    exe_sources,
+    dependencies: game_dep,
+    install: true,
   )
 endif
-
-exe_target = executable(
-  meson.project_name(),
-  exe_sources,
-  dependencies: game_dep,
-  install: true,
-)
 
 executable(
   meson.project_name() + '-bot',
@@ -309,12 +316,21 @@ run_target(
 
 # common.conf is not installed -- creating it is how an operator opts in (see
 # docs/REGISTRY.md). The copy in data/ is the template, and what tests read.
-install_subdir(
-  'data',
-  install_dir: get_option('datadir') / meson.project_name(),
-  strip_directory: true,
-  exclude_files: ['common.conf'],
-)
+if build_gui
+  install_subdir(
+    'data',
+    install_dir: get_option('datadir') / meson.project_name(),
+    strip_directory: true,
+    exclude_files: ['common.conf'],
+  )
+else
+  # The rest of data/ is fonts, images, sounds and layout.conf, which only the
+  # client reads.
+  install_data(
+    'data/server.conf',
+    install_dir: get_option('datadir') / meson.project_name(),
+  )
+endif
 
 install_data(
   files('ChangeLog', 'LICENSE', 'README.md'),
@@ -345,7 +361,7 @@ install_subdir('docs', install_dir: get_option('docdir'))
 
 #install_data(files('LICENSE'), install_dir: license_dir)
 
-if not platform_is_windows
+if build_gui and not platform_is_windows
   install_data(
     'dealers-choice.desktop',
     install_dir: get_option('datadir') / 'applications',

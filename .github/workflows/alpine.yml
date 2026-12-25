@@ -40,3 +40,23 @@ jobs:
         run: meson compile -C _build
       - name: Test
         run: meson test --no-stdsplit -v -C _build
+
+  # No SDL packages here on purpose: this fails if the headless programs or
+  # their tests start to need SDL.
+  headless:
+    name: headless, no SDL
+    runs-on: ubuntu-latest
+    container: alpine:3.20
+    steps:
+      - name: Install dependencies
+        run: |
+          apk add --no-cache \
+            build-base meson samurai pkgconf git gettext-dev python3 \
+            libsodium-dev protobuf-c-dev
+      - uses: actions/checkout@v7
+      - name: Meson setup
+        run: meson setup _build -Dgui=false -Dregistry=true
+      - name: Build
+        run: meson compile -C _build
+      - name: Test
+        run: meson test --no-stdsplit -v -C _build

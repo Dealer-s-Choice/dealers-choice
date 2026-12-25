@@ -4,6 +4,9 @@ option('gen_protobuf', type : 'boolean', value : false,
 option('docdir', type : 'string', value : 'share/doc/dealers-choice',
        description : 'directory where the documentation should be installed to')
 
+option('gui', type : 'boolean', value : true,
+       description : 'build the GUI client (needs SDL2, SDL2_ttf and SDL2_image). When false, only the headless programs are built')
+
 option('nls', type : 'boolean', value : true,
        description : 'include native language support (install translations)')
 
