@@ -72,6 +72,18 @@ sodium_compat_env = environment(base_env)
 sodium_compat_env.set('DC_PORT', base_port.to_string())
 test('test_sodium_compat', sodium_compat_exe, env: sodium_compat_env)
 
+# The server and bot programs themselves, with no test client: two bots must log
+# in and be dealt a hand. The only test that runs them when gui=false.
+server_bot_env = environment(base_env)
+server_bot_env.set('DC_PORT', (base_port + 1).to_string())
+test(
+  'test_server_bot',
+  files('server_bot.py'),
+  env: server_bot_env,
+  timeout: 180,
+  depends: [server_target, bot_target],
+)
+
 pokeval_fuzz_exe = executable(
   'test_pokeval_fuzz',
   'pokeval_fuzz.c',
@@ -195,7 +207,7 @@ game_logic = [
   'raises',
 ]
 
-port = base_port + 1
+port = base_port + 2
 foreach name : game_logic
   exe = executable(
     'test_' + name,

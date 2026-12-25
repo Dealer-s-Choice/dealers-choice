@@ -246,7 +246,7 @@ if build_gui
   )
 endif
 
-executable(
+bot_target = executable(
   meson.project_name() + '-bot',
   ['src/bot.c'],
   dependencies: dc_core_dep,
@@ -255,7 +255,7 @@ executable(
 
 # Headless server: the same server engine, linking only libdc_core (no
 # SDL/audio).  Closes #310/#34.
-executable(
+server_target = executable(
   meson.project_name() + '-server',
   ['src/server/server_main.c'],
   dependencies: dc_core_dep,
