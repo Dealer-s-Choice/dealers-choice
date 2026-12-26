@@ -39,6 +39,12 @@
 #include "net/registry.h"
 #include "util.h"
 
+/* Delimiter for canfigger_parse_file() when the values are free text: a line
+ * never contains '\n', so nothing is split off and a comma stays part of the
+ * value. (canfigger 0.3.3 also takes '\0' for this; earlier versions read past
+ * the end of the line when given one.) */
+#define CFG_NO_ATTRIBUTES '\n'
+
 /* Atomically replace dst with src. POSIX rename() does this directly; on
  * Windows rename() fails if dst exists, so use MoveFileExA with replace. */
 static int replace_file(const char *src, const char *dst) {
@@ -331,6 +337,17 @@ void player_config_set_field(PlayerConfig_t *cfg, size_t entry_idx, const char *
   config_set_from_string_real(cfg, &player_config_entries[entry_idx], val);
 }
 
+/* Parse a number from a comma-separated list. An empty one is an error, as in
+ * parse_unsigned(), but "Invalid value ''" would not say where to look. */
+static void parse_list_unsigned(const char *key, const char *s, unsigned long maxv,
+                                unsigned long *out) {
+  if (*s == '\0') {
+    dc_log(DC_LOG_ERROR, "Empty value in '%s'; check it for an extra comma", key);
+    exit(EXIT_FAILURE);
+  }
+  parse_unsigned(s, maxv, out);
+}
+
 /* Read the shared registry list from <data_dir>/common.conf, if present (read by
  * both the server, to publish, and the client, to browse). dnsmasq-style: one registry
  * per line, the host is the value and an optional port is the first attribute:
@@ -369,7 +386,7 @@ void get_common_registries(const char *data_dir, char host[][REGISTRY_HOST_LEN],
       bool first = true;
       while (attr) {
         if (first) {
-          parse_unsigned(attr, UINT16_MAX, &p); /* exits on a malformed port */
+          parse_list_unsigned("registry", attr, UINT16_MAX, &p); /* exits on a malformed port */
           first = false;
         }
         canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
@@ -381,6 +398,18 @@ void get_common_registries(const char *data_dir, char host[][REGISTRY_HOST_LEN],
       parse_unsigned(cfg_node->value, UINT16_MAX, &p); /* exits on a malformed port */
       *lan_discovery_port = (uint16_t)p;
     }
+    canfigger_free_current_key_node_advance(&cfg_node);
+  }
+}
+
+/* server.conf is split on commas for bet_amounts, which would cut a password at
+ * its first comma, so the password is read in a pass of its own. */
+static void read_server_password(const char *pathname, ServerConfig_t *config) {
+  struct Canfigger *cfg_node = canfigger_parse_file(pathname, CFG_NO_ATTRIBUTES);
+  while (cfg_node) {
+    if (strcasecmp(cfg_node->key, "password") == 0)
+      snprintf(config->password, sizeof(config->password), "%s",
+               cfg_node->value ? cfg_node->value : "");
     canfigger_free_current_key_node_advance(&cfg_node);
   }
 }
@@ -400,9 +429,10 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
 
   printf("Reading server config: %s\n", path->server_conf_name);
   struct Canfigger *cfg_node = canfigger_parse_file(path->server_conf_name, ',');
-  free(path->server_conf_name);
-  if (!cfg_node)
+  if (!cfg_node) {
+    free(path->server_conf_name);
     exit(EXIT_FAILURE);
+  }
 
   // Track which keys were found
   bool found_keys[MAX_SERVER_CONFIG_ENTRIES];
@@ -417,7 +447,7 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
       canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
       while (attr && config.bet_amount_count < MAX_BET_AMOUNTS) {
         unsigned long v;
-        parse_unsigned(attr, UINT32_MAX, &v);
+        parse_list_unsigned("bet_amounts", attr, UINT32_MAX, &v);
         config.bet_amounts[config.bet_amount_count++] = (uint32_t)v;
         canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
       }
@@ -447,6 +477,9 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
     if (!found_keys[i])
       config_set_from_string_real(&config, &server_config_entries[i],
                                   server_config_entries[i].default_value);
+
+  read_server_password(path->server_conf_name, &config);
+  free(path->server_conf_name);
 
   config.end_of_game_timeout_ms *= 1000;
   config.action_timeout_ms *= 1000;
@@ -502,7 +535,8 @@ PlayerConfig_t get_player_config(void) {
   }
 
   printf("Reading config: %s\n", cfg_pathname);
-  struct Canfigger *cfg_node = canfigger_parse_file(cfg_pathname, ',');
+  /* No player.conf setting is a list, and nick and password may hold commas. */
+  struct Canfigger *cfg_node = canfigger_parse_file(cfg_pathname, CFG_NO_ATTRIBUTES);
   if (!cfg_node) {
     if (check_pathname_state(cfg_pathname) == PATH_NOT_FOUND) {
       printf("Creating %s\n", cfg_pathname);

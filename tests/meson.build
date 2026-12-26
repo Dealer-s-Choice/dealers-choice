@@ -12,6 +12,7 @@ unit_tests = [
   'no_peek',
   'rate_limit',
   'reconnect_store',
+  'config_commas',
 ]
 
 gui_unit_tests = [

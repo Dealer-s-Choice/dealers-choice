@@ -47,6 +47,7 @@
     are kept for you; rejoin the same server with the same name to carry on
     with the same stack. The seat is given up if a new player needs it, or
     when the server stops
+  * Names and passwords in the config files may now contain commas
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 
