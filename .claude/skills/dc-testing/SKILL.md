@@ -285,7 +285,7 @@ trigger rule with synthetic SDL_Events and needs no display at all.
 
 ## Match the test to the change
 
-The full suite is 57 tests and many are multi-second socket tests, so running all
+The full suite is 65 tests and many are multi-second socket tests, so running all
 of it after a comment or logging change is wasted time. Run what the change can
 break:
 
@@ -293,6 +293,10 @@ break:
 meson test -C <builddir> test_registry          # one test
 meson test -C <builddir> --suite dealers-choice # everything
 ```
+
+Run one build's suite at a time. Every build gives its tests the same ports, so
+two suites running at once on one machine fail with "Address already in use". A
+suite in a container with its own network can run alongside.
 
 Reserve the full run for changes to the server loop, the wire protocol, or
 anything touching shared state — and for the point just before committing. A
