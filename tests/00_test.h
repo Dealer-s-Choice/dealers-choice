@@ -19,6 +19,16 @@
 extern const uint32_t n_ms;
 extern int n_passes;
 
+#ifndef DC_TEST_NO_GUI
+/* Read until the server closes this client's connection, for up to 10 s. */
+bool wait_for_close(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8_t client_id);
+
+/* Read until this client sees that it is `turn`'s move, in or out of a draw, for
+ * up to 10 s: well under the 30 s action timeout. */
+bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8_t client_id,
+                   int8_t turn, bool draw_phase);
+#endif
+
 /* The port a socket test binds when DC_PORT isn't in the environment. tests/
  * meson.build owns port allocation and injects each test's unique port via
  * -DDC_TEST_DEFAULT_PORT, so a by-hand binary run picks the same port CI gave

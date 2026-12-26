@@ -220,6 +220,7 @@ game_logic = [
   '5_card_triple_draw',
   '5_card_stud',
   'kick_ban',
+  'disconnects',
   'texas_holdem',
   'raises',
 ]

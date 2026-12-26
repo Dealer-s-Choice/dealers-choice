@@ -61,26 +61,27 @@ void game_five_card_draw(ArgsBroadcastGameState_t *args, Player_t *players_array
 
     args->game_state->draw_phase = true; /* gates client discard pre-select */
     broadcast_game_state(args);
-    turn = *args->starting_turn;
 
-    do {
+    /* By seat, from the player who acts first. *starting_turn moves to the next
+     * player if that one leaves, so it cannot mark the end of the draw. */
+    const int first_seat = (*args->starting_turn)->id;
+    for (int seat = 0; seat < MAX_PLAYERS; seat++) {
+      turn = &players_array[(first_seat + seat) % MAX_PLAYERS];
+      if (!turn->in || !turn->is_connected)
+        continue;
       args->turn_id = turn->id;
       verbose_printf("turn->id: %d\n", turn->id);
 
       broadcast_turn_id(args);
 
       ELoop_t d = handle_draw(args, args->clients[turn->id], turn->id, deck);
-      if (d == LOOP_BREAK) {
-        // broadcast_game_state(args);
-        if (args->game_state->player_count == 1) {
-          award_last_player_in_game(args, turn, &results);
-          break;
-        }
-      } else if (d != LOOP_OK)
+      if (args->game_state->player_count == 1) {
+        award_last_player_in_game(args, turn, &results);
+        break;
+      }
+      if (d != LOOP_OK && d != LOOP_BREAK)
         printf("Failed to receive cards or player disconnected: %d\n", turn->id);
-
-      turn = get_next_player(players_array, turn->id);
-    } while (turn && turn != *args->starting_turn);
+    }
     args->game_state->draw_phase = false;
     broadcast_game_state(args);
     if (results.n_winners > 0)

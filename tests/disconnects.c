@@ -1,0 +1,84 @@
+/* disconnects.c -- the server removes a client that sends a malformed lobby
+ * message, and a player who leaves during a draw does not cost the others
+ * theirs.
+ *
+ * Five clients join. Client 3 sends a message too short to hold an opcode, and
+ * client 4 sends part of a message and stops; both must be disconnected. The
+ * other three play 5-card draw. The dealer is player 0, so player 1 is first to
+ * draw, and leaves instead. Players 2 and 0 must still be asked. */
+
+#include "00_test.h"
+
+#define N_CLIENTS 5
+
+static SocketContext_t socket_context[N_CLIENTS];
+static GameSettings_t game_settings[N_CLIENTS];
+static GameState_t game_state[N_CLIENTS];
+static ClientState_t client_state[N_CLIENTS];
+
+static bool closed(int i) {
+  return wait_for_close(&socket_context[i], &game_state[i], &client_state[i],
+                        game_settings[i].client_id);
+}
+
+/* Wait until client i sees that it is its own move, in or out of a draw. */
+static bool my_turn(int i, bool draw_phase) {
+  return wait_for_turn(&socket_context[i], &game_state[i], &client_state[i],
+                       game_settings[i].client_id, i, draw_phase);
+}
+
+int main(void) {
+  assert(SDL_Init(0) == 0);
+  assert(tcpme_init() == 0);
+  dc_test_mode = true;
+
+  PlayerConfig_t player_config = get_player_config();
+  CliArgs_t cli_args = {0};
+  Path_t path = {0};
+  for (int i = 0; i < N_CLIENTS; i++) {
+    get_socket_context_and_run_client(&player_config, &cli_args, "127.0.0.1", dc_test_port(), NULL,
+                                      NULL, &path, NULL, &socket_context[i]);
+    assert(tcpme_socket_valid(socket_context[i].sock));
+    recv_game_settings(socket_context[i].sock, socket_context[i].set, &game_settings[i]);
+    SDL_Delay(n_ms);
+  }
+
+  uint8_t short_frame[5] = {0};
+  tcpme_put_be32(short_frame, 1);
+  assert(send_all_tcp(socket_context[3].sock, short_frame, sizeof(short_frame)) == 0);
+  assert(closed(3));
+
+  uint8_t partial_frame[6] = {0};
+  tcpme_put_be32(partial_frame, 10);
+  assert(send_all_tcp(socket_context[4].sock, partial_frame, sizeof(partial_frame)) == 0);
+  assert(closed(4));
+
+  assert(send_game_select(socket_context[0].sock, game_choices[FIVE_CARD_DRAW].game_type, false) ==
+         0);
+  const int8_t order[] = {1, 2, 0};
+  for (int i = 0; i < 3; i++) {
+    assert(my_turn(order[i], false));
+    assert(send_player_action(&client_state[order[i]], socket_context[order[i]].sock, ACTION_CHECK,
+                              0) == 0);
+  }
+
+  assert(my_turn(1, true));
+  socket_cleanup(&socket_context[1]);
+
+  const uint8_t discard_indices[MAX_HAND_SIZE] = {0};
+  const int8_t still_to_draw[] = {2, 0};
+  for (int i = 0; i < 2; i++) {
+    const int8_t id = still_to_draw[i];
+    assert(my_turn(id, true));
+    send_discards_request_new_cards(socket_context[id].sock, discard_indices, 1);
+  }
+  assert(my_turn(2, false));
+
+  socket_cleanup(&socket_context[0]);
+  socket_cleanup(&socket_context[2]);
+  socket_cleanup(&socket_context[3]);
+  socket_cleanup(&socket_context[4]);
+  tcpme_quit();
+  SDL_Quit();
+  return 0;
+}

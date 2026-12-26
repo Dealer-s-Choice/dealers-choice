@@ -51,6 +51,7 @@
   * bugfix: server hung if a player left just as a hand started
   * bugfix: one lost connection could disconnect another player
   * bugfix: out-of-bounds read in the server on a malformed lobby message
+  * bugfix: players missed their draw if the first player to draw left
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 
