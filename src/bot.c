@@ -55,7 +55,7 @@
  *   - Otherwise: keep the single best card, draw 4
  *
  * Lowball (California lowball): keep unpaired cards with face <= 8
- * (ace counts low), discard everything else.
+ * (ace counts low), discard everything else, up to 4 cards.
  */
 static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size, bool lowball,
                                    uint8_t *discard_indices) {
@@ -91,6 +91,14 @@ static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size
       bool paired = (face_count[c.face_val] > 1);
       if (high || paired)
         discard_indices[n_discard++] = (uint8_t)valid[k];
+    }
+    /* At most 4 cards can be discarded. If all 5 are bad, keep the lowest. */
+    if (n_discard == POKEVAL_HAND_SIZE) {
+      int lowest = 0;
+      for (int k = 1; k < n_discard; k++)
+        if (hand->card[discard_indices[k]].face_val < hand->card[discard_indices[lowest]].face_val)
+          lowest = k;
+      discard_indices[lowest] = discard_indices[--n_discard];
     }
     return n_discard;
   }
