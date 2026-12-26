@@ -18,7 +18,7 @@ jobs:
   docker:
     name: build-env_${{ matrix.tag }}
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -27,6 +27,9 @@ jobs:
           - os: ubuntu-latest
             tag: tumbleweed
             platform: linux/s390x
+          - os: ubuntu-latest
+            tag: filc
+            platform: linux/amd64
     runs-on: ${{ matrix.os }}
     env:
       REGISTRY_IMAGE: ghcr.io/dealer-s-choice/build_env

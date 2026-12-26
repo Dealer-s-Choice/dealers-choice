@@ -1,0 +1,76 @@
+# Build-environment image for building the headless programs with Fil-C, a
+# memory-safe C compiler (https://fil-c.org). x86_64 only.
+#
+# Fil-C has its own ABI, so every library must be built with it. The ones the
+# server needs are in /opt/filc-deps. CC and PKG_CONFIG_LIBDIR are already set:
+#
+#   meson setup _build -Dgui=false -Dregistry=true -Dprefer_static=true \
+#     -Dc_link_args=-static
+FROM ubuntu:24.04
+
+# binutils, linux-libc-dev: Fil-C uses the system's ld and kernel headers.
+# patchelf: used by Fil-C's setup.sh.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    binutils \
+    ca-certificates \
+    curl \
+    git \
+    linux-libc-dev \
+    make \
+    meson \
+    ninja-build \
+    patchelf \
+    pkg-config \
+    python3 \
+    xz-utils \
+  && rm -rf /var/lib/apt/lists/*
+
+ARG FILC_VERSION=0.687
+ARG FILC_SHA256=aab538401f78a47ab261ee79afed8c6b99e1d4848e263ae159a75b03c1288da1
+# setup.sh writes absolute paths into the libraries, so it has to run in the
+# final location.
+RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/filc.tar.xz \
+    "https://github.com/pizlonator/fil-c/releases/download/v${FILC_VERSION}/filc-${FILC_VERSION}-linux-x86_64.tar.xz" \
+  && echo "${FILC_SHA256}  /tmp/filc.tar.xz" | sha256sum -c - \
+  && mkdir /opt/filc \
+  && tar -xJf /tmp/filc.tar.xz -C /opt/filc --strip-components=1 --no-same-owner \
+  && rm /tmp/filc.tar.xz \
+  && cd /opt/filc \
+  && ./setup.sh \
+  && ln -s /opt/filc/build/bin/clang /usr/local/bin/filc
+
+ENV CC=filc
+# LIBDIR rather than PATH, so the system's ordinary libraries are never found.
+ENV PKG_CONFIG_LIBDIR=/opt/filc-deps/lib/pkgconfig
+
+ARG SODIUM_VERSION=1.0.22
+ARG SODIUM_SHA256=adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349
+RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/sodium.tar.gz \
+    "https://github.com/jedisct1/libsodium/releases/download/${SODIUM_VERSION}-RELEASE/libsodium-${SODIUM_VERSION}.tar.gz" \
+  && echo "${SODIUM_SHA256}  /tmp/sodium.tar.gz" | sha256sum -c - \
+  && mkdir /tmp/sodium \
+  && tar -xzf /tmp/sodium.tar.gz -C /tmp/sodium --strip-components=1 --no-same-owner \
+  && cd /tmp/sodium \
+  && ./configure --prefix=/opt/filc-deps --disable-shared \
+  && make -j"$(nproc)" \
+  && make install \
+  && rm -rf /tmp/sodium /tmp/sodium.tar.gz
+
+# Static only: protobuf-c's shared library exports a fixed list of symbol names,
+# which Fil-C changes, so the .so would export nothing. protoc is not needed,
+# because the generated files are committed.
+ARG PROTOBUF_C_VERSION=1.5.2
+ARG PROTOBUF_C_SHA256=e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24
+RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/protobuf-c.tar.gz \
+    "https://github.com/protobuf-c/protobuf-c/releases/download/v${PROTOBUF_C_VERSION}/protobuf-c-${PROTOBUF_C_VERSION}.tar.gz" \
+  && echo "${PROTOBUF_C_SHA256}  /tmp/protobuf-c.tar.gz" | sha256sum -c - \
+  && mkdir /tmp/protobuf-c \
+  && tar -xzf /tmp/protobuf-c.tar.gz -C /tmp/protobuf-c --strip-components=1 --no-same-owner \
+  && cd /tmp/protobuf-c \
+  && ./configure --prefix=/opt/filc-deps --disable-shared --disable-protoc \
+  && make -j"$(nproc)" \
+  && make install \
+  && rm -rf /tmp/protobuf-c /tmp/protobuf-c.tar.gz
+
+CMD ["/bin/bash", "-l"]
