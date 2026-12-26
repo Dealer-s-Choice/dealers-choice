@@ -85,6 +85,22 @@ test(
   depends: [server_target, bot_target],
 )
 
+# A player who leaves between the dealer's choice of game and the deal.
+port = base_port + 2
+foreach who : ['dealer', 'other']
+  env = environment(base_env)
+  env.set('DC_PORT', port.to_string())
+  test(
+    'test_disconnect_at_deal_' + who,
+    files('disconnect_at_deal.py'),
+    args: [who],
+    env: env,
+    timeout: 180,
+    depends: [server_target, bot_target],
+  )
+  port += 1
+endforeach
+
 pokeval_fuzz_exe = executable(
   'test_pokeval_fuzz',
   'pokeval_fuzz.c',
@@ -208,7 +224,6 @@ game_logic = [
   'raises',
 ]
 
-port = base_port + 2
 foreach name : game_logic
   exe = executable(
     'test_' + name,

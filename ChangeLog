@@ -48,6 +48,9 @@
     with the same stack. The seat is given up if a new player needs it, or
     when the server stops
   * Names and passwords in the config files may now contain commas
+  * bugfix: server hung if a player left just as a hand started
+  * bugfix: one lost connection could disconnect another player
+  * bugfix: out-of-bounds read in the server on a malformed lobby message
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 

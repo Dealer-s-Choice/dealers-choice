@@ -32,6 +32,8 @@ Three groups (see `tests/meson.build`):
   22778` so they parallelize cleanly.
 - **Server and bot test** — `server_bot.py` runs the real server with two
   bots and passes once both are dealt a hand.
+- **Disconnect-at-deal test** — `disconnect_at_deal.py` disconnects a bot just
+  after the dealer chooses a game and requires that the hand still starts.
 
 With `-Dgui=false` the game-logic tests and the unit tests of client code are
 not built, because they need SDL.

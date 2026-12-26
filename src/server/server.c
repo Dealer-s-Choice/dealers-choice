@@ -109,7 +109,10 @@ static bool rate_limit_check(const char *ip_str, uint32_t max_per_minute) {
 }
 #define MAX_WILDS 4
 
-#define PING_THRESHOLD 1000
+/* How long the lobby must be silent before a hand starts, and the longest to
+ * wait for that. */
+#define LOBBY_QUIET_MS 1000
+#define LOBBY_DISCARD_MAX_MS 3000
 
 /* Network-health diagnostics (#307), all gated behind --verbose via dc_log.
  * Thresholds are tunable; they flag anomalies, not every message. */
@@ -428,7 +431,10 @@ void broadcast_game_state(ArgsBroadcastGameState_t *args) {
     if (send_all_tcp(args->clients[i], &size_net, sizeof(size_net)) != 0 ||
         send_all_tcp(args->clients[i], data, size) != 0) {
       dc_log(DC_LOG_WARN, "Failed to send game state to client %d", i);
-      handle_disconnections(args);
+      /* Remove this client only. Reading the other sockets here would act on
+       * old ready flags: a client whose message was already read would be read
+       * again, time out, and be removed too. */
+      remove_disconnected_player(args, (int8_t)i);
     } else {
       uint32_t send_ms = dc_get_ticks() - send_start;
       if (send_ms >= SLOW_SEND_WARN_MS)
@@ -455,10 +461,9 @@ static void send_game_settings(ArgsBroadcastGameState_t *args, tcpme_socket_t so
   tcpme_put_be32((uint8_t *)&size_net, (uint32_t)size);
 
   // fprintf(stderr, "sending to %d\n", i);
-  if (send_all_tcp(sock, &size_net, sizeof(size_net)) != 0 || send_all_tcp(sock, data, size) != 0) {
+  /* If this fails, so does the broadcast that follows, which removes the client. */
+  if (send_all_tcp(sock, &size_net, sizeof(size_net)) != 0 || send_all_tcp(sock, data, size) != 0)
     dc_log(DC_LOG_WARN, "Failed to send game settings to client");
-    handle_disconnections(args);
-  }
   free(data);
 }
 
@@ -723,7 +728,9 @@ void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id)
        * lives on play_game's (returned) stack frame.  Without this guard
        * we'd dereference dead stack memory (caught by ASan as
        * stack-use-after-return). */
-      if (args->starting_turn && *args->starting_turn && args->game_state->player_count > 1)
+      /* Even when only one player is left: the walks around the table stop on
+       * reaching *starting_turn, so it has to be someone they can reach. */
+      if (args->starting_turn && *args->starting_turn && args->game_state->player_count > 0)
         if ((*args->starting_turn)->id == id)
           *args->starting_turn = get_next_player(args->game_state->player, id);
     }
@@ -1054,24 +1061,46 @@ static void do_socket_cleanup(tcpme_socket_t sock, tcpme_set_t *socket_set, bool
   }
 }
 
-static void flush_client_socket(tcpme_socket_t sock) {
-  char buffer[512];
-  int len;
-  tcpme_set_t *tmp_set = tcpme_alloc_set(1);
-  if (!tmp_set)
+/* Wait for the lobby's traffic (ping responses, mostly) to stop before a hand
+ * starts, discarding it, and remove any client that has gone.
+ *
+ * The wait is capped, so a client that never stops sending cannot hold up the
+ * table. A closed socket always polls as ready, so one is taken out of the wait
+ * as soon as it is seen; waiting on it would never end. */
+static void discard_lobby_traffic(ArgsBroadcastGameState_t *args) {
+  tcpme_set_t *waiting = tcpme_alloc_set(MAX_CLIENTS);
+  if (!waiting)
     return;
-  tcpme_add_socket(tmp_set, sock);
+  for (int i = 0; i < MAX_CLIENTS; i++)
+    if (tcpme_socket_valid(args->clients[i]))
+      tcpme_add_socket(waiting, args->clients[i]);
 
-  for (;;) {
-    if (tcpme_check_sockets(tmp_set, 0) <= 0)
+  bool gone[MAX_CLIENTS] = {false};
+  const uint32_t start = dc_get_ticks();
+  uint32_t elapsed;
+  while ((elapsed = dc_get_ticks() - start) < LOBBY_DISCARD_MAX_MS) {
+    const uint32_t left = LOBBY_DISCARD_MAX_MS - elapsed;
+    int n_ready = tcpme_check_sockets(waiting, left < LOBBY_QUIET_MS ? left : LOBBY_QUIET_MS);
+    if (n_ready == -1)
+      dc_log(DC_LOG_ERROR, "tcpme_check_sockets: %s", tcpme_get_error());
+    if (n_ready <= 0)
       break;
-    if (!tcpme_socket_ready(tmp_set, sock))
-      break;
-    len = tcpme_recv(sock, buffer, sizeof(buffer));
-    if (len <= 0)
-      break;
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+      char buffer[512];
+      if (gone[i] || !tcpme_socket_valid(args->clients[i]) ||
+          !tcpme_socket_ready(waiting, args->clients[i]))
+        continue;
+      if (tcpme_recv(args->clients[i], buffer, sizeof(buffer)) <= 0) {
+        gone[i] = true;
+        tcpme_del_socket(waiting, args->clients[i]);
+      }
+    }
   }
-  tcpme_free_set(tmp_set);
+  tcpme_free_set(waiting);
+
+  for (int8_t i = 0; i < MAX_CLIENTS; i++)
+    if (gone[i] && tcpme_socket_valid(args->clients[i]))
+      remove_disconnected_player(args, i);
 }
 
 static int send_nonce(tcpme_socket_t sock, unsigned char nonce[NONCE_SIZE]) {
@@ -1776,8 +1805,10 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
           }
 
           uint32_t size = tcpme_get_be32((const uint8_t *)&size_net);
-          if (size == 0 || size > 65536) {
+          if (size < OPCODE_SIZE || size > 65536) {
             dc_log(DC_LOG_WARN, "[NET] Invalid message size from client %d: %u", i, size);
+            /* The payload is still unread, so the next frame would be misread. */
+            remove_disconnected_player(&args_broadcast_game_state, i);
             continue;
           }
 
@@ -1785,12 +1816,14 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
           uint8_t *buffer = malloc(size);
           if (!buffer) {
             dc_log(DC_LOG_ERROR, "[NET] Memory allocation failed for client %d", i);
+            remove_disconnected_player(&args_broadcast_game_state, i);
             continue;
           }
 
           if (recv_frame_bounded(clients[i], buffer, size) <= 0) {
             dc_log(DC_LOG_WARN, "[NET] Disconnection while reading payload from client %d", i);
             free(buffer);
+            remove_disconnected_player(&args_broadcast_game_state, i);
             continue;
           }
 
@@ -1832,26 +1865,16 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
             args_broadcast_game_state.deuces_wild = (payload.deuces_wild != 0);
 
             if (i == *dealer_id) {
-              verbose_printf("Dealer selected game: %d (deuces wild: %d)\n", payload.game_type,
-                             payload.deuces_wild);
+              /* tests/disconnect_at_deal.py waits for this line in the log file. */
+              dc_log(DC_LOG_INFO, "Dealer selected game: %d (deuces wild: %d)", payload.game_type,
+                     payload.deuces_wild);
 
               break_loop = true;
-              if (!dc_test_mode) {
-                int ping_discards;
-                while ((ping_discards = tcpme_check_sockets(socket_set, PING_THRESHOLD)) != 0) {
-                  if (ping_discards == -1) {
-                    fputs(tcpme_get_error(), stderr);
-                    break;
-                  }
+              if (!dc_test_mode)
+                discard_lobby_traffic(&args_broadcast_game_state);
 
-                  for (int d = 0; d < MAX_CLIENTS; d++) {
-                    if (!tcpme_socket_valid(clients[d]))
-                      continue;
-                    flush_client_socket(clients[d]);
-                    // fprintf(stderr, "%d\n", __LINE__);
-                  }
-                }
-              }
+              if (count_active_clients(slot_taken) < 2)
+                break;
 
               init_game(&args_broadcast_game_state, &deck);
               /* Persist any new bans added during the game. */
@@ -1900,6 +1923,8 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
         broadcast_ping_times(&args_broadcast_game_state, ping_times);
     }
 
+    /* Players may have left while the messages above were handled. */
+    active_clients = count_active_clients(slot_taken);
     if (active_clients > 1) {
       if (dealer_timeout_start == 0) {
         dealer_timeout_start = dc_get_ticks();

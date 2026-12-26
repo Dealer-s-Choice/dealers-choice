@@ -416,6 +416,10 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
         btn_ban->interactive && SDL_PointInRect(&mouse_pos, &btn_ban->base.rect);
 
     bool dealing_enabled = game_state->dealer_id == my_id && n_clients > 1;
+    /* The server calls the deal off if too few players are left; without this
+     * the "Dealing..." screen would stay up. */
+    if (!dealing_enabled)
+      dealing = true;
     bool dw = button_deuces_wild->base.selected;
     for (int i = 0; i < MAX_CHOICES; i++) {
       game_choice_button[i]->base.enabled = dealing;

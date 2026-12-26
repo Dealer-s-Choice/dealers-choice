@@ -64,15 +64,15 @@ static void server_handle_call(GameState_t *game_state, uint32_t *total_paid, co
 }
 
 void server_handle_ante(GameState_t *game_state, const uint32_t amount) {
-  Player_t *dealer = &game_state->player[game_state->dealer_id];
-  Player_t *turn = dealer;
-  do {
-    if (game_state->player[turn->id].in) {
-      game_state->player[turn->id].coins -= amount;
-      game_state->pot += amount;
-    }
-    turn = get_next_player(game_state->player, turn->id);
-  } while (turn && turn != dealer);
+  /* By index, not around the table from the dealer: a dealer who left after
+   * choosing the game is never reached again, so that walk would not end. */
+  for (int i = 0; i < MAX_PLAYERS; i++) {
+    Player_t *p = &game_state->player[i];
+    if (!p->in || !p->is_connected)
+      continue;
+    p->coins -= amount;
+    game_state->pot += amount;
+  }
 }
 
 static void server_handle_bet(GameState_t *game_state, uint32_t *total_paid, const uint8_t turn_id,

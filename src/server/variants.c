@@ -356,6 +356,10 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
       }
     }
 
+    /* Removed by one of the broadcasts above, and already counted out. */
+    if (!next_turn->in || !next_turn->is_connected)
+      continue;
+
     if (beat) {
       current_best = next_turn;
       *args->starting_turn = current_best;
