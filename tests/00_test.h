@@ -3,6 +3,12 @@
 #endif
 #include <assert.h>
 
+/* On Windows, SDL renames main to SDL_main, which rejects `int main(void)`. This
+ * stops it, and must come before any SDL header. meson.build sets it for MSVC. */
+#ifndef SDL_MAIN_HANDLED
+#define SDL_MAIN_HANDLED
+#endif
+
 #ifndef DC_TEST_NO_GUI
 #include "client.h"
 #endif
