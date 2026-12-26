@@ -408,7 +408,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
   uint32_t player_total_paid[MAX_PLAYERS] = {0};
   if (initial_paid_id >= 0 && initial_paid_id < MAX_PLAYERS)
     player_total_paid[initial_paid_id] = initial_bet;
-  uint8_t num_turns = 0;
+  bool has_acted[MAX_PLAYERS] = {false};
 
   do {
     args->turn_id = turn->id;
@@ -598,16 +598,13 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
         break;
       }
 
+      /* Tracked per player: a count of turns would include players who have
+       * since folded or left, and end the round before everyone had a turn. */
+      has_acted[turn->id] = true;
       turn = get_next_player(args->game_state->player, turn->id);
-      num_turns++;
-      if (num_turns >= args->game_state->player_count) {
-        if (total_bets_plus_raises == 0) {
-          if (turn == *args->starting_turn)
-            break;
-        } else if (has_paid_all_bets(player_total_paid[turn->id], total_bets_plus_raises)) {
-          break; // Everyone either checked or paid all bets and raises
-        }
-      }
+      if (has_acted[turn->id] &&
+          has_paid_all_bets(player_total_paid[turn->id], total_bets_plus_raises))
+        break; // Everyone either checked or paid all bets and raises
 
       if (results.n_winners > 0) {
         break;

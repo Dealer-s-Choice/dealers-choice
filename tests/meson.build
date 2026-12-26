@@ -221,6 +221,7 @@ game_logic = [
   '5_card_stud',
   'kick_ban',
   'disconnects',
+  'betting_round',
   'texas_holdem',
   'raises',
 ]
