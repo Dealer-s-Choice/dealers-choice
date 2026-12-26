@@ -244,7 +244,7 @@ foreach name : game_logic
     args: ['test_' + name],
     env: env,
     timeout: 90,
-    depends: [_lib, exe_target],
+    depends: [_lib, exe_target, exe],
   )
 
   port += 1
