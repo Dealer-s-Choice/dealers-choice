@@ -5,7 +5,7 @@ url = https://github.com/andy5995/canfigger.git
 # which is on trunk but not in any release yet. Move this to v0.3.3 once
 # that is tagged. A shallow clone of a commit id needs the server to allow
 # it; GitHub does (verified).
-revision = e92e92a965010b53e7b6d639793eebef9f9f08af
+revision = 506e9d5938f7a9f0f4fa8e3a9c5242b223bb22a5
 #revision = v0.3.2
 depth = 1
 
