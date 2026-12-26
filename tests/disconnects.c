@@ -1,11 +1,13 @@
 /* disconnects.c -- the server removes a client that sends a malformed lobby
- * message, and a player who leaves during a draw does not cost the others
- * theirs.
+ * message or an invalid discard, and a player who leaves during a draw does not
+ * cost the others theirs.
  *
  * Five clients join. Client 3 sends a message too short to hold an opcode, and
  * client 4 sends part of a message and stops; both must be disconnected. The
- * other three play 5-card draw. The dealer is player 0, so player 1 is first to
- * draw, and leaves instead. Players 2 and 0 must still be asked. */
+ * other three play 5-card triple draw. The dealer is player 0, so player 1 is
+ * first to draw, and leaves instead. Players 2 and 0 must still be asked. In the
+ * second draw, player 2 discards a card position that is not in the hand, and
+ * must be disconnected. */
 
 #include "00_test.h"
 
@@ -53,8 +55,8 @@ int main(void) {
   assert(send_all_tcp(socket_context[4].sock, partial_frame, sizeof(partial_frame)) == 0);
   assert(closed(4));
 
-  assert(send_game_select(socket_context[0].sock, game_choices[FIVE_CARD_DRAW].game_type, false) ==
-         0);
+  assert(send_game_select(socket_context[0].sock, game_choices[FIVE_CARD_TRIPLE_DRAW].game_type,
+                          false) == 0);
   const int8_t order[] = {1, 2, 0};
   for (int i = 0; i < 3; i++) {
     assert(my_turn(order[i], false));
@@ -72,7 +74,17 @@ int main(void) {
     assert(my_turn(id, true));
     send_discards_request_new_cards(socket_context[id].sock, discard_indices, 1);
   }
-  assert(my_turn(2, false));
+  for (int i = 0; i < 2; i++) {
+    const int8_t id = still_to_draw[i];
+    assert(my_turn(id, false));
+    assert(send_player_action(&client_state[id], socket_context[id].sock, ACTION_CHECK, 0) == 0);
+  }
+
+  /* One past the last card of a five-card hand. */
+  const uint8_t bad_indices[MAX_HAND_SIZE] = {5};
+  assert(my_turn(2, true));
+  send_discards_request_new_cards(socket_context[2].sock, bad_indices, 1);
+  assert(closed(2));
 
   socket_cleanup(&socket_context[0]);
   socket_cleanup(&socket_context[2]);

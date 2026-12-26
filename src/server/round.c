@@ -209,12 +209,22 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
              id);
   }
 
-  uint8_t count = buffer[2];
-  if (count > MAX_DISCARDS)
-    return LOOP_ERROR;
-
-  req.discard_count = count;
+  req.discard_count = buffer[2];
   memcpy(req.discard_indices, &buffer[3], MAX_DISCARDS); // copy all 4
+
+  /* These come from the client and are used as array indices below. */
+  const GameChoice_t *choice = find_game_choice_by_type(args->game_type);
+  bool valid = choice && req.discard_count <= MAX_DISCARDS;
+  for (int i = 0; valid && i < req.discard_count; ++i) {
+    valid = req.discard_indices[i] < choice->hand_size;
+    for (int j = 0; j < i; ++j)
+      valid = valid && req.discard_indices[i] != req.discard_indices[j];
+  }
+  if (!valid) {
+    dc_log(DC_LOG_WARN, "[handle_draw] Invalid discards from player %d", id);
+    remove_disconnected_player(args, id);
+    return LOOP_BREAK;
+  }
 
   // printf("Player wants to discard %u cards: ", req.discard_count);
   for (int i = 0; i < req.discard_count; ++i) {
