@@ -87,6 +87,24 @@ jobs:
     - name: Test
       run: meson test --setup=Three_pass --no-stdsplit -v -C _build
 
+  # The headless programs built with Fil-C, a memory-safe C compiler: a bad
+  # memory access stops the test that made it. The image sets CC and holds the
+  # libraries, which must be built with Fil-C too (Dockerfile-build-env_filc).
+  filc:
+    name: Fil-C, headless
+    if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
+    needs: gate
+    runs-on: ubuntu-latest
+    container: ghcr.io/dealer-s-choice/build_env:build-env-filc
+    steps:
+    - uses: actions/checkout@v7
+    - name: Meson setup
+      run: meson setup _build -Dgui=false -Dregistry=true -Dprefer_static=true -Dc_link_args=-static
+    - name: Build
+      run: meson compile -C _build
+    - name: Test
+      run: meson test --no-stdsplit -v -C _build
+
   Ubuntu:
     if: github.event_name != 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/')
     needs: sanitizers
