@@ -124,6 +124,7 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
     return LOOP_ERROR;
   }
 
+  const Player_t *player = &args->game_state->player[id];
   DrawRequestMsg_t req;
   uint8_t buffer[32] = {0};
   bool timed_out = false;
@@ -133,7 +134,9 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
   for (;;) {
     uint32_t msg_size = 0;
 
-    while (dc_get_ticks() - start < wait_ms) {
+    /* The player can also be removed by a kick, a ban or a failed send. */
+    while (player->is_connected && args->game_state->player_count > 1 &&
+           dc_get_ticks() - start < wait_ms) {
       register_new_client(args);
       int num_ready = tcpme_check_sockets(args->socket_set, 10);
       if (num_ready == -1) {
@@ -160,15 +163,20 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
       }
     }
 
+    if (!player->is_connected || args->game_state->player_count <= 1)
+      return LOOP_BREAK;
+
     if (msg_size == 0) {
       /* timed out — treat as stand pat, track consecutive timeouts */
       args->player_timeouts[id]++;
       const uint8_t m = args->config->action_timeout_max;
       if (m != 0 && !args->cli_args->disable_timeout && args->player_timeouts[id] == m) {
+        printf("exceeded timeout threshold (%d): disconnecting %s\n", m, player->nick);
         remove_disconnected_player(args, id);
-        printf("exceeded timeout threshold (%d): disconnecting %s\n", m,
-               args->game_state->player[id].nick);
+        return LOOP_BREAK;
       }
+      /* It may still hold an earlier ping response. */
+      memset(buffer, 0, sizeof(buffer));
       timed_out = true;
       break;
     }
@@ -177,7 +185,8 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
      * MSG_DRAW_REQUEST (exactly 7 B: 2 opcode + 1 count + 4 indices). */
     if (msg_size < 2 || msg_size > sizeof(buffer)) {
       dc_log(DC_LOG_WARN, "[handle_draw] Invalid message size: %u", msg_size);
-      return LOOP_ERROR;
+      remove_disconnected_player(args, id);
+      return LOOP_BREAK;
     }
     memset(buffer, 0, sizeof(buffer));
     if (recv_frame_bounded(sock, buffer, msg_size) <= 0) {
@@ -429,7 +438,9 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
     dc_log(DC_LOG_DEBUG, "sent action-prompt opcode 0x%04X (owed %u) to player %d", opcode, owed,
            turn->id);
 
-    while (dc_get_ticks() - start < wait_ms) {
+    /* The turn player can also be removed by a kick, a ban or a failed send. */
+    while (turn->is_connected && args->game_state->player_count > 1 &&
+           dc_get_ticks() - start < wait_ms) {
       register_new_client(args);
       // fprintf(stderr, "Waiting for action from %d\n", args->turn_id);
       int n_ready = tcpme_check_sockets(args->socket_set, 100); // wait up to 100ms
@@ -547,6 +558,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
 
     char status_str[LEN_STATUS_STR] = {0};
     if (args->game_state->player_count > 1) {
+      bool too_many_timeouts = false;
       if (turn->is_connected) {
         if (action.action == 0) {
           args->player_timeouts[turn->id]++;
@@ -557,10 +569,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
             action.action = handle_check(&action);
           }
           const uint8_t m = args->config->action_timeout_max;
-          if (m != 0 && !args->cli_args->disable_timeout && args->player_timeouts[turn->id] == m) {
-            remove_disconnected_player(args, args->turn_id);
-            printf("exceeded timeout threshold (%d): disconnecting %s\n", m, turn->nick);
-          }
+          too_many_timeouts =
+              m != 0 && !args->cli_args->disable_timeout && args->player_timeouts[turn->id] == m;
         } else
           args->player_timeouts[turn->id] = 0;
 
@@ -573,6 +583,13 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
       if (action.verb != ANNOUNCE_NONE)
         broadcast_action_announce(args, turn->id, action.verb, action.amount);
       verbose_puts(status_str);
+
+      /* After the announcement, which needs the nick that removal clears. */
+      if (too_many_timeouts && turn->is_connected) {
+        printf("exceeded timeout threshold (%d): disconnecting %s\n",
+               args->config->action_timeout_max, turn->nick);
+        remove_disconnected_player(args, turn->id);
+      }
 
       // player_count might be 1 now, if a player folded due to an action timeout
       if (args->game_state->player_count == 1) {

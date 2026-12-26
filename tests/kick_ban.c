@@ -8,19 +8,24 @@
  *   2. BAN   — MSG_BAN_PLAYER from the admin disconnects the target and adds
  *              their IP to the ban list.
  *   3. RECONNECT — a new connection from a banned IP is rejected by the server.
+ *   4. TURN  — removing the player whose turn it is passes the turn at once,
+ *              in a betting round and in a draw, not after the action timeout.
  *
- * Test layout (3 players, 5-card showdown, one game pass):
+ * Test layout (4 players, 5-card draw, one game pass):
  *
  *   - Dealer = 0, first turn = 1.
- *   - Admin (player 0) kicks player 2  →  player 2 RECV_ERROR.
- *   - Admin (player 0) bans  player 1  →  player 1 RECV_ERROR.
- *     (Player 1 is the turn player; admin's message is dispatched via
- *      handle_disconnections, which runs for any non-turn ready socket.)
+ *   - Admin (player 0) kicks player 1  →  player 1 RECV_ERROR, turn = 2.
+ *   - Players 2, 3 and 0 check, so the draw starts with player 2.
+ *   - Admin (player 0) bans  player 2  →  player 2 RECV_ERROR, turn = 3.
+ *     (The admin's messages are dispatched via handle_disconnections, which
+ *      runs for any non-turn ready socket.)
  *   - A raw TCP probe from 127.0.0.1 is accepted then immediately closed by
  *     the server  →  probe recv returns ≤ 0.
  */
 
 #include "00_test.h"
+
+#define N_CLIENTS 4
 
 /*
  * Drain all pending messages for `n` clients.  Waits n_ms first so the server
@@ -55,12 +60,12 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  GameSettings_t game_settings[N_PLAYERS] = {0};
-  GameState_t game_state[N_PLAYERS] = {0};
-  ClientState_t client_state[N_PLAYERS] = {0};
+  GameSettings_t game_settings[N_CLIENTS] = {0};
+  GameState_t game_state[N_CLIENTS] = {0};
+  ClientState_t client_state[N_CLIENTS] = {0};
   PlayerConfig_t player_config = get_player_config();
   CliArgs_t cli_args = {0};
-  SocketContext_t socket_context[N_PLAYERS] = {0};
+  SocketContext_t socket_context[N_CLIENTS] = {0};
   Path_t path = {0};
   LinkWidget_t **links = NULL;
 
@@ -68,8 +73,8 @@ int main(int argc, char *argv[]) {
 
   uint16_t test_port = dc_test_port();
 
-  /* Connect N_PLAYERS (3) clients.  In test mode, all clients receive admin. */
-  for (int i = 0; i < N_PLAYERS; i++) {
+  /* Connect N_CLIENTS (4) clients.  In test mode, all clients receive admin. */
+  for (int i = 0; i < N_CLIENTS; i++) {
     get_socket_context_and_run_client(&player_config, &cli_args, "127.0.0.1", test_port, NULL, NULL,
                                       &path, links, &socket_context[i]);
     assert(tcpme_socket_valid(socket_context[i].sock));
@@ -78,81 +83,61 @@ int main(int argc, char *argv[]) {
   }
 
   /* Drain initial game states for all players. */
-  drain_all(socket_context, game_state, client_state, game_settings, N_PLAYERS);
+  drain_all(socket_context, game_state, client_state, game_settings, N_CLIENTS);
 
   int8_t dealer_id = game_state[0].dealer_id;
   fprintf(stderr, "[kick_ban] dealer_id=%d\n", dealer_id);
   assert(dealer_id == 0); /* first game → slot 0 is dealer */
 
-  /* Dealer (player 0) selects 5-card showdown. */
+  /* Dealer (player 0) selects 5-card draw. */
   assert(send_game_select(socket_context[dealer_id].sock,
-                          game_choices[FIVE_CARD_SHOWDOWN].game_type, false) == 0);
+                          game_choices[FIVE_CARD_DRAW].game_type, false) == 0);
 
   /* Drain all post-deal messages (broadcast_game_state, MSG_GAME_SELECT,
    * MSG_TURN_ID, broadcast_game_state for first turn) before the kick test. */
-  drain_all(socket_context, game_state, client_state, game_settings, N_PLAYERS);
+  drain_all(socket_context, game_state, client_state, game_settings, N_CLIENTS);
 
   int8_t turn_id = client_state[0].turn_id;
   fprintf(stderr, "[kick_ban] turn_id=%d\n", turn_id);
   assert(turn_id == 1); /* dealer=0 → first turn=1 */
 
   /* ─── KICK TEST ─────────────────────────────────────────────────────────
-   * Admin (player 0, non-turn) kicks player 2 (also non-turn).
+   * Admin (player 0, non-turn) kicks player 1, whose turn it is.
    * Server processes MSG_KICK_PLAYER via handle_disconnections.           */
-  fprintf(stderr, "[kick_ban] kicking player 2...\n");
-  assert(send_kick_player(socket_context[0].sock, 2) == 0);
-  /* Drain player 2 until RECV_ERROR (connection closed after kick).
-   * We consume any messages that arrived before the kick closed the socket,
-   * retrying on RECV_NOTHING to give the server time to process the kick. */
-  {
-    int kicked = 0;
-    for (int try = 0; try < 20 && !kicked; try++) {
-      ERecvStatus_t s = recv_game_state(&socket_context[2], &game_state[2], &client_state[2],
-                                        game_settings[2].client_id);
-      if (s == RECV_ERROR)
-        kicked = 1;
-      else if (s == RECV_NOTHING)
-        SDL_Delay(n_ms);
-      /* RECV_SUCCESS: consumed a pending message — try again */
-    }
-    assert(kicked);
-  }
-  fprintf(stderr, "[kick_ban] PASS: player 2 kicked (RECV_ERROR)\n");
+  fprintf(stderr, "[kick_ban] kicking player 1...\n");
+  assert(send_kick_player(socket_context[0].sock, 1) == 0);
+  assert(wait_for_close(&socket_context[1], &game_state[1], &client_state[1],
+                        game_settings[1].client_id));
+  fprintf(stderr, "[kick_ban] PASS: player 1 kicked (RECV_ERROR)\n");
 
-  /* Drain updated game state for surviving players and verify disconnect. */
-  drain_all(socket_context, game_state, client_state, game_settings, 2);
-  assert(!game_state[0].player[2].is_connected);
-  fprintf(stderr, "[kick_ban] PASS: player 2 disconnected in game state\n");
+  /* Each remaining player checks when the turn reaches them. */
+  const int8_t order[] = {2, 3, 0};
+  for (int i = 0; i < 3; i++) {
+    const int8_t id = order[i];
+    assert(wait_for_turn(&socket_context[id], &game_state[id], &client_state[id],
+                         game_settings[id].client_id, id, false));
+    assert(send_player_action(&client_state[id], socket_context[id].sock, ACTION_CHECK, 0) == 0);
+  }
+  assert(!game_state[0].player[1].is_connected);
+  fprintf(stderr, "[kick_ban] PASS: turn passed on from the kicked player\n");
 
   /* ─── BAN TEST ──────────────────────────────────────────────────────────
-   * Player 1 is still the turn player (they haven't acted yet).
-   * Admin (player 0) sends MSG_BAN_PLAYER for player 1.  Because player 0's
-   * socket becomes ready while it is not the turn player, the server reads
-   * the message via handle_disconnections and executes ban_player.        */
-  fprintf(stderr, "[kick_ban] banning player 1...\n");
-  assert(send_ban_player(socket_context[0].sock, 1) == 0);
-  /* Drain player 1 until RECV_ERROR (same robust approach as kick above). */
-  {
-    int banned = 0;
-    for (int try = 0; try < 20 && !banned; try++) {
-      ERecvStatus_t s = recv_game_state(&socket_context[1], &game_state[1], &client_state[1],
-                                        game_settings[1].client_id);
-      if (s == RECV_ERROR)
-        banned = 1;
-      else if (s == RECV_NOTHING)
-        SDL_Delay(n_ms);
-    }
-    assert(banned);
-  }
-  fprintf(stderr, "[kick_ban] PASS: player 1 banned (RECV_ERROR)\n");
+   * The draw starts with player 2. The admin bans them before they draw.  */
+  assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
+                       game_settings[0].client_id, 2, true));
+  fprintf(stderr, "[kick_ban] banning player 2...\n");
+  assert(send_ban_player(socket_context[0].sock, 2) == 0);
+  assert(wait_for_close(&socket_context[2], &game_state[2], &client_state[2],
+                        game_settings[2].client_id));
+  fprintf(stderr, "[kick_ban] PASS: player 2 banned (RECV_ERROR)\n");
 
-  /* Drain any pending state for the sole survivor (player 0). */
-  drain_all(socket_context, game_state, client_state, game_settings, 1);
-  assert(!game_state[0].player[1].is_connected);
-  fprintf(stderr, "[kick_ban] PASS: player 1 disconnected in game state\n");
+  assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
+                       game_settings[0].client_id, 3, true));
+  assert(!game_state[0].player[2].is_connected);
+  fprintf(stderr, "[kick_ban] PASS: draw passed on from the banned player\n");
 
   /* ─── BAN RECONNECT TEST ────────────────────────────────────────────────
-   * Player 1's IP (127.0.0.1) is now in the server's ban list.
+   * Player 2's IP (127.0.0.1) is now in the server's ban list.
    * Open a raw TCP socket to the server; the server should accept the TCP
    * handshake and then immediately close the connection.                  */
   fprintf(stderr, "[kick_ban] testing reconnect from banned IP...\n");
@@ -176,7 +161,7 @@ int main(int argc, char *argv[]) {
 
   /* Clean up. */
   SDL_Delay(1000);
-  for (int i = 0; i < N_PLAYERS; i++)
+  for (int i = 0; i < N_CLIENTS; i++)
     socket_cleanup(&socket_context[i]);
   tcpme_quit();
   SDL_Quit();

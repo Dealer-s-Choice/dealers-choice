@@ -54,6 +54,7 @@
   * bugfix: players missed their draw if the first player to draw left
   * bugfix: bots quit California lowball when all 5 of their cards were bad
   * bugfix: memory corruption in the server on a malformed draw request
+  * bugfix: kicking or banning a player on their turn stalled the table
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 
