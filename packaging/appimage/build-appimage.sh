@@ -94,11 +94,11 @@ pacman -Syu --noconfirm
 # without AVIF/JPEG-XL. Stock SDL2_image hard-links libavif (-> the whole AV1
 # codec family: libaom, SvtAv1Enc, rav1e, dav1d) and libjxl, ~23 MiB DC never
 # uses (it loads PNG only). The mini keeps PNG/JPG/TIFF/WEBP.
-wget --retry-connrefused --tries=30 "$DEBLOAT_PKGS" -O "$WORKDIR/get-debloated-pkgs"
+wget --retry-connrefused --retry-on-http-error=429,500,502,503,504 --tries=30 "$DEBLOAT_PKGS" -O "$WORKDIR/get-debloated-pkgs"
 chmod +x "$WORKDIR/get-debloated-pkgs"
 ./get-debloated-pkgs --add-common --prefer-nano sdl2_image
 
-wget --retry-connrefused --tries=30 "$SHARUN" -O "$WORKDIR/quick-sharun"
+wget --retry-connrefused --retry-on-http-error=429,500,502,503,504 --tries=30 "$SHARUN" -O "$WORKDIR/quick-sharun"
 chmod +x "$WORKDIR/quick-sharun"
 
 # Deploy the three installed binaries -- the GUI client plus the headless
