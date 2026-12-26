@@ -56,6 +56,7 @@
   * bugfix: memory corruption in the server on a malformed draw request
   * bugfix: kicking or banning a player on their turn stalled the table
   * bugfix: betting round could end before everyone had a turn
+  * bugfix: server accepted bets and games not on its own lists
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 

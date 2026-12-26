@@ -214,6 +214,10 @@ bool get_game_select_payload(uint8_t *buffer, const uint32_t size, const int cli
   }
 
   memcpy(out, buffer + OPCODE_SIZE, sizeof(GameSelectPayload_t));
+  if (!find_game_choice_by_type(out->game_type)) {
+    dc_log(DC_LOG_WARN, "[NET] Unknown game type %u from client %d", out->game_type, client_id);
+    return false;
+  }
   return true;
 }
 

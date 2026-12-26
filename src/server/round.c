@@ -281,6 +281,14 @@ static bool has_paid_all_bets(const uint32_t total_paid, const uint32_t total_be
   return total_paid == total_bets_plus_raises;
 }
 
+/* The clients only offer the amounts in the server's own list. */
+static bool is_bet_amount(const ServerConfig_t *config, const uint32_t amount) {
+  for (int i = 0; i < config->bet_amount_count; i++)
+    if (config->bet_amounts[i] == amount)
+      return true;
+  return false;
+}
+
 void determine_winner(ArgsBroadcastGameState_t *args, RoundResults *results) {
   if (results->n_winners > 0)
     return;
@@ -464,7 +472,14 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
             }
             continue;
           } else if (msg_type == TURN_MSG_ACTION) {
-            if (opcode == MSG_BET_CHECK_FOLD || opcode == MSG_COMPLETE_CHECK_FOLD) {
+            const bool has_amount = action.action == ACTION_BET || action.action == ACTION_RAISE;
+            if (!has_amount)
+              action.amount = 0;
+            if (has_amount && !is_bet_amount(args->config, action.amount)) {
+              dc_log(DC_LOG_WARN, "Invalid amount %" PRIu32 " received from player %d",
+                     action.amount, turn->id);
+              remove_disconnected_player(args, turn->id);
+            } else if (opcode == MSG_BET_CHECK_FOLD || opcode == MSG_COMPLETE_CHECK_FOLD) {
               switch (action.action) {
               case ACTION_CHECK:
                 handle_check(&action);
@@ -499,7 +514,11 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                   action.str = _("completed ");
                   action.verb = ANNOUNCE_COMPLETED;
                 } else {
-                  fputs("BET received unexpectedly; ignoring\n", stderr);
+                  fputs("BET received unexpectedly; treating as call\n", stderr);
+                  server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
+                                     &total_bets_plus_raises);
+                  action.str = _("called");
+                  action.verb = ANNOUNCE_CALLED;
                 }
                 break;
               case ACTION_RAISE:
@@ -518,10 +537,15 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                     action.str = _("raised ");
                     action.verb = ANNOUNCE_RAISED;
                   }
-                } else
+                } else {
                   fputs("Raise received; however, max raises has been reached. The client should "
-                        "not be able to send a raise\n",
+                        "not be able to send a raise; treating as call\n",
                         stderr);
+                  server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
+                                     &total_bets_plus_raises);
+                  action.str = _("called");
+                  action.verb = ANNOUNCE_CALLED;
+                }
                 break;
               case ACTION_FOLD:
                 handle_fold(args->game_state, args->real_hand, turn, args->starting_turn, &action);

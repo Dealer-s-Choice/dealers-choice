@@ -1,8 +1,11 @@
 /* betting_round.c -- a betting round lasts until everyone still in has had a
- * turn.
+ * turn, and the server checks what clients send during it.
  *
- * Four players play 5-card draw; the dealer is player 0. Players 1 and 2 fold,
- * and players 3 and 0 must still get their turns before the draw. */
+ * Four players play 5-card draw; the dealer is player 0. The dealer first asks
+ * for a game that does not exist, which must be ignored. Players 1 and 2 fold,
+ * and players 3 and 0 must still get their turns. Player 0 answers a bet with
+ * another bet, which must be taken as a call. After the draw, player 3 bets an
+ * amount that is not on the server's list and must be disconnected. */
 
 #include "00_test.h"
 
@@ -39,14 +42,27 @@ int main(void) {
     SDL_Delay(n_ms);
   }
 
+  const uint8_t no_such_game = 0xEE;
+  assert(!find_game_choice_by_type(no_such_game));
+  (void)send_game_select(socket_context[0].sock, no_such_game, false);
   assert(send_game_select(socket_context[0].sock, game_choices[FIVE_CARD_DRAW].game_type, false) ==
          0);
 
   act(1, ACTION_FOLD, 0);
   act(2, ACTION_FOLD, 0);
   act(3, ACTION_BET, 500);
-  act(0, ACTION_CALL, 0);
+  act(0, ACTION_BET, 500);
+
+  const uint8_t discard_indices[MAX_HAND_SIZE] = {0};
   wait_my_turn(3, true);
+  assert(game_state[3].player[0].coins == game_state[3].player[3].coins);
+  send_discards_request_new_cards(socket_context[3].sock, discard_indices, 0);
+  wait_my_turn(0, true);
+  send_discards_request_new_cards(socket_context[0].sock, discard_indices, 0);
+
+  act(3, ACTION_BET, 4000000000u);
+  assert(wait_for_close(&socket_context[3], &game_state[3], &client_state[3],
+                        game_settings[3].client_id));
 
   for (int i = 0; i < N_CLIENTS; i++)
     socket_cleanup(&socket_context[i]);
