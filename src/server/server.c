@@ -304,7 +304,7 @@ int send_new_hand(tcpme_socket_t sock, const POKEVAL_Hand_9 *hand, uint8_t hand_
   uint32_t total_size;
   tcpme_put_be32((uint8_t *)&total_size, payload_size);
 
-  uint8_t *buffer = malloc(LENGTH_PREFIX_SIZE + payload_size);
+  uint8_t *buffer = malloc_wrap(LENGTH_PREFIX_SIZE + payload_size);
   memcpy(buffer, &total_size, LENGTH_PREFIX_SIZE);
   buffer[LENGTH_PREFIX_SIZE] = (MSG_NEW_HAND >> 8) & 0xFF;
   buffer[LENGTH_PREFIX_SIZE + 1] = MSG_NEW_HAND & 0xFF;
