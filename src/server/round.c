@@ -461,15 +461,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
           ETurnMsg_t msg_type =
               recv_turn_player_msg(args->clients[turn->id], &action, &kb_opcode, &kb_target);
           if (msg_type == TURN_MSG_KICK_BAN) {
-            /* Admin is on-turn and sent a kick/ban instead of a game action.
-             * Process it and keep waiting for their game action. */
-            if (kb_target >= 0 && kb_target != turn->id) {
-              if (kb_opcode == MSG_KICK_PLAYER)
-                kick_player(args, kb_target);
-              else
-                ban_player(args, kb_target);
-              broadcast_game_state(args);
-            }
+            /* A kick/ban instead of a game action: keep waiting for the action. */
+            handle_admin_request(args, turn->id, kb_opcode, kb_target);
             continue;
           } else if (msg_type == TURN_MSG_ACTION) {
             const bool has_amount = action.action == ACTION_BET || action.action == ACTION_RAISE;

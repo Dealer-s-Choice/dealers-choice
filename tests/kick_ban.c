@@ -7,7 +7,8 @@
  *   1. KICK  — MSG_KICK_PLAYER from the admin disconnects the target.
  *   2. BAN   — MSG_BAN_PLAYER from the admin disconnects the target and adds
  *              their IP to the ban list.
- *   3. RECONNECT — a new connection from a banned IP is rejected by the server.
+ *   3. RECONNECT — a new connection from a banned IP is rejected by the server,
+ *              and so is one that was waiting to join when the ban was made.
  *   4. TURN  — removing the player whose turn it is passes the turn at once,
  *              in a betting round and in a draw, not after the action timeout.
  *
@@ -113,11 +114,21 @@ int main(int argc, char *argv[]) {
    * The draw starts with player 2. The admin bans them before they draw.  */
   assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
                        game_settings[0].client_id, 2, true));
+  /* A second connection from the same IP, accepted but not yet joined. */
+  tcpme_socket_t waiting_sock = tcpme_connect("127.0.0.1", test_port);
+  assert(tcpme_socket_valid(waiting_sock));
+  tcpme_set_timeout(waiting_sock, SOCKET_IO_TIMEOUT_MS);
+  dc_sleep_ms(n_ms);
   fprintf(stderr, "[kick_ban] banning player 2...\n");
   assert(send_ban_player(socket_context[0].sock, 2) == 0);
   assert(wait_for_close(&socket_context[2], &game_state[2], &client_state[2],
                         game_settings[2].client_id));
   fprintf(stderr, "[kick_ban] PASS: player 2 banned (RECV_ERROR)\n");
+
+  SocketContext_t waiting = {0};
+  unsigned char token[RECONNECT_TOKEN_LEN] = {0};
+  assert(!open_session(waiting_sock, 0, token, &waiting));
+  fprintf(stderr, "[kick_ban] PASS: waiting connection from banned IP rejected\n");
 
   assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
                        game_settings[0].client_id, 3, true));

@@ -51,7 +51,7 @@ typedef enum { LOOP_BREAK, LOOP_CONTINUE, LOOP_OK, LOOP_ERROR } ELoop_t;
 /* Classification of a message read from the turn player's socket. */
 typedef enum {
   TURN_MSG_ACTION,   /* MSG_PLAYER_ACTION — game action from the turn player */
-  TURN_MSG_KICK_BAN, /* MSG_KICK_PLAYER / MSG_BAN_PLAYER from an admin who happens to be on turn */
+  TURN_MSG_KICK_BAN, /* MSG_KICK_PLAYER / MSG_BAN_PLAYER from the player on turn */
   TURN_MSG_DISCONNECT, /* connection closed or unrecognised data */
 } ETurnMsg_t;
 
@@ -92,8 +92,10 @@ void log_hands_fold_json(const ArgsBroadcastGameState_t *args, const Player_t *w
                          uint32_t pot);
 void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id);
 void release_held_seat(ArgsBroadcastGameState_t *args, int8_t id);
-void kick_player(ArgsBroadcastGameState_t *args, int8_t id);
-void ban_player(ArgsBroadcastGameState_t *args, int8_t id);
+/* Every kick and ban goes through this, which checks that the sender is an admin
+ * and that the target is seated. Removing the target broadcasts the game state. */
+void handle_admin_request(ArgsBroadcastGameState_t *args, int8_t sender, uint16_t opcode,
+                          int8_t target_id);
 bool handle_disconnections(ArgsBroadcastGameState_t *args);
 ELoop_t register_new_client(ArgsBroadcastGameState_t *args);
 

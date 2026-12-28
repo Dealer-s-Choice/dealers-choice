@@ -37,10 +37,14 @@ bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8
 /* Wait up to 10 s for the game settings, which carry this client's seat. */
 bool test_recv_settings(SocketContext_t *sc, GameSettings_t *settings);
 
-/* Join the test server the way the client does, without the client's connecting
- * screen, so these tests need no SDL, and receive the game settings. Retries for
- * up to 10 s, since the server may still be starting. tests/client_connect.c
- * covers the client's own loop. */
+/* Connect and open a session. Retries for up to 10 s, since the server may still
+ * be starting. A server in test mode then sends the game settings; a normal one
+ * first expects the password and nick. */
+bool test_open_session(uint16_t port, SocketContext_t *out);
+
+/* Join a server in test mode the way the client does, without the client's
+ * connecting screen, so these tests need no SDL, and receive the game settings.
+ * tests/client_connect.c covers the client's own loop. */
 bool test_join(uint16_t port, SocketContext_t *out, GameSettings_t *settings);
 
 /* The port a socket test binds when DC_PORT isn't in the environment. tests/

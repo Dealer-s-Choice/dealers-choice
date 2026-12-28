@@ -194,6 +194,7 @@ game_logic = [
   '5_card_triple_draw',
   '5_card_stud',
   'kick_ban',
+  'kick_not_admin',
   'disconnects',
   'betting_round',
   'texas_holdem',
@@ -218,7 +219,8 @@ foreach name : game_logic
   test(
     'test_' + name,
     game_logic_script,
-    args: ['test_' + name],
+    # Test mode makes every client an admin.
+    args: ['test_' + name] + (name == 'kick_not_admin' ? ['normal'] : []),
     env: env,
     timeout: 90,
     depends: [server_target, exe],

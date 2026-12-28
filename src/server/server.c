@@ -544,20 +544,13 @@ void broadcast_turn_id(const ArgsBroadcastGameState_t *args) {
 /*
  * Read one message from the turn player's socket and classify it.
  *
- * Player-action messages are 7 bytes with no length prefix:
- *   [0-1] opcode (MSG_PLAYER_ACTION)  [2] action  [3-6] amount
- *
- * Kick/ban messages are sent via send_message() which prepends a 4-byte BE
- * length, giving the same 7-byte total on the wire:
- *   [0-3] length (BE, == 3)  [4-5] opcode  [6] target_id
- *
- * We tell them apart by checking bytes [0-1]: MSG_PLAYER_ACTION == 0x0002,
- * whereas the length prefix for a 1-byte kick/ban payload starts with 0x00 0x00.
+ * Every message has the standard framing, [size:4 BE][opcode:2 BE][payload],
+ * where size = 2 + len(payload). The opcode tells the payloads apart:
+ *   MSG_PLAYER_ACTION                  [action:1][amount:4 BE]
+ *   MSG_KICK_PLAYER / MSG_BAN_PLAYER   [target_id:1]
  */
 ETurnMsg_t recv_turn_player_msg(tcpme_socket_t sock, PlayerActionMsg_t *out_action,
                                 uint16_t *out_kb_opcode, int8_t *out_target_id) {
-  /* All client messages now use the standard length-prefix framing:
-   *   [size:4 BE][opcode:2 BE][payload...] where size = 2 + len(payload). */
   for (;;) {
     uint32_t size_net = 0;
     if (recv_frame_bounded(sock, &size_net, sizeof(size_net)) <= 0)
@@ -749,9 +742,7 @@ void release_held_seat(ArgsBroadcastGameState_t *args, int8_t id) {
   sodium_memzero(args->session_token[id], RECONNECT_TOKEN_LEN);
 }
 
-void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
-  if (id < 0 || id >= MAX_CLIENTS || !args->slot_taken[id])
-    return;
+static void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
   char status_str[LEN_STATUS_STR] = {0};
   snprintf(status_str, sizeof status_str, _("%s was kicked"), args->game_state->player[id].nick);
   /* Before the removal, which broadcasts its own "disconnected" line and the
@@ -762,9 +753,7 @@ void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
   release_held_seat(args, id);
 }
 
-void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
-  if (id < 0 || id >= MAX_CLIENTS || !args->slot_taken[id])
-    return;
+static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   if (args->ban_count < (int)(sizeof(args->ban_list) / sizeof(args->ban_list[0]))) {
     char ip_str[TCPME_ADDRSTRLEN];
     if (tcpme_get_peer_ip(args->clients[id], ip_str, sizeof(ip_str))) {
@@ -779,6 +768,21 @@ void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   broadcast_status_message(args, status_str);
   remove_disconnected_player(args, id);
   release_held_seat(args, id);
+}
+
+void handle_admin_request(ArgsBroadcastGameState_t *args, int8_t sender, uint16_t opcode,
+                          int8_t target_id) {
+  if (!args->game_state->player[sender].is_admin)
+    return;
+  if (target_id < 0 || target_id >= MAX_CLIENTS || !args->slot_taken[target_id])
+    return;
+  if (target_id == sender) /* admin can't kick/ban themselves */
+    return;
+
+  if (opcode == MSG_KICK_PLAYER)
+    kick_player(args, target_id);
+  else if (opcode == MSG_BAN_PLAYER)
+    ban_player(args, target_id);
 }
 
 /* The largest admin frame payload the loop below accepts; frames claiming more
@@ -838,17 +842,8 @@ bool handle_disconnections(ArgsBroadcastGameState_t *args) {
       }
     }
 
-    if (!args->game_state->player[i].is_admin || payload_len < 1)
-      continue;
-
-    int8_t target_id = (int8_t)payload[0];
-    if (target_id == i) /* admin can't kick/ban themselves */
-      continue;
-
-    if (opcode == MSG_KICK_PLAYER)
-      kick_player(args, target_id);
-    else if (opcode == MSG_BAN_PLAYER)
-      ban_player(args, target_id);
+    if (payload_len >= 1)
+      handle_admin_request(args, i, opcode, (int8_t)payload[0]);
   }
   return someone_disconnected;
 }
@@ -1233,6 +1228,20 @@ static void service_registry_publish(ArgsBroadcastGameState_t *args) {
 
 static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_socket_t new_client);
 
+/* Close the connection and return true if its IP is on the ban list. */
+static bool reject_if_banned(const ArgsBroadcastGameState_t *args, tcpme_socket_t sock) {
+  char ip_str[TCPME_ADDRSTRLEN] = "";
+  tcpme_get_peer_ip(sock, ip_str, sizeof(ip_str));
+  for (int b = 0; b < args->ban_count; b++) {
+    if (strcmp(args->ban_list[b], ip_str) == 0) {
+      dc_log(DC_LOG_WARN, "Rejected connection: banned (from %s)", ip_str);
+      tcpme_close(sock);
+      return true;
+    }
+  }
+  return false;
+}
+
 /* Drop a parked connection and forget it. */
 static void pending_remove(ArgsBroadcastGameState_t *args, int idx, bool close_it) {
   tcpme_del_socket(args->pending_set, args->pending[idx].sock);
@@ -1288,13 +1297,8 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
     char peer_ip_str[TCPME_ADDRSTRLEN] = "";
     tcpme_get_peer_ip(new_client, peer_ip_str, sizeof(peer_ip_str));
 
-    for (int b = 0; b < args->ban_count; b++) {
-      if (strcmp(args->ban_list[b], peer_ip_str) == 0) {
-        dc_log(DC_LOG_WARN, "Rejected connection: banned (from %s)", peer_ip_str);
-        tcpme_close(new_client);
-        return LOOP_CONTINUE;
-      }
-    }
+    if (reject_if_banned(args, new_client))
+      return LOOP_CONTINUE;
 
     // Loopback addresses are exempt from rate/connection limits.
     bool is_loopback = (strcmp(peer_ip_str, "127.0.0.1") == 0 || strcmp(peer_ip_str, "::1") == 0);
@@ -1352,6 +1356,10 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
  * HANDSHAKE_IO_TIMEOUT_MS, so a peer that sends a partial frame costs seconds
  * rather than half a minute. */
 static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_socket_t new_client) {
+  /* The ban may have been made while this connection was parked. */
+  if (reject_if_banned(args, new_client))
+    return LOOP_CONTINUE;
+
   /* Validate the protocol header BEFORE allocating a slot. A registry verify
    * probe (PROTO_FLAG_PROBE) then completes the handshake and disconnects
    * without taking a slot or logging connect/nickname noise — so it succeeds
@@ -1889,17 +1897,10 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
 
           case MSG_KICK_PLAYER:
           case MSG_BAN_PLAYER: {
-            if (!args_broadcast_game_state.game_state->player[i].is_admin)
-              break;
             if (size <= OPCODE_SIZE)
               break;
-            int8_t target_id = (int8_t)buffer[OPCODE_SIZE];
-            if (target_id == i) /* admin can't kick/ban themselves */
-              break;
-            if (opcode == MSG_KICK_PLAYER)
-              kick_player(&args_broadcast_game_state, target_id);
-            else
-              ban_player(&args_broadcast_game_state, target_id);
+            handle_admin_request(&args_broadcast_game_state, i, opcode,
+                                 (int8_t)buffer[OPCODE_SIZE]);
             /* Persist any bans added in the lobby. */
             session_ban_count = args_broadcast_game_state.ban_count;
             memcpy(session_ban_list, args_broadcast_game_state.ban_list, sizeof(session_ban_list));

@@ -40,8 +40,9 @@ def start_server(build_root, port, extra_args=(), extra_env=None):
     return server_proc
 
 def main():
-    if len(sys.argv) != 2:
-        print(f"Usage: {sys.argv[0]} <test_binary_name>", file=sys.stderr)
+    if len(sys.argv) != 2 and sys.argv[2:] != ["normal"]:
+        print(f"Usage: {sys.argv[0]} <test_binary_name> [normal]", file=sys.stderr)
+        print("normal: do not start the server in test mode", file=sys.stderr)
         sys.exit(1)
 
     build_root = os.environ.get("MESON_BUILD_ROOT")
@@ -55,7 +56,8 @@ def main():
 
     port = int(os.environ.get("DC_PORT", "22777"))
 
-    server_proc = start_server(build_root, port, extra_env={"DC_TEST": "1"})
+    test_mode = {} if len(sys.argv) == 3 else {"DC_TEST": "1"}
+    server_proc = start_server(build_root, port, extra_env=test_mode)
 
     try:
         result = subprocess.run([test_binary], stdout=sys.stdout, stderr=sys.stderr)

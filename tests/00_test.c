@@ -47,17 +47,21 @@ bool test_recv_settings(SocketContext_t *sc, GameSettings_t *settings) {
   return false;
 }
 
-bool test_join(uint16_t port, SocketContext_t *out, GameSettings_t *settings) {
+bool test_open_session(uint16_t port, SocketContext_t *out) {
   const uint32_t start = dc_get_ticks();
   do {
     tcpme_socket_t sock = tcpme_connect("127.0.0.1", port);
     if (tcpme_socket_valid(sock)) {
       tcpme_set_timeout(sock, SOCKET_IO_TIMEOUT_MS);
       unsigned char token[RECONNECT_TOKEN_LEN] = {0};
-      return open_session(sock, 0, token, out) && test_recv_settings(out, settings);
+      return open_session(sock, 0, token, out);
     }
     dc_sleep_ms(100);
   } while (dc_get_ticks() - start < 10000);
   fprintf(stderr, "could not connect to the test server on port %d\n", port);
   return false;
+}
+
+bool test_join(uint16_t port, SocketContext_t *out, GameSettings_t *settings) {
+  return test_open_session(port, out) && test_recv_settings(out, settings);
 }
