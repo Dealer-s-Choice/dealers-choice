@@ -467,8 +467,8 @@ int main(int argc, char *argv[]) {
   GameState_t game_state = {0};
   ClientState_t client_state = {0};
   bool game_select_sent = false;
-  uint32_t game_select_after = 0; /* SDL tick time after which we may deal */
-  uint32_t action_after = 0;      /* SDL tick time after which we may act */
+  uint32_t game_select_after = 0; /* dc_get_ticks() time after which we may deal */
+  uint32_t action_after = 0;      /* dc_get_ticks() time after which we may act */
   bool was_aggressor = false;   /* true if we bet/raised this hand (for c-bet logic) */
   bool checked_strong = false;  /* true if we checked a strong hand to set up a check-raise */
 
@@ -501,9 +501,9 @@ int main(int argc, char *argv[]) {
      * lull), and the server's dealer_timeout would expire instead. */
     bool game_select_due = game_state.at_menu && game_state.dealer_id == my_id &&
                            !game_select_sent && game_select_after != 0 &&
-                           dc_get_ticks() >= game_select_after;
+                           dc_ticks_reached(dc_get_ticks(), game_select_after);
     if (status == RECV_NOTHING) {
-      if ((!any_action || dc_get_ticks() < action_after) && !game_select_due)
+      if ((!any_action || !dc_ticks_reached(dc_get_ticks(), action_after)) && !game_select_due)
         continue;
     }
 
@@ -532,7 +532,7 @@ int main(int argc, char *argv[]) {
     /* Game selection: send once we are the dealer, there are >= 2 players,
        and the random delay has elapsed. */
     if (game_state.at_menu && game_state.dealer_id == my_id && !game_select_sent &&
-        game_select_after != 0 && dc_get_ticks() >= game_select_after) {
+        game_select_after != 0 && dc_ticks_reached(dc_get_ticks(), game_select_after)) {
       int pick = (int)pcg32_boundedrand_r(&rng, MAX_CHOICES);
       const GameChoice_t *choice = &game_choices[pick];
       bool deuces_wild = choice->deuces_wild_compatible && (pcg32_boundedrand_r(&rng, 2) == 0);
@@ -544,7 +544,7 @@ int main(int argc, char *argv[]) {
     }
 
     /* ---- Betting / discard actions — only after delay has elapsed ---- */
-    if (!any_action || dc_get_ticks() < action_after)
+    if (!any_action || !dc_ticks_reached(dc_get_ticks(), action_after))
       continue;
     action_after = 0;
 

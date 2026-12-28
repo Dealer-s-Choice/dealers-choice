@@ -33,9 +33,16 @@
 #ifndef __DC_TIME_H
 #define __DC_TIME_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 uint32_t dc_get_ticks(void);
 void dc_sleep_ms(uint32_t ms);
+
+/* True once `now` is at or past `deadline`, both dc_get_ticks() values. Compares
+ * the difference, so it stays correct when the clock wraps between the two. */
+static inline bool dc_ticks_reached(uint32_t now, uint32_t deadline) {
+  return (int32_t)(now - deadline) >= 0;
+}
 
 #endif

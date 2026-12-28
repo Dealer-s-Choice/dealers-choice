@@ -1268,9 +1268,7 @@ static ELoop_t service_pending_handshakes(ArgsBroadcastGameState_t *args) {
       continue;
     }
 
-    /* dc_get_ticks() wraps about every 49 days; comparing the difference rather
-     * than the absolute values keeps this correct across the wrap. */
-    if ((int32_t)(now - args->pending[i].deadline) >= 0) {
+    if (dc_ticks_reached(now, args->pending[i].deadline)) {
       dc_log(DC_LOG_INFO, "Dropping a connection that sent nothing within %d ms",
              HANDSHAKE_DEADLINE_MS);
       pending_remove(args, i, true);
