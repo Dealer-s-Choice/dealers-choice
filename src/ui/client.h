@@ -61,6 +61,9 @@ typedef struct {
   uint32_t coin_array_size;
 } SoundContext_t;
 
+/* Connect, join, and play until the player leaves. Returns true when main()
+ * should show the connect screen again, which includes every failure to connect
+ * or join, and false when the program should end. */
 bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliArgs_t *cli_args,
                                        const char *host_str, const uint16_t port,
                                        SdlContext_t *sdl_context, Font_t *font, Path_t *path,

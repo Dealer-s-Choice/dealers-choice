@@ -59,6 +59,8 @@
   * bugfix: server accepted bets and games not on its own lists
   * bugfix: a hostile server could corrupt memory in the client and bots
   * bugfix: client did not start without a hardware renderer (classic SDL2)
+  * bugfix: client quit when it could not connect to or join a server, or when
+    you canceled the connection
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 

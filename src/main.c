@@ -337,6 +337,9 @@ int main(int argc, char *argv[]) {
       if (went_back) {
         SDL_Event peek;
         SDL_PumpEvents();
+        /* Keys and clicks from while the join was blocking are not meant for
+         * the connect screen. SDL_QUIT is outside this range. */
+        SDL_FlushEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL);
         if (SDL_PeepEvents(&peek, 1, SDL_PEEKEVENT, SDL_QUIT, SDL_QUIT) <= 0) {
           loop_to_connect = true;
           first_connect = false;

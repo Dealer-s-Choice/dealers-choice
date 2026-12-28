@@ -168,12 +168,24 @@ static size_t load_coin_textures(SDL_Renderer *renderer, const char *base_path, 
 }
 
 typedef struct {
-  const char *host_str;
+  /* A copy: an abandoned attempt can still be resolving the name while the
+   * player edits the original on the connect screen. */
+  char host_str[MAX_INPUT_LENGTH];
   uint16_t port;
   tcpme_socket_t sock;
   SDL_atomic_t done;
-  SDL_atomic_t orphaned;
+  SDL_atomic_t releases;
 } ConnectAttempt_t;
+
+/* Called once by the thread when it finishes, and once by the main thread if it
+ * gives up on the attempt. The second call cleans up, whichever side it is. */
+static void connect_attempt_release(ConnectAttempt_t *ca) {
+  if (SDL_AtomicAdd(&ca->releases, 1) == 0)
+    return;
+  if (tcpme_socket_valid(ca->sock))
+    tcpme_close(ca->sock);
+  SDL_free(ca);
+}
 
 static int connect_thread_fn(void *data) {
   ConnectAttempt_t *ca = data;
@@ -181,11 +193,7 @@ static int connect_thread_fn(void *data) {
   if (tcpme_socket_valid(ca->sock))
     tcpme_set_timeout(ca->sock, SOCKET_IO_TIMEOUT_MS);
   SDL_AtomicSet(&ca->done, 1);
-  if (SDL_AtomicGet(&ca->orphaned)) {
-    if (tcpme_socket_valid(ca->sock))
-      tcpme_close(ca->sock);
-    SDL_free(ca);
-  }
+  connect_attempt_release(ca);
   return 0;
 }
 
@@ -227,7 +235,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
                                        const char *host_str, const uint16_t port,
                                        SdlContext_t *sdl_context, Font_t *font, Path_t *path,
                                        LinkWidget_t **links, SocketContext_t *out_socket_context) {
-  SocketContext_t socket_context = {0};
+  SocketContext_t socket_context = {.sock = TCPME_INVALID_SOCKET};
 
   // tcpme_connect blocks for the OS TCP timeout on unreachable hosts.
   // Run each attempt on a background thread; heap-allocate the state so we
@@ -269,11 +277,11 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     ConnectAttempt_t *ca = SDL_malloc(sizeof(ConnectAttempt_t));
     if (!ca)
       break;
-    ca->host_str = host_str;
+    snprintf(ca->host_str, sizeof(ca->host_str), "%s", host_str);
     ca->port = port;
     ca->sock = TCPME_INVALID_SOCKET;
     SDL_AtomicSet(&ca->done, 0);
-    SDL_AtomicSet(&ca->orphaned, 0);
+    SDL_AtomicSet(&ca->releases, 0);
 
     SDL_Thread *thread = SDL_CreateThread(connect_thread_fn, "tcp_connect", ca);
     if (!thread) {
@@ -320,9 +328,8 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     }
 
     if (thread && !SDL_AtomicGet(&ca->done)) {
-      // Thread is still running (cancelled or timed out). Mark it orphaned so
-      // the thread closes any socket it opens and frees ca itself.
-      SDL_AtomicSet(&ca->orphaned, 1);
+      // Cancelled or timed out while the thread was running: leave it behind.
+      connect_attempt_release(ca);
       SDL_DetachThread(thread);
       thread = NULL;
     } else {
@@ -379,10 +386,15 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   if (status_tw)
     ui_widget_destroy(&status_tw->base);
 
-  if (!tcpme_socket_valid(socket_context.sock)) {
-    if (!cancelled && !sdl_quit)
-      printf("All %d attempts failed.\n", attempts);
+  if (cancelled || sdl_quit) {
+    /* The connection may have come through in the same moment. */
+    if (tcpme_socket_valid(socket_context.sock))
+      tcpme_close(socket_context.sock);
     return !sdl_quit;
+  }
+  if (!tcpme_socket_valid(socket_context.sock)) {
+    printf("All %d attempts failed.\n", attempts);
+    return true;
   }
 
   tcpme_socket_t sock = socket_context.sock;
@@ -402,7 +414,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       reconnect_store_save(host_str, port, player_config->nick, token);
     sodium_memzero(token, sizeof token);
     if (!opened)
-      return false;
+      return true;
   }
 
   if (!dc_test_mode) {
@@ -434,7 +446,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
         break;
       } else if (recv_status == RECV_ERROR) {
         dc_log(DC_LOG_ERROR, "Failed to receive game settings");
-        exit(EXIT_FAILURE);
+        goto join_failed;
       }
 
       SDL_Delay(retry_delay);
@@ -449,13 +461,13 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
         break;
       } else if (recv_status == RECV_ERROR) {
         dc_log(DC_LOG_ERROR, "Failed to receive initial game state");
-        exit(EXIT_FAILURE);
+        goto join_failed;
       }
 
       SDL_Delay(retry_delay);
     } while (SDL_GetTicks() - start_time < timeout);
     if (recv_status != RECV_SUCCESS)
-      exit(EXIT_FAILURE);
+      goto join_failed;
 
     bool went_back_result = false;
     bool audio_sdl_quit = false;
@@ -642,6 +654,10 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       socket_cleanup(&socket_context);
     return false;
   }
+
+join_failed:
+  socket_cleanup(&socket_context);
+  return true;
 }
 
 void do_sdl_cleanup(SdlContext_t *sdl_context) {
