@@ -166,6 +166,13 @@ static void init_sdl_window(SdlContext_t *c, const char *title) {
   c->renderer =
       SDL_CreateRenderer(c->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
 
+  /* sdl2-compat falls back to software drawing by itself; classic SDL2 does not. */
+  if (!c->renderer) {
+    SDL_Log("No hardware renderer (%s); using software drawing", SDL_GetError());
+    c->renderer =
+        SDL_CreateRenderer(c->window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_PRESENTVSYNC);
+  }
+
   if (!c->renderer) {
     SDL_Log("SDL_CreateRenderer failed: %s", SDL_GetError());
     SDL_DestroyWindow(c->window);
