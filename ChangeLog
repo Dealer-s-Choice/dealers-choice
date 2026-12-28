@@ -57,6 +57,8 @@
   * bugfix: kicking or banning a player on their turn stalled the table
   * bugfix: a banned player could rejoin with a modified client
   * bugfix: any player could kick or ban others with a modified client
+  * bugfix: an admin who kicked or banned someone on their own draw lost the
+    draw, and the player stayed
   * bugfix: betting round could end before everyone had a turn
   * bugfix: server accepted bets and games not on its own lists
   * bugfix: a hostile server could corrupt memory in the client and bots

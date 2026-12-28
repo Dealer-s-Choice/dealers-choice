@@ -202,6 +202,12 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
     if (opcode == MSG_PING_RESPONSE)
       continue;
 
+    if (opcode == MSG_KICK_PLAYER || opcode == MSG_BAN_PLAYER) {
+      if (msg_size > OPCODE_SIZE)
+        handle_admin_request(args, id, opcode, (int8_t)buffer[OPCODE_SIZE]);
+      continue;
+    }
+
     if (opcode != MSG_DRAW_REQUEST) {
       dc_log(DC_LOG_WARN, "[handle_draw] Unrecognised opcode 0x%04X", opcode);
       return LOOP_ERROR;
