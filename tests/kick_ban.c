@@ -34,7 +34,7 @@
  */
 static void drain_all(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, GameSettings_t *gset,
                       int n) {
-  SDL_Delay(n_ms * 2);
+  dc_sleep_ms(n_ms * 2);
   for (int i = 0; i < n; i++) {
     ERecvStatus_t s;
     do {
@@ -50,24 +50,15 @@ static void drain_all(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, G
 int main(int argc, char *argv[]) {
   (void)argc;
   (void)argv;
-  if (SDL_Init(0) == -1) {
-    fprintf(stderr, "[kick_ban] SDL init failed: %s\n", SDL_GetError());
-    return 1;
-  }
   if (tcpme_init() != 0) {
     fprintf(stderr, "[kick_ban] tcpme_init failed: %s\n", tcpme_get_error());
-    SDL_Quit();
     return 1;
   }
 
   GameSettings_t game_settings[N_CLIENTS] = {0};
   GameState_t game_state[N_CLIENTS] = {0};
   ClientState_t client_state[N_CLIENTS] = {0};
-  PlayerConfig_t player_config = get_player_config();
-  CliArgs_t cli_args = {0};
   SocketContext_t socket_context[N_CLIENTS] = {0};
-  Path_t path = {0};
-  LinkWidget_t **links = NULL;
 
   dc_test_mode = true; /* deterministic mode; also grants admin to all clients */
 
@@ -75,11 +66,8 @@ int main(int argc, char *argv[]) {
 
   /* Connect N_CLIENTS (4) clients.  In test mode, all clients receive admin. */
   for (int i = 0; i < N_CLIENTS; i++) {
-    get_socket_context_and_run_client(&player_config, &cli_args, "127.0.0.1", test_port, NULL, NULL,
-                                      &path, links, &socket_context[i]);
-    assert(tcpme_socket_valid(socket_context[i].sock));
-    recv_game_settings(socket_context[i].sock, socket_context[i].set, &game_settings[i]);
-    SDL_Delay(n_ms);
+    assert(test_join(test_port, &socket_context[i], &game_settings[i]));
+    dc_sleep_ms(n_ms);
   }
 
   /* Drain initial game states for all players. */
@@ -160,11 +148,10 @@ int main(int argc, char *argv[]) {
   }
 
   /* Clean up. */
-  SDL_Delay(1000);
+  dc_sleep_ms(1000);
   for (int i = 0; i < N_CLIENTS; i++)
     socket_cleanup(&socket_context[i]);
   tcpme_quit();
-  SDL_Quit();
 
   return 0;
 }

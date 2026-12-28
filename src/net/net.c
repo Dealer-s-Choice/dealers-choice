@@ -678,6 +678,35 @@ int authenticate_with_server(tcpme_socket_t sock, const char *password) {
   return 0;
 }
 
+bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
+                  SocketContext_t *out) {
+  tcpme_set_t *set = tcpme_alloc_set(1);
+  if (!set) {
+    dc_log(DC_LOG_ERROR, "Failed to allocate socket set: %s", tcpme_get_error());
+    tcpme_close(sock);
+    return false;
+  }
+  if (tcpme_add_socket(set, sock) != 0)
+    fputs("Socket set full\n", stderr);
+
+  if (send_protocol_header(sock, flags) != 0)
+    goto fail;
+
+  if (send_reconnect_token(sock, token) != 0 || recv_reconnect_token(sock, token) != 0) {
+    dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
+    goto fail;
+  }
+
+  out->sock = sock;
+  out->set = set;
+  return true;
+
+fail:
+  tcpme_free_set(set);
+  tcpme_close(sock);
+  return false;
+}
+
 bool bot_connect(const char *host_str, uint16_t port, const char *nick, const char *password,
                  SocketContext_t *out) {
   tcpme_socket_t sock = tcpme_connect(host_str, port);
@@ -687,27 +716,13 @@ bool bot_connect(const char *host_str, uint16_t port, const char *nick, const ch
   }
   tcpme_set_timeout(sock, SOCKET_IO_TIMEOUT_MS);
 
-  tcpme_set_t *set = tcpme_alloc_set(1);
-  if (!set) {
-    tcpme_close(sock);
+  /* Bots never reclaim a seat, so they claim nothing and forget the token. */
+  unsigned char token[RECONNECT_TOKEN_LEN] = {0};
+  SocketContext_t session = {0};
+  const bool opened = open_session(sock, PROTO_FLAG_BOT, token, &session);
+  sodium_memzero(token, sizeof token);
+  if (!opened)
     return false;
-  }
-  tcpme_add_socket(set, sock);
-
-  if (send_protocol_header(sock, PROTO_FLAG_BOT) != 0)
-    goto fail;
-
-  {
-    /* Bots never reclaim a seat, but the exchange is part of the handshake, so
-       they still send the no-claim value and read the issued token. */
-    unsigned char none[RECONNECT_TOKEN_LEN] = {0};
-    unsigned char issued[RECONNECT_TOKEN_LEN];
-    if (send_reconnect_token(sock, none) != 0 || recv_reconnect_token(sock, issued) != 0) {
-      dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token");
-      goto fail;
-    }
-    sodium_memzero(issued, sizeof issued);
-  }
 
   if (authenticate_with_server(sock, password ? password : "") < 0) {
     dc_log(DC_LOG_ERROR, "Authentication failed");
@@ -724,13 +739,11 @@ bool bot_connect(const char *host_str, uint16_t port, const char *nick, const ch
     }
   }
 
-  out->sock = sock;
-  out->set = set;
+  *out = session;
   return true;
 
 fail:
-  tcpme_free_set(set);
-  tcpme_close(sock);
+  socket_cleanup(&session);
   return false;
 }
 

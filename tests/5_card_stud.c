@@ -2,7 +2,7 @@
 
 _MAIN_HEAD_
 _SETUP_SOCKET_CONTEXT()
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 fprintf(stderr, "Dealer %d selecting game\n", *dealer_id);
 assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_STUD].game_type,
                         false) == 0);
@@ -15,7 +15,7 @@ for (int n_rounds = 0; n_rounds < game_choices[FIVE_CARD_STUD].n_betting_rounds;
 
   int8_t *turn_id = &client_state[0].turn_id;
 
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
   if (n_rounds == 0) {
     // Bring-in round: server opened with a forced partial bet, so all players call.
     fprintf(stderr, "turn_id: %d sending call (bring-in round)...\n", *turn_id);
@@ -32,13 +32,13 @@ for (int n_rounds = 0; n_rounds < game_choices[FIVE_CARD_STUD].n_betting_rounds;
 
 #include "01_recv_game_state_4x.c"
 
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
   fprintf(stderr, "turn_id: %d\n", *turn_id);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
 
 #include "01_recv_game_state_4x.c"
 
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
   fprintf(stderr, "turn_id: %d\n", *turn_id);
   // In the bring-in round the bring-in player already paid; they owe nothing on
   // their second turn and receive BET_CHECK_FOLD, so send CHECK instead of CALL.
@@ -50,7 +50,7 @@ for (int n_rounds = 0; n_rounds < game_choices[FIVE_CARD_STUD].n_betting_rounds;
 
 _RECEIVE_GAME_STATE()
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 for (i = 0; i < N_PLAYERS; i++)
   fprintf(stderr, "%d: %d\n", i, game_state[i].player[i].coins);
 
@@ -62,7 +62,7 @@ for (i = 0; i < N_PLAYERS; i++)
   total_coins += game_state[0].player[i].coins;
 assert(total_coins == N_PLAYERS * STARTING_N_COINS);
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 }
 
 _SOCKET_CLEANUP_AND_NET_QUIT_

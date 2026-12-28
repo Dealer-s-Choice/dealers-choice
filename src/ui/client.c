@@ -386,19 +386,6 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   }
 
   tcpme_socket_t sock = socket_context.sock;
-  socket_context.set = tcpme_alloc_set(1);
-  if (!socket_context.set) {
-    dc_log(DC_LOG_ERROR, "Failed to allocate socket set: %s", tcpme_get_error());
-    tcpme_close(sock);
-    return false;
-  }
-
-  if (tcpme_add_socket(socket_context.set, sock) != 0)
-    fputs("Socket set full\n", stderr);
-
-  if (send_protocol_header(sock, 0) != 0)
-    goto cleanup;
-
   {
     /* Reconnect with stack (#112). Present the token stored for this server and
        nick, then keep whatever the server issues back. Loading from disk rather
@@ -410,14 +397,12 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
        nothing to handle here beyond storing the replacement. */
     unsigned char token[RECONNECT_TOKEN_LEN];
     reconnect_store_load(host_str, port, player_config->nick, token);
-    const int rc = send_reconnect_token(sock, token);
+    const bool opened = open_session(sock, 0, token, &socket_context);
+    if (opened)
+      reconnect_store_save(host_str, port, player_config->nick, token);
     sodium_memzero(token, sizeof token);
-    if (rc != 0 || recv_reconnect_token(sock, token) != 0) {
-      dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
-      goto cleanup;
-    }
-    reconnect_store_save(host_str, port, player_config->nick, token);
-    sodium_memzero(token, sizeof token);
+    if (!opened)
+      return false;
   }
 
   if (!dc_test_mode) {
@@ -657,10 +642,6 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       socket_cleanup(&socket_context);
     return false;
   }
-
-cleanup:
-  socket_cleanup(&socket_context);
-  return false;
 }
 
 void do_sdl_cleanup(SdlContext_t *sdl_context) {

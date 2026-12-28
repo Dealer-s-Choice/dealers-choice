@@ -30,19 +30,12 @@ static bool my_turn(int i, bool draw_phase) {
 }
 
 int main(void) {
-  assert(SDL_Init(0) == 0);
   assert(tcpme_init() == 0);
   dc_test_mode = true;
 
-  PlayerConfig_t player_config = get_player_config();
-  CliArgs_t cli_args = {0};
-  Path_t path = {0};
   for (int i = 0; i < N_CLIENTS; i++) {
-    get_socket_context_and_run_client(&player_config, &cli_args, "127.0.0.1", dc_test_port(), NULL,
-                                      NULL, &path, NULL, &socket_context[i]);
-    assert(tcpme_socket_valid(socket_context[i].sock));
-    recv_game_settings(socket_context[i].sock, socket_context[i].set, &game_settings[i]);
-    SDL_Delay(n_ms);
+    assert(test_join(dc_test_port(), &socket_context[i], &game_settings[i]));
+    dc_sleep_ms(n_ms);
   }
 
   uint8_t short_frame[5] = {0};
@@ -91,6 +84,5 @@ int main(void) {
   socket_cleanup(&socket_context[3]);
   socket_cleanup(&socket_context[4]);
   tcpme_quit();
-  SDL_Quit();
   return 0;
 }

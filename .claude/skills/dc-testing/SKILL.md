@@ -285,7 +285,7 @@ trigger rule with synthetic SDL_Events and needs no display at all.
 
 ## Match the test to the change
 
-The full suite is 65 tests and many are multi-second socket tests, so running all
+The full suite is 66 tests and many are multi-second socket tests, so running all
 of it after a comment or logging change is wasted time. Run what the change can
 break:
 
@@ -345,8 +345,11 @@ python3 tests/game_logic.py test_fold
 ```
 
 Set that build up with `-Dgui=false`: it needs no SDL, and `meson test` there
-runs the core unit tests, the fuzzers and `test_server_bot` with the other
-compiler. A Fil-C violation kills the server, and `soak.sh` reports that as an
+runs everything except the tests of client code, so the scripted clients are
+built with the other compiler too. Use the command above to mix a server from one
+build with clients from another.
+
+A Fil-C violation kills the server, and `soak.sh` reports that as an
 `ANOMALY`; its sanitizer greps do not match Fil-C's own message, so read
 `$SRVLOG` for `filc`.
 

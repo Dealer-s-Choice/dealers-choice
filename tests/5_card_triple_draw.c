@@ -2,7 +2,7 @@
 
 _MAIN_HEAD_
 _SETUP_SOCKET_CONTEXT()
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 fprintf(stderr, "Dealer %d selecting game\n", *dealer_id);
 assert(send_game_select(socket_context[*dealer_id].sock,
                         game_choices[FIVE_CARD_TRIPLE_DRAW].game_type, false) == 0);
@@ -24,7 +24,7 @@ for (int dr = 0; dr < 3; dr++) {
     assert(expected_turn[n] == *turn_id);
     fprintf(stderr, "CHECK round %d, turn %d\n", dr, *turn_id);
     assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-    SDL_Delay(n_ms);
+    dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
   }
 
@@ -34,7 +34,7 @@ for (int dr = 0; dr < 3; dr++) {
     fprintf(stderr, "DRAW round %d (%u cards), turn %d\n", dr, draw_counts[dr], *turn_id);
     send_discards_request_new_cards(socket_context[*turn_id].sock, discard_indices,
                                     draw_counts[dr]);
-    SDL_Delay(n_ms);
+    dc_sleep_ms(n_ms);
 #include "01_recv_game_state_5x.c"
   }
 }
@@ -44,7 +44,7 @@ for (int n = 0; n < N_PLAYERS; n++) {
   assert(expected_turn[n] == *turn_id);
   fprintf(stderr, "FINAL CHECK turn %d\n", *turn_id);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
 }
 

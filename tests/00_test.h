@@ -13,6 +13,7 @@
 #include "client.h"
 #endif
 #include "dc_config.h"
+#include "dc_time.h"
 #include "debug.h"
 #include "game.h"
 #include "net.h"
@@ -25,7 +26,6 @@
 extern const uint32_t n_ms;
 extern int n_passes;
 
-#ifndef DC_TEST_NO_GUI
 /* Read until the server closes this client's connection, for up to 10 s. */
 bool wait_for_close(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8_t client_id);
 
@@ -33,7 +33,15 @@ bool wait_for_close(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int
  * up to 10 s: well under the 30 s action timeout. */
 bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8_t client_id,
                    int8_t turn, bool draw_phase);
-#endif
+
+/* Wait up to 10 s for the game settings, which carry this client's seat. */
+bool test_recv_settings(SocketContext_t *sc, GameSettings_t *settings);
+
+/* Join the test server the way the client does, without the client's connecting
+ * screen, so these tests need no SDL, and receive the game settings. Retries for
+ * up to 10 s, since the server may still be starting. tests/client_connect.c
+ * covers the client's own loop. */
+bool test_join(uint16_t port, SocketContext_t *out, GameSettings_t *settings);
 
 /* The port a socket test binds when DC_PORT isn't in the environment. tests/
  * meson.build owns port allocation and injects each test's unique port via
@@ -70,15 +78,14 @@ static inline uint16_t dc_test_port(void) {
   }
 
 #define _SOCKET_CLEANUP_AND_NET_QUIT_                                                              \
-  SDL_Delay(2000);                                                                                 \
+  dc_sleep_ms(2000);                                                                               \
   for (int i = 0; i < N_PLAYERS; i++) {                                                            \
     socket_cleanup(&socket_context[i]);                                                            \
   }                                                                                                \
-  tcpme_quit();                                                                                    \
-  SDL_Quit();
+  tcpme_quit();
 
 #define _RECEIVE_GAME_STATE()                                                                      \
-  SDL_Delay(n_ms);                                                                                 \
+  dc_sleep_ms(n_ms);                                                                               \
   for (i = 0; i < N_PLAYERS; i++) {                                                                \
     recv_status = recv_game_state(&socket_context[i], &game_state[i], &client_state[i],            \
                                   game_settings[i].client_id);                                     \
@@ -99,15 +106,15 @@ static inline uint16_t dc_test_port(void) {
  * (#365). */
 #define _REQUIRE_INITIAL_GAME_STATE()                                                              \
   for (int rq_i = 0; rq_i < N_PLAYERS; rq_i++) {                                                   \
-    const uint32_t rq_deadline = SDL_GetTicks() + 10000;                                           \
+    const uint32_t rq_start = dc_get_ticks();                                                      \
     ERecvStatus_t rq_status = RECV_NOTHING;                                                        \
-    while (SDL_GetTicks() < rq_deadline) {                                                         \
+    while (dc_get_ticks() - rq_start < 10000) {                                                    \
       rq_status = recv_game_state(&socket_context[rq_i], &game_state[rq_i], &client_state[rq_i],   \
                                   game_settings[rq_i].client_id);                                  \
       assert(rq_status != RECV_ERROR);                                                             \
       if (rq_status == RECV_SUCCESS)                                                               \
         break;                                                                                     \
-      SDL_Delay(50);                                                                               \
+      dc_sleep_ms(50);                                                                             \
     }                                                                                              \
     if (rq_status != RECV_SUCCESS) {                                                               \
       fprintf(stderr,                                                                              \
@@ -119,43 +126,30 @@ static inline uint16_t dc_test_port(void) {
   }
 
 #define _SETUP_SOCKET_CONTEXT()                                                                    \
-  if (SDL_Init(0) == -1) {                                                                         \
-    fprintf(stderr, "SDL init failed: %s\n", SDL_GetError());                                      \
-    return 1;                                                                                      \
-  }                                                                                                \
   if (tcpme_init() != 0) {                                                                         \
     fprintf(stderr, "tcpme_init failed: %s\n", tcpme_get_error());                                 \
-    SDL_Quit();                                                                                    \
     return 1;                                                                                      \
   }                                                                                                \
   GameSettings_t game_settings[N_PLAYERS] = {0};                                                   \
   GameState_t game_state[N_PLAYERS] = {0};                                                         \
   ClientState_t client_state[N_PLAYERS] = {0};                                                     \
-  PlayerConfig_t player_config = get_player_config();                                              \
-  CliArgs_t cli_args = {0};                                                                        \
-                                                                                                   \
   dc_test_mode = true;                                                                             \
   SocketContext_t socket_context[N_PLAYERS] = {0};                                                 \
                                                                                                    \
-  Path_t path = {0};                                                                               \
-                                                                                                   \
   ERecvStatus_t recv_status;                                                                       \
                                                                                                    \
-  uint16_t test_port = dc_test_port();                                                            \
+  uint16_t test_port = dc_test_port();                                                             \
                                                                                                    \
   for (int i = 0; i < N_PLAYERS; i++) {                                                            \
-    get_socket_context_and_run_client(&player_config, &cli_args, "127.0.0.1", test_port, NULL,     \
-                                      NULL, &path, NULL, &socket_context[i]);                      \
-    assert(tcpme_socket_valid(socket_context[i].sock));                                            \
-    recv_game_settings(socket_context[i].sock, socket_context[i].set, &game_settings[i]);          \
-    SDL_Delay(n_ms);                                                                               \
+    assert(test_join(test_port, &socket_context[i], &game_settings[i]));                           \
+    dc_sleep_ms(n_ms);                                                                             \
   }                                                                                                \
                                                                                                    \
   _REQUIRE_INITIAL_GAME_STATE()                                                                    \
                                                                                                    \
   for (int game = 0; game < n_passes; game++) {                                                    \
     fprintf(stderr, "\n-#- game: %d\n", game);                                                     \
-    SDL_Delay(n_ms);                                                                               \
+    dc_sleep_ms(n_ms);                                                                             \
     int i;                                                                                         \
                                                                                                    \
     _RECEIVE_GAME_STATE()                                                                          \

@@ -198,6 +198,15 @@ int send_protocol_header(tcpme_socket_t sock, uint8_t flags);
 
 int authenticate_with_server(tcpme_socket_t sock, const char *password);
 
+/* Open a session on a freshly connected socket: allocate its set, send the
+ * protocol header with `flags`, and exchange reconnect tokens. `token` holds the
+ * claim to present (all zeros for none) and receives the one the server issues.
+ * The client, the bot and the tests all join through this. Password and nick
+ * come next, and are the caller's to send. On success `out` owns the socket and
+ * set; on failure both are closed. */
+bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
+                  SocketContext_t *out);
+
 bool bot_connect(const char *host_str, uint16_t port, const char *nick, const char *password,
                  SocketContext_t *out);
 

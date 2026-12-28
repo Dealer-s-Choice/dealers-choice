@@ -3,7 +3,7 @@
 _MAIN_HEAD_
 _SETUP_SOCKET_CONTEXT()
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 fprintf(stderr, "Dealer %d selecting game\n", *dealer_id);
 assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_SHOWDOWN].game_type,
                         false) == 0);
@@ -12,7 +12,7 @@ assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_
 
 int8_t *turn_id = &client_state[0].turn_id;
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 
 if (game == 0) {
 
@@ -23,13 +23,13 @@ if (game == 0) {
 
   assert(*turn_id == 2);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 0);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
@@ -40,13 +40,13 @@ if (game == 0) {
 
   assert(*turn_id == 2);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 0);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
   for (i = 0; i < N_PLAYERS; i++) {
     debug_print_cards(&game_state[i].player[i].hand);
@@ -57,13 +57,13 @@ if (game == 0) {
 
   assert(*turn_id == 1);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_FOLD, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 2);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_3x.c"
 }
@@ -87,7 +87,7 @@ for (i = 0; i < N_PLAYERS; i++)
 
 if (game == 1)
   break;
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 }
 
 _SOCKET_CLEANUP_AND_NET_QUIT_

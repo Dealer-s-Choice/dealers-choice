@@ -181,6 +181,51 @@ add_test_setup(
   ),
 )
 
+# Scripted clients playing against a real server. No SDL, so they also run with
+# -Dgui=false.
+game_logic_script = files('game_logic.py')
+
+game_logic = [
+  'fold',
+  'check',
+  '5_card_showdown',
+  '5_card_draw',
+  '5_card_triple_draw',
+  '5_card_stud',
+  'kick_ban',
+  'disconnects',
+  'betting_round',
+  'texas_holdem',
+  'raises',
+]
+
+foreach name : game_logic
+  exe = executable(
+    'test_' + name,
+    [name + '.c', '00_test.c'],
+    dependencies: dc_core_dep,
+    c_args: [
+      '-DDC_TEST_NO_GUI',
+      '-DDC_TEST_DEFAULT_PORT=' + port.to_string(),
+    ],
+    override_options: no_lto,
+  )
+
+  env = environment(base_env)
+  env.set('DC_PORT', port.to_string())
+
+  test(
+    'test_' + name,
+    game_logic_script,
+    args: ['test_' + name],
+    env: env,
+    timeout: 90,
+    depends: [server_target, exe],
+  )
+
+  port += 1
+endforeach
+
 # Everything below uses SDL or the GUI library.
 if not build_gui
   subdir_done()
@@ -210,42 +255,21 @@ if get_option('tools')
   )
 endif
 
-game_logic_script = files('game_logic.py')
-
-game_logic = [
-  'fold',
-  'check',
-  '5_card_showdown',
-  '5_card_draw',
-  '5_card_triple_draw',
-  '5_card_stud',
-  'kick_ban',
-  'disconnects',
-  'betting_round',
-  'texas_holdem',
-  'raises',
-]
-
-foreach name : game_logic
-  exe = executable(
-    'test_' + name,
-    [name + '.c', '00_test.c'],
-    dependencies: game_dep,
-    c_args: ['-DDC_TEST_DEFAULT_PORT=' + port.to_string()],
-    override_options: no_lto,
-  )
-
-  env = environment(base_env)
-  env.set('DC_PORT', port.to_string())
-
-  test(
-    'test_' + name,
-    game_logic_script,
-    args: ['test_' + name],
-    env: env,
-    timeout: 90,
-    depends: [_lib, exe_target, exe],
-  )
-
-  port += 1
-endforeach
+# The client's own connect loop, against a real server.
+client_connect_exe = executable(
+  'test_client_connect',
+  ['client_connect.c', '00_test.c'],
+  dependencies: game_dep,
+  c_args: ['-DDC_TEST_DEFAULT_PORT=' + port.to_string()],
+  override_options: no_lto,
+)
+client_connect_env = environment(base_env)
+client_connect_env.set('DC_PORT', port.to_string())
+test(
+  'test_client_connect',
+  game_logic_script,
+  args: ['test_client_connect'],
+  env: client_connect_env,
+  timeout: 90,
+  depends: [server_target, client_connect_exe],
+)

@@ -19,7 +19,7 @@ parent tree.
 
     meson test -C _build_dealers_choice -v
 
-Three groups (see `tests/meson.build`):
+These groups (see `tests/meson.build`):
 
 - **Unit tests** — compiled C binaries that exercise specific functions
   in isolation. Includes `serialization`, `get_next_player`,
@@ -34,9 +34,11 @@ Three groups (see `tests/meson.build`):
   bots and passes once both are dealt a hand.
 - **Disconnect-at-deal test** — `disconnect_at_deal.py` disconnects a bot just
   after the dealer chooses a game and requires that the hand still starts.
+- **Client connect test** — `client_connect.c` joins a server through the GUI
+  client's own connect loop.
 
-With `-Dgui=false` the game-logic tests and the unit tests of client code are
-not built, because they need SDL.
+With `-Dgui=false` only the tests of client code are left out, because they need
+SDL.
 
 ### Single test or suite
 

@@ -16,7 +16,7 @@
 _MAIN_HEAD_
 _SETUP_SOCKET_CONTEXT()
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 fprintf(stderr, "Dealer %d selecting game\n", *dealer_id);
 assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_SHOWDOWN].game_type,
                         false) == 0);
@@ -32,7 +32,7 @@ const int expected_r3_turn[3] = {1, 2, 0};
 const int expected_call1_turn[3] = {2, 0, 1};
 const int expected_call2_turn[3] = {0, 1, 2};
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 
 /* Opening bet — does NOT count against the raise cap */
 assert(expected_bet_turn[game] == *turn_id);
@@ -70,7 +70,7 @@ _RECEIVE_GAME_STATE()
 
 assert(game_state[0].pot == 0);
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 }
 
 _SOCKET_CLEANUP_AND_NET_QUIT_

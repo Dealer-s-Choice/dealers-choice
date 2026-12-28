@@ -3,7 +3,7 @@
 _MAIN_HEAD_
 _SETUP_SOCKET_CONTEXT()
 
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 fprintf(stderr, "Dealer %d selecting game\n", *dealer_id);
 assert(send_game_select(socket_context[*dealer_id].sock, game_choices[TEXAS_HOLDEM].game_type,
                         false) == 0);
@@ -19,7 +19,7 @@ for (int p = 0; p < N_PLAYERS; p++) {
   fprintf(stderr, "pre-flop turn: %d (expected %d)\n", *turn_id, preflop_order[game][p]);
   assert(*turn_id == preflop_order[game][p]);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
 }
 
@@ -30,7 +30,7 @@ for (int p = 0; p < N_PLAYERS; p++) {
   fprintf(stderr, "flop turn: %d (expected %d)\n", *turn_id, preflop_order[game][p]);
   assert(*turn_id == preflop_order[game][p]);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
 }
 
@@ -41,7 +41,7 @@ for (int p = 0; p < N_PLAYERS; p++) {
   fprintf(stderr, "turn street turn: %d (expected %d)\n", *turn_id, preflop_order[game][p]);
   assert(*turn_id == preflop_order[game][p]);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
 }
 
@@ -52,7 +52,7 @@ for (int p = 0; p < N_PLAYERS; p++) {
   fprintf(stderr, "river turn: %d (expected %d)\n", *turn_id, preflop_order[game][p]);
   assert(*turn_id == preflop_order[game][p]);
   assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
-  SDL_Delay(n_ms);
+  dc_sleep_ms(n_ms);
 #include "01_recv_game_state_4x.c"
 }
 
@@ -76,7 +76,7 @@ for (i = 0; i < N_PLAYERS; i++)
 
 if (game == 1)
   break;
-SDL_Delay(n_ms);
+dc_sleep_ms(n_ms);
 }
 
 _SOCKET_CLEANUP_AND_NET_QUIT_
