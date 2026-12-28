@@ -60,6 +60,19 @@ static void fill_player_message(struct player_message_builder_t *builder, const 
   builder->msg.hand = &builder->hand;
 }
 
+/* The bot indexes arrays by rank and suit, so a card outside the deck (only a
+ * faulty or hostile server sends one) becomes a null card. Rank 0 is a slot that
+ * has not been dealt yet. */
+static DH_Card card_from_message(const Card *msg) {
+  DH_Card card = {.face_val = msg->face_val, .suit = msg->suit};
+  if (DH_is_card_null(card) || DH_is_card_back(card))
+    return card;
+  if (card.face_val < 0 || card.face_val > DH_CARD_KING || card.suit < 0 ||
+      card.suit >= DH_SUIT_MAX)
+    return DH_card_null;
+  return card;
+}
+
 static void fill_player_from_message(Player_t *dst, const Player *msg) {
   if (!msg)
     return;
@@ -79,8 +92,7 @@ static void fill_player_from_message(Player_t *dst, const Player *msg) {
   if (msg->hand) {
     size_t n = msg->hand->n_card < MAX_HAND_SIZE ? msg->hand->n_card : MAX_HAND_SIZE;
     for (size_t i = 0; i < n; ++i) {
-      dst->hand.card[i].face_val = msg->hand->card[i]->face_val;
-      dst->hand.card[i].suit = msg->hand->card[i]->suit;
+      dst->hand.card[i] = card_from_message(msg->hand->card[i]);
     }
   }
 }
@@ -146,6 +158,9 @@ bool deserialize_game_state(const uint8_t *data, uint32_t size, GameState_t *out
       continue;
 
     fill_player_from_message(&out->player[i], pmsg);
+    /* A player's id is their seat. The client indexes arrays by it, so do not
+     * take the peer's word for it. */
+    out->player[i].id = (int8_t)i;
   }
 
   game_state__free_unpacked(msg, NULL);
@@ -224,8 +239,7 @@ POKEVAL_Hand_9 deserialize_hand(const uint8_t *data, size_t size) {
     return result;
 
   for (size_t i = 0; i < proto_hand->n_card && i < MAX_HAND_SIZE; i++) {
-    result.card[i].face_val = proto_hand->card[i]->face_val;
-    result.card[i].suit = proto_hand->card[i]->suit;
+    result.card[i] = card_from_message(proto_hand->card[i]);
   }
 
   hand__free_unpacked(proto_hand, NULL);
@@ -506,8 +520,7 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
       }
 
       for (uint32_t i = 0; i < pb_hand->n_card; ++i) {
-        game_state->player[id].hand.card[i].face_val = pb_hand->card[i]->face_val;
-        game_state->player[id].hand.card[i].suit = pb_hand->card[i]->suit;
+        game_state->player[id].hand.card[i] = card_from_message(pb_hand->card[i]);
       }
 
       hand__free_unpacked(pb_hand, NULL);
@@ -581,8 +594,16 @@ ERecvStatus_t recv_game_settings(tcpme_socket_t client_socket, tcpme_set_t *sock
 
   verbose_printf("[recv_game_settings] Received %u bytes, deserializing...\n", size);
   *game_settings = deserialize_game_settings(buffer, size);
-
   free(buffer);
+
+  /* The client and the bot index arrays by both of these. */
+  if (game_settings->client_id < 0 || game_settings->client_id >= MAX_CLIENTS ||
+      game_settings->bet_amount_count == 0 || game_settings->bet_amount_count > MAX_BET_AMOUNTS) {
+    dc_log(DC_LOG_ERROR, "[recv_game_settings] Invalid settings: client_id %d, %u bet amounts",
+           game_settings->client_id, game_settings->bet_amount_count);
+    return RECV_ERROR;
+  }
+
   return RECV_SUCCESS;
 }
 

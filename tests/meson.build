@@ -13,6 +13,7 @@ unit_tests = [
   'rate_limit',
   'reconnect_store',
   'config_commas',
+  'bot_discards',
 ]
 
 gui_unit_tests = [

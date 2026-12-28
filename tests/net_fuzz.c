@@ -262,6 +262,63 @@ static void hammer_deserializers(const uint8_t *data, size_t len) {
   }
 }
 
+/* recv_game_settings must refuse a client_id or a number of bet amounts that the
+ * client and the bot could not index their arrays with. Random bytes rarely make
+ * a valid settings message, so these are sent on purpose. */
+static bool check_settings_limits(void) {
+  static const struct {
+    int32_t client_id;
+    size_t n_bets;
+    ERecvStatus_t want;
+  } cases[] = {
+      {0, 1, RECV_SUCCESS},
+      {MAX_CLIENTS - 1, MAX_BET_AMOUNTS, RECV_SUCCESS},
+      {-1, 3, RECV_ERROR},
+      {MAX_CLIENTS, 3, RECV_ERROR},
+      {127, 3, RECV_ERROR},
+      {1, 0, RECV_ERROR},
+      {0, MAX_BET_AMOUNTS + 1, RECV_ERROR},
+  };
+  uint32_t bets[MAX_BET_AMOUNTS + 1] = {0};
+  bool ok = true;
+
+  tcpme_socket_t client;
+  SocketContext_t ctx;
+  if (!make_pair(&client, &ctx))
+    return false;
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    GameSettings msg = GAME_SETTINGS__INIT;
+    msg.client_id = cases[i].client_id;
+    msg.n_bet_amounts = cases[i].n_bets;
+    msg.bet_amounts = bets;
+    uint8_t buf[256];
+    uint8_t size_be[4];
+    size_t len = game_settings__get_packed_size(&msg);
+    if (len > sizeof(buf)) {
+      ok = false;
+      break;
+    }
+    game_settings__pack(&msg, buf);
+    tcpme_put_be32(size_be, (uint32_t)len);
+    if (send_all_tcp(client, size_be, sizeof(size_be)) != 0 || send_all_tcp(client, buf, len) != 0) {
+      ok = false;
+      break;
+    }
+
+    GameSettings_t settings;
+    ERecvStatus_t got = RECV_NOTHING;
+    for (int tries = 0; tries < 50 && got == RECV_NOTHING; tries++)
+      got = recv_game_settings(ctx.sock, ctx.set, &settings);
+    if (got != cases[i].want) {
+      fprintf(stderr, "net_fuzz: settings with client_id %d and %d bet amounts: got %d, want %d\n",
+              (int)cases[i].client_id, (int)cases[i].n_bets, (int)got, (int)cases[i].want);
+      ok = false;
+    }
+  }
+  close_pair(client, &ctx);
+  return ok;
+}
+
 int main(int argc, char **argv) {
   long count;
   uint64_t seed;
@@ -295,6 +352,12 @@ int main(int argc, char **argv) {
 #else
     dc_log_set_file("/dev/null");
 #endif
+  }
+
+  if (!check_settings_limits()) {
+    fputs("net_fuzz: settings check failed\n", stderr);
+    tcpme_quit();
+    return 1;
   }
 
   fuzz_rng_t frng;

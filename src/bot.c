@@ -63,7 +63,7 @@ static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size
   int valid[POKEVAL_HAND_SIZE];
   int n_valid = 0;
   for (int i = 0; i < hand_size && n_valid < POKEVAL_HAND_SIZE; i++) {
-    if (!DH_is_card_null(hand->card[i]))
+    if (!DH_is_card_null(hand->card[i]) && !DH_is_card_back(hand->card[i]))
       valid[n_valid++] = i;
   }
   if (n_valid == 0)

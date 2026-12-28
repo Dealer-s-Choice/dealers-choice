@@ -84,9 +84,42 @@ void test_game_state(void) {
   assert(r.player[1].hand.card[0].face_val == 7 && r.player[1].hand.card[0].suit == 3);
 }
 
+/* The client and the bot index arrays by player id, rank and suit, so values
+ * from a hostile server must not survive the parse. */
+void test_hostile_game_state(void) {
+  GameState_t game_state = {0};
+  game_state.player[1].id = 100;
+  game_state.player[2].id = -3;
+  DH_Card *sent = game_state.player[1].hand.card;
+  sent[0] = (DH_Card){.face_val = 1000, .suit = 1};
+  sent[1] = (DH_Card){.face_val = 5, .suit = 4};
+  sent[2] = (DH_Card){.face_val = -7, .suit = 0};
+  sent[3] = DH_card_back;
+  sent[4] = DH_card_null;
+  sent[5] = (DH_Card){.face_val = DH_CARD_KING, .suit = DH_SUIT_CLUBS};
+
+  uint32_t size = 0;
+  uint8_t *data = serialize_game_state(&game_state, &size);
+  GameState_t r = {0};
+  bool ok = deserialize_game_state(data, size, &r);
+  free(data);
+
+  assert(ok);
+  for (int i = 0; i < MAX_PLAYERS; i++)
+    assert(r.player[i].id == i);
+  const DH_Card *got = r.player[1].hand.card;
+  assert(DH_is_card_null(got[0]));
+  assert(DH_is_card_null(got[1]));
+  assert(DH_is_card_null(got[2]));
+  assert(DH_is_card_back(got[3]));
+  assert(DH_is_card_null(got[4]));
+  assert(got[5].face_val == DH_CARD_KING && got[5].suit == DH_SUIT_CLUBS);
+}
+
 _MAIN_HEAD_
 
 test_player();
 test_game_state();
+test_hostile_game_state();
 
 _MAIN_TAIL_

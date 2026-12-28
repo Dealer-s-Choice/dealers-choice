@@ -27,6 +27,20 @@ static void test_server_password(void) {
   assert(config.bet_amounts[0] == 10 && config.bet_amounts[1] == 20);
 }
 
+/* Clients refuse a server that offers no bet amounts. */
+static void test_empty_bet_amounts(void) {
+  char conf[] = "dc_test_empty_bets_server.conf";
+  write_file(conf, "bet_amounts = list\n");
+
+  Path_t path = {0};
+  CliArgs_t cli_args = {0};
+  cli_args.server_conf = conf;
+  ServerConfig_t config = get_server_config(&path, &cli_args);
+  remove(conf);
+
+  assert(config.bet_amount_count > 0);
+}
+
 #ifndef _WIN32
 /* POSIX only: on Windows the config dir is the user's real profile. */
 static void test_player_config_roundtrip(void) {
@@ -54,5 +68,6 @@ unsetenv("DC_PASSWORD"); /* it overrides server.conf */
 test_player_config_roundtrip();
 #endif
 test_server_password();
+  test_empty_bet_amounts();
 
 _MAIN_TAIL_

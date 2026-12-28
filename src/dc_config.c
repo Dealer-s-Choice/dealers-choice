@@ -438,11 +438,8 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
   bool found_keys[MAX_SERVER_CONFIG_ENTRIES];
   memset(found_keys, 0, sizeof(found_keys));
 
-  bool found_bet_amounts = false;
-
   while (cfg_node) {
     if (strcasecmp(cfg_node->key, "bet_amounts") == 0) {
-      found_bet_amounts = true;
       char *attr = NULL;
       canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
       while (attr && config.bet_amount_count < MAX_BET_AMOUNTS) {
@@ -466,7 +463,7 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
     canfigger_free_current_key_node_advance(&cfg_node);
   }
 
-  if (!found_bet_amounts) {
+  if (config.bet_amount_count == 0) {
     config.bet_amounts[0] = 100;
     config.bet_amounts[1] = 250;
     config.bet_amounts[2] = 500;
