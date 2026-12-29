@@ -157,7 +157,9 @@ bool input_widget_append(InputWidget_t *iw, const char *text) {
     return false;
 
   size_t add_len = strlen(text);
-  size_t limit = (iw->max_len > 0) ? iw->max_len : (MAX_INPUT_LENGTH - 1);
+  size_t limit = MAX_INPUT_LENGTH - 1;
+  if (iw->max_len > 0 && iw->max_len < limit)
+    limit = iw->max_len;
   if (iw->len + add_len > limit)
     return false;
 

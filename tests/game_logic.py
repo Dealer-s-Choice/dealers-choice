@@ -19,9 +19,9 @@ def start_server(build_root, port, extra_args=(), extra_env=None):
     # a real client slot.  The test binary retries connections internally if
     # the server is not yet ready within this window.
     # --disable-publish: tests point DEALERSCHOICE_DATADIR at the source data/,
-    # so the server reads data/common.conf directly. That template lists no
-    # registry today, but the flag keeps a test server from announcing anywhere
-    # if someone uncomments one locally. The old DC_DISABLE_PUBLISH env is gone;
+    # so the server reads data/server.conf directly. It names no registry
+    # today, but the flag keeps a test server from announcing anywhere if someone
+    # uncomments one locally. The old DC_DISABLE_PUBLISH env is gone;
     # this flag is the only opt-out, and it is deliberately undocumented.
     server_binary = os.path.join(build_root, "dealers-choice-server")
     server_cmd = [server_binary, "--port", str(port), "--disable-publish", *extra_args]

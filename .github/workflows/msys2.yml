@@ -130,7 +130,7 @@ jobs:
         # the installer ships is decided in one place: meson's install_subdir,
         # including its exclude_files. Copying the tree directly meant every
         # exclusion had to be repeated here (and a missed *addition* is what once
-        # left common.conf and layout.conf out of the package).
+        # left layout.conf out of the package).
         meson install -C _build --destdir "$PWD/_install"
         # --destdir prepends the install prefix, which msys2 sets from the MinGW
         # root, so find the installed tree rather than assuming the path.

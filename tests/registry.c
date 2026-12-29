@@ -20,8 +20,6 @@
 
 #include "registry.h"
 
-#include "canfigger.h"
-#include "net/lan_discovery.h"
 
 /* Pack a ServerAnnounce the way registry_send_announce does, then parse it back
  * and confirm every field — start_time especially — survives. */
@@ -78,56 +76,37 @@ static void test_announce_missing_start_time(void) {
   assert(out.start_time == 0);
 }
 
-/* common.conf is not installed, so the absent-file path is what a stock install
- * actually runs: it must yield zero registries and the default discovery port
- * rather than failing. Nothing else covers it -- every other test points
- * DEALERSCHOICE_DATADIR at the source data/, which has the file. */
-static void test_common_conf_absent(void) {
-  char host[MAX_REGISTRIES][REGISTRY_HOST_LEN];
-  uint16_t port[MAX_REGISTRIES];
-  uint8_t count = 99;
-  uint16_t discovery_port = 0;
+static void test_parse_registry(void) {
+  char host[REGISTRY_HOST_LEN];
+  uint16_t port = 0;
 
-  get_common_registries("dc_no_such_data_dir", host, port, &count, &discovery_port);
+  assert(parse_registry("registry.example.org", host, &port));
+  assert(strcmp(host, "registry.example.org") == 0 && port == atoi(REGISTRY_DEFAULT_PORT));
+  assert(parse_registry("2001:db8::1 , 22071 ", host, &port));
+  assert(strcmp(host, "2001:db8::1") == 0 && port == 22071);
 
-  assert(count == 0);
-  assert(discovery_port == LAN_DISCOVERY_PORT);
-}
+  const char *bad[] = {"",
+                       ", 22071",
+                       "a.example,",
+                       "a.example, x",
+                       "a.example, 0",
+                       "a.example, 65536",
+                       "a.example, -1",
+                       "a.example, 1, 2",
+                       "a.example 22071"};
+  for (size_t i = 0; i < ARRAY_SIZE(bad); i++)
+    assert(!parse_registry(bad[i], host, &port));
 
-/* The shipped template is all comments, and it also carries lan_discovery_port,
- * which is the one setting in the file that is not about registries. */
-static void test_common_conf_comments_and_discovery_port(void) {
-  const char *dir = "dc_test_common_conf";
-  make_directory_recursive(dir);
-  char *path = canfigger_path_join(dir, "common.conf");
-  assert(path);
-  FILE *fp = fopen(path, "w");
-  assert(fp);
-  fputs("# registry = registry.example.org\n"
-        "lan_discovery_port = 22799\n",
-        fp);
-  fclose(fp);
-
-  char host[MAX_REGISTRIES][REGISTRY_HOST_LEN];
-  uint16_t port[MAX_REGISTRIES];
-  uint8_t count = 99;
-  uint16_t discovery_port = 0;
-
-  get_common_registries(dir, host, port, &count, &discovery_port);
-
-  assert(count == 0);            /* the only registry line is commented out */
-  assert(discovery_port == 22799); /* ...but the discovery port still applies */
-
-  remove(path);
-  free(path);
-  remove(dir);
+  char too_long[REGISTRY_HOST_LEN + 1];
+  memset(too_long, 'a', REGISTRY_HOST_LEN);
+  too_long[REGISTRY_HOST_LEN] = '\0';
+  assert(!parse_registry(too_long, host, &port));
 }
 
 _MAIN_HEAD_
 
 test_announce_roundtrip();
 test_announce_missing_start_time();
-test_common_conf_absent();
-test_common_conf_comments_and_discovery_port();
+test_parse_registry();
 
 _MAIN_TAIL_

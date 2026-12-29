@@ -314,14 +314,11 @@ run_target(
   ],
 )
 
-# common.conf is not installed -- creating it is how an operator opts in (see
-# docs/REGISTRY.md). The copy in data/ is the template, and what tests read.
 if build_gui
   install_subdir(
     'data',
     install_dir: get_option('datadir') / meson.project_name(),
     strip_directory: true,
-    exclude_files: ['common.conf'],
   )
 else
   # The rest of data/ is fonts, images, sounds and layout.conf, which only the

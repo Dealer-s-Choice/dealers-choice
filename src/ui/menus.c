@@ -457,6 +457,9 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
    * lan_upsert, so one server isn't listed once per interface/address). */
   tcpme_socket_t disc_sock = lan_discovery_open_client();
   tcpme_socket_t disc_sock6 = lan_discovery_open_client6();
+  const uint16_t discovery_port = player_config->discovery_port_override
+                                      ? player_config->discovery_port_override
+                                      : player_config->lan_discovery_port;
   tcpme_set_t *disc_set = NULL;
   if (tcpme_socket_valid(disc_sock) || tcpme_socket_valid(disc_sock6)) {
     disc_set = tcpme_alloc_set(2);
@@ -467,7 +470,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
         tcpme_add_socket(disc_set, disc_sock6);
     }
     if (tcpme_socket_valid(disc_sock))
-      lan_discovery_query(disc_sock, player_config->lan_discovery_port);
+      lan_discovery_query(disc_sock, discovery_port);
     if (tcpme_socket_valid(disc_sock6))
       lan_discovery_query6(disc_sock6);
   }
@@ -484,11 +487,18 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
   const int servers_top_y = lan_heading_y;
   const int section_gap = g_layout_cfg.input_field_v_gap * 3;
 
-  /* Internet servers (top) from the configured registries, slow-refreshed.
+  /* Internet servers (top) from the configured registry, slow-refreshed.
    * registry_browser (--disable-registry-browser) lets the user opt out of
-   * querying the registry entirely; with no common.conf there is nothing to
-   * query anyway, which is the default. */
-  const bool browse_registry = (player_config->registry_count > 0 && player_config->registry_browser);
+   * querying it entirely; by default none is set, so there is nothing to query.
+   * Read each time this screen opens, so a change in Settings applies. */
+  char registry_host[REGISTRY_HOST_LEN];
+  uint16_t registry_port = 0;
+  bool browse_registry = player_config->registry_browser && player_config->registry[0] != '\0';
+  if (browse_registry && !parse_registry(player_config->registry, registry_host, &registry_port)) {
+    dc_log(DC_LOG_ERROR, "Invalid registry setting '%s'; expected 'host' or 'host, port'",
+           player_config->registry);
+    browse_registry = false;
+  }
   RegistryServer_t reg_found[REG_MAX_SHOWN];
   int reg_found_count = 0;
   /* The background fetcher owns the blocking registry query (#82). We poll its
@@ -497,7 +507,8 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
    * fine (no registry rows shown). The fetcher is destroyed before we leave this
    * function, before the widgets/state it has nothing to do with are torn down,
    * mirroring the ping prober. */
-  RegistryFetcher_t *reg_fetcher = browse_registry ? registry_fetch_create(player_config) : NULL;
+  RegistryFetcher_t *reg_fetcher =
+      browse_registry ? registry_fetch_create(registry_host, registry_port) : NULL;
   uint32_t reg_fetch_version = 0;
   UITable_t reg_table = {0};
   UIRegistry_t reg_tbl_reg = {0};
@@ -742,7 +753,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
       uint32_t now = SDL_GetTicks();
       if (now - last_query >= 2000) {
         if (tcpme_socket_valid(disc_sock))
-          lan_discovery_query(disc_sock, player_config->lan_discovery_port);
+          lan_discovery_query(disc_sock, discovery_port);
         if (tcpme_socket_valid(disc_sock6))
           lan_discovery_query6(disc_sock6);
         last_query = now;
@@ -1436,6 +1447,23 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
   ui_destroy_all(&reg);
 }
 
+/* Store one Settings text box. player_config_set_field() exits on a number it
+ * can't parse, so an empty numeric box keeps the old value, and the rest are read
+ * as decimal first (a leading zero would make them octal). */
+static void store_setting(PlayerConfig_t *player_config, size_t cfg_idx, const char *text) {
+  if (player_config_entries[cfg_idx].type == CFG_TYPE_STRING) {
+    player_config_set_field(player_config, cfg_idx, text);
+    return;
+  }
+  char *end;
+  const long long v = strtoll(text, &end, 10);
+  if (end == text)
+    return;
+  char num[24];
+  snprintf(num, sizeof(num), "%lld", v);
+  player_config_set_field(player_config, cfg_idx, num);
+}
+
 void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_context,
                                   Font_t *font, const Path_t *path) {
   const int input_w = g_layout_cfg.settings_input_w;
@@ -1527,6 +1555,10 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
         row->input->max_len = player_config_entries[i].size - 1;
       if (player_config_entries[i].type == CFG_TYPE_INT)
         row->input->max_val = 10;
+      if (player_config_entries[i].type == CFG_TYPE_UINT8)
+        row->input->max_val = UINT8_MAX;
+      if (player_config_entries[i].type == CFG_TYPE_UINT16)
+        row->input->max_val = UINT16_MAX;
       if (strcmp(player_config_entries[i].key, "password") == 0)
         row->input->masked = true;
       ui_register(&reg, &row->input->base);
@@ -1693,8 +1725,7 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
               player_config_set_field(player_config, rows[r].cfg_idx,
                                       rows[r].checkbox->checked ? "yes" : "no");
             else if (rows[r].input)
-              player_config_set_field(player_config, rows[r].cfg_idx,
-                                      input_widget_get_text(rows[r].input));
+              store_setting(player_config, rows[r].cfg_idx, input_widget_get_text(rows[r].input));
           }
           save_player_config(player_config);
           running = false;
@@ -1938,8 +1969,7 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
         player_config_set_field(player_config, rows[r].cfg_idx,
                                 rows[r].checkbox->checked ? "yes" : "no");
       else if (rows[r].input)
-        player_config_set_field(player_config, rows[r].cfg_idx,
-                                input_widget_get_text(rows[r].input));
+        store_setting(player_config, rows[r].cfg_idx, input_widget_get_text(rows[r].input));
     }
     save_player_config(player_config);
   }

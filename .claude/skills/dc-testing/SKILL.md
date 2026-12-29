@@ -239,9 +239,6 @@ meson install -C <builddir> --destdir /tmp/dc-inst
 DEALERSCHOICE_DATADIR=/tmp/dc-inst/usr/local/share/dealers-choice ./dealers-choice-server
 ```
 
-`common.conf` is not installed, so that also exercises the absent-file branch in
-`get_common_registries`.
-
 ## Driving the GUI on a virtual display
 
 The client can be launched, navigated and screenshotted without touching the

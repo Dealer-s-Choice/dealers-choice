@@ -131,15 +131,14 @@ static reg_mutex_t g_lock;
  * Guarded by g_lock.
  *
  * Multi-registry note: each registry runs its own counter, so the same server
- * can be numbered differently on two independent registries. The client dedups
- * the merged list by ip:port and keeps the first-listed registry's entry, so all
- * clients agree (they ship the same common.conf order); the number only shifts,
- * uniformly, during a first-registry outage. A deterministic identity-based name
- * (so registries agree) was considered and rejected: no registry-derivable
- * identity is at once non-forgeable, stable across a home server's dynamic IP,
- * and equal across registries (the registry only trusts what it observes -- the
- * source IP and verified port). The counter trades cross-registry agreement for
- * being non-forgeable and stable-while-listed, which is the better deal. */
+ * can be numbered differently on two independent registries. A client browses
+ * one registry, so clients agree when they use the same one. A deterministic
+ * identity-based name (so registries agree) was considered and rejected: no
+ * registry-derivable identity is at once non-forgeable, stable across a home
+ * server's dynamic IP, and equal across registries (the registry only trusts
+ * what it observes -- the source IP and verified port). The counter trades
+ * cross-registry agreement for being non-forgeable and stable-while-listed,
+ * which is the better deal. */
 static uint8_t g_next_seq = 1;
 static bool g_verbose = false;
 static volatile sig_atomic_t g_running = 1;
@@ -691,8 +690,8 @@ static int cmp_name(const void *a, const void *b) {
  * confused with a different machine that later takes a freed slot. There is no
  * "Official"/endorsed label -- the registry cannot verify one. A private source
  * IP only means "co-located with this registry" (any process on the registry
- * host qualifies), not "run by the project", and common.conf is client-shared
- * and editable so it can't be the source of truth either. An endorsed badge, if
+ * host qualifies), not "run by the project", and the config files are
+ * editable so they can't be the source of truth either. An endorsed badge, if
  * ever wanted, has to be an operator-controlled allowlist matched against the
  * connect-back-verified source IP -- a registry-side decision, not anything the
  * announcer can assert. */

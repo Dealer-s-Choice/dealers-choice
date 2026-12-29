@@ -44,7 +44,7 @@ typedef struct ServerConfig_t {
   char registry_host[MAX_REGISTRIES][REGISTRY_HOST_LEN]; /* registries to publish to */
   uint16_t registry_port[MAX_REGISTRIES];
   uint8_t registry_count;
-  uint16_t lan_discovery_port; /* from common.conf; default LAN_DISCOVERY_PORT (#33) */
+  uint16_t lan_discovery_port;
   bool lan_discovery; /* server.conf: answer LAN discovery probes (default yes);
                        * --disable-lan-discovery / DC_DISABLE_LAN_DISCOVERY force off */
   uint32_t end_of_game_timeout_ms;
@@ -85,18 +85,16 @@ typedef struct {
   char hotkey_complete[SIZEOF_HOTKEY_NAME];
   char hotkey_discard[SIZEOF_HOTKEY_NAME];
   char hotkey_hand_rank[SIZEOF_HOTKEY_NAME];
-  char registry_host[MAX_REGISTRIES][REGISTRY_HOST_LEN]; /* registries to browse (#33) */
-  uint16_t registry_port[MAX_REGISTRIES];
-  uint8_t registry_count;
-  uint16_t lan_discovery_port; /* from common.conf; default LAN_DISCOVERY_PORT (#33) */
+  char registry[REGISTRY_HOST_LEN + 8]; /* registry to browse, "host[, port]"; empty = none */
+  uint16_t lan_discovery_port;
+  uint16_t discovery_port_override; /* --discovery-port, 0 = not given. Kept apart from
+                                     * lan_discovery_port so that Settings doesn't save it. */
 } PlayerConfig_t;
 
-/* Read the shared registry list and LAN-discovery port from
- * <data_dir>/common.conf if it exists (used by both the server, to publish, and
- * the client, to browse). The file is optional and not installed; absent means
- * no registries. lan_discovery_port defaults to LAN_DISCOVERY_PORT. */
-void get_common_registries(const char *data_dir, char host[][REGISTRY_HOST_LEN], uint16_t *port,
-                           uint8_t *count, uint16_t *lan_discovery_port);
+/* Parse a registry setting: "host" or "host, port". The port defaults to
+ * REGISTRY_DEFAULT_PORT. Returns false, leaving host and port unset, if the text
+ * is empty or malformed. */
+bool parse_registry(const char *text, char host[REGISTRY_HOST_LEN], uint16_t *port);
 
 typedef enum {
   CFG_TYPE_STRING,

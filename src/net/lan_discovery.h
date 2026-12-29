@@ -22,11 +22,11 @@
 
 #include "tcpme/tcpme.h"
 
-/* Default UDP port for LAN discovery, used when common.conf does not set
- * lan_discovery_port. Distinct from the game's TCP port (22777) and the test
- * harness base port (22778). The actual port is read from config (it must match
- * across all machines on the LAN), so call sites pass it in rather than using
- * this constant directly. */
+/* Default UDP port for LAN discovery, used when player.conf or server.conf does
+ * not set lan_discovery_port. Distinct from the game's TCP port (22777) and the
+ * test harness base port (22778). The actual port is read from config (it must
+ * match across all machines on the LAN), so call sites pass it in rather than
+ * using this constant directly. */
 #define LAN_DISCOVERY_PORT 22787
 
 /* Link-local (ff02::/16) IPv6 multicast group for discovery, the IPv6 counterpart

@@ -55,30 +55,28 @@ to the game port players already use.
 
 ## Configuring which registries to use
 
-The list of registries lives in **`common.conf`**, read by both the game client
-(to show internet servers on the connect screen) and the headless server (to
-publish itself).
+By default no registry is set, and the game only finds servers on your local
+network.
 
-**`common.conf` is not installed.** Creating it is how you opt in: copy the
-template from the source tree's `data/common.conf` into the installed data
-directory — the one holding `server.conf`, typically
-`/usr/share/dealers-choice/` — and uncomment a registry line. With no
-`common.conf` the game is LAN-only, which is the default:
+**Players:** set the registry in the game's Settings, or in `player.conf`. The
+connect screen then shows the internet servers listed there:
 
 ```ini
-# common.conf
+registry = registry.example.org
+```
+
+**Server operators:** set it in `server.conf`. Repeat the line to publish to
+more than one registry (up to 4):
+
+```ini
 registry = registry.example.org
 registry = 203.0.113.5, 22071
 ```
 
-One registry per line (dnsmasq-style): the host is the value, with an optional
-port as a comma attribute (default 22070). Repeat the line for more registries.
-The headless server publishes to every registry listed here; with none listed it
-publishes nowhere.
+The value is the host, with an optional port after a comma (default 22070).
 
-The client browses whatever is listed here. To stop it contacting a registry for
-one run (it will then show only LAN servers), start it with
-`--disable-registry-browser`.
+To stop the client contacting the registry for one run (it will then show only
+LAN servers), start it with `--disable-registry-browser`.
 
 ## Privacy — what is and isn't stored
 

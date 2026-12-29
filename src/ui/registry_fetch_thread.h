@@ -42,9 +42,9 @@
  * changes. The blocking fetch never runs on the UI thread.
  *
  * It is a second, independent worker alongside ping_probe on this screen; the
- * two share no state. The registry set is snapshotted from the PlayerConfig_t
- * at create time (registries are fixed for the screen's lifetime), so the worker
- * never touches the caller's config concurrently.
+ * two share no state. The registry's address is copied at create time (it
+ * is fixed for the screen's lifetime), so the worker never touches the caller's
+ * config concurrently.
  */
 
 #ifndef __REGISTRY_FETCH_THREAD_H
@@ -57,11 +57,10 @@
 
 typedef struct RegistryFetcher RegistryFetcher_t;
 
-/* Create and start the background fetcher, snapshotting the registries to browse
- * from `pc`. Returns NULL on failure (caller then shows no registry rows). The
- * first fetch runs promptly; until it completes, registry_fetch_get() reports
- * version 0 with no servers. */
-RegistryFetcher_t *registry_fetch_create(const PlayerConfig_t *pc);
+/* Create and start the background fetcher for one registry. Returns NULL on
+ * failure (caller then shows no registry rows). The first fetch runs promptly; until it completes,
+ * registry_fetch_get() reports version 0 with no servers. */
+RegistryFetcher_t *registry_fetch_create(const char *host, uint16_t port);
 
 /* Signal the worker to stop, join it, and free everything. Safe with NULL. */
 void registry_fetch_destroy(RegistryFetcher_t *f);

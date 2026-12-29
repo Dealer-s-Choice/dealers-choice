@@ -77,11 +77,15 @@ connect.attempts = 6 # Number of connection attempts before giving up
 
 ## Server browser
 
-The connect screen lists internet servers by asking the registries named in
-`common.conf` (see the [registry guide](REGISTRY.md)). That file is not
-installed, so out of the box there are no registries and the list stays empty —
-creating it is how you opt in. To stop the client contacting a registry for one
-run, start it with:
+The connect screen can list internet servers. It gets the list from a registry
+(see the [registry guide](REGISTRY.md)). By default none is set, and the list
+stays empty. Set one in the game's Settings, or in your `player.conf`:
+
+```
+registry = registry.example.org
+```
+
+To stop the client contacting the registry for one run, start it with:
 
 ```
 dealers-choice --disable-registry-browser
@@ -101,9 +105,8 @@ dealers-choice --discovery-port 22800
 dealers-choice-server --discovery-port 22800
 ```
 
-The same setting can live in `common.conf` as `lan_discovery_port`, which is
-useful when several machines share a data directory. The flag wins over the
-file.
+To keep the change, set `lan_discovery_port` in `player.conf` (or the game's
+Settings) and in `server.conf`. The flag wins over the file.
 
 ## Language
 

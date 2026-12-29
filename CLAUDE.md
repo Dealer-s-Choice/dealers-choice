@@ -116,12 +116,10 @@ Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-bot` = `bot.
 - Version constant: `GAME_PROTOCOL_VERSION` in `src/net/net.h`. **Andy owns this bump — never change it yourself.** He bumps it whenever the wire protocol changes (a new game/opcode, a new field in the protobuf schema, framing changes), not on a fixed per-release schedule; expect it to change less often as the protocol stabilizes.
 - Default port: 22777.
 - Auth: libsodium-based password hashing.
-- **Registry (directory server).** `dealers-choice-server` announces itself to,
-  and the GUI client browses, the registries in `common.conf` — which is **no
-  longer installed** (`exclude_files` on the data install_subdir). `data/common.conf`
-  is a template with everything commented out; creating the file in the installed
-  data dir is the opt-in, an absent one means LAN-only and is not an error
-  (`get_common_registries` returns quietly; it used to `exit(EXIT_FAILURE)`).
+- **Registry (directory server).** `dealers-choice-server` announces itself to
+  every `registry` line in `server.conf`, and the GUI client browses the one
+  `registry` in `player.conf` (also a Settings row). None is set by default, so
+  a stock install is LAN-only. `parse_registry()` reads both.
   Default registry port 22070. The `dealers-choice-registry` binary (`src/registry/registry_main.c`)
   is **not built or installed by default** — it needs `-Dregistry=true`, which
   only CI passes. The AppImage does not bundle it and the Docker image does not

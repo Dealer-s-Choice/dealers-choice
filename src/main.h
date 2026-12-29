@@ -35,7 +35,7 @@
 typedef struct {
   const char *host, *server_conf, *bind_address;
   uint16_t port;
-  uint16_t discovery_port; /* --discovery-port: overrides common.conf lan_discovery_port (#33) */
+  uint16_t discovery_port; /* --discovery-port: overrides lan_discovery_port in the config (#33) */
   const char *server_log_game_results_file;
   const char *server_log_hands_file;
   bool run_server_flag;

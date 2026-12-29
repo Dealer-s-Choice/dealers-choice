@@ -57,6 +57,10 @@ static int replace_file(const char *src, const char *dst) {
 #endif
 }
 
+/* The Settings screen edits it in an input widget. */
+_Static_assert(sizeof(((PlayerConfig_t *)0)->registry) <= MAX_INPUT_LENGTH,
+               "registry does not fit in an input widget");
+
 const ConfigEntry player_config_entries[] = {
     {"nick", CFG_TYPE_STRING, "New Player", offsetof(PlayerConfig_t, nick),
      sizeof(((PlayerConfig_t *)0)->nick)},
@@ -72,6 +76,10 @@ const ConfigEntry player_config_entries[] = {
      sizeof(uint8_t)},
     {"password", CFG_TYPE_STRING, "", offsetof(PlayerConfig_t, password),
      sizeof(((PlayerConfig_t *)0)->password)},
+    {"registry", CFG_TYPE_STRING, "", offsetof(PlayerConfig_t, registry),
+     sizeof(((PlayerConfig_t *)0)->registry)},
+    {"lan_discovery_port", CFG_TYPE_UINT16, DC_STR(LAN_DISCOVERY_PORT),
+     offsetof(PlayerConfig_t, lan_discovery_port), sizeof(uint16_t)},
 #define HK(name, def)                                                                              \
   {"hotkey_" #name, CFG_TYPE_STRING, def, offsetof(PlayerConfig_t, hotkey_##name),                 \
    SIZEOF_HOTKEY_NAME}
@@ -96,6 +104,8 @@ const ConfigEntry server_config_entries[] = {
      sizeof(((ServerConfig_t *)0)->bind_address)},
     {"port", CFG_TYPE_UINT16, DEFAULT_PORT, offsetof(ServerConfig_t, port), sizeof(uint16_t)},
     {"lan_discovery", CFG_TYPE_BOOL, "yes", offsetof(ServerConfig_t, lan_discovery), sizeof(bool)},
+    {"lan_discovery_port", CFG_TYPE_UINT16, DC_STR(LAN_DISCOVERY_PORT),
+     offsetof(ServerConfig_t, lan_discovery_port), sizeof(uint16_t)},
     {"end_of_game_timeout", CFG_TYPE_UINT32, "15", offsetof(ServerConfig_t, end_of_game_timeout_ms),
      sizeof(uint32_t)},
     {"action_timeout", CFG_TYPE_UINT32, "30", offsetof(ServerConfig_t, action_timeout_ms),
@@ -348,68 +358,56 @@ static void parse_list_unsigned(const char *key, const char *s, unsigned long ma
   parse_unsigned(s, maxv, out);
 }
 
-/* Read the shared registry list from <data_dir>/common.conf, if present (read by
- * both the server, to publish, and the client, to browse). dnsmasq-style: one registry
- * per line, the host is the value and an optional port is the first attribute:
- *   registry = registry.example.org
- *   registry = 203.0.113.5, 22071
- * The port defaults to REGISTRY_DEFAULT_PORT. Missing file/key is fine. */
-void get_common_registries(const char *data_dir, char host[][REGISTRY_HOST_LEN], uint16_t *port,
-                           uint8_t *count, uint16_t *lan_discovery_port) {
-  *count = 0;
-  *lan_discovery_port = LAN_DISCOVERY_PORT; /* default; common.conf may override */
-  char *cfg_pathname = canfigger_path_join(data_dir, "common.conf");
-  if (!cfg_pathname)
-    return;
-  /* common.conf is optional and is not installed: an absent one means "no
-   * registries, default discovery port", which is silent. So is the all-comment
-   * template, since canfigger returns NULL for "parsed fine, no keys" as well as
-   * for a read failure -- only an open() distinguishes them. Present but
-   * unreadable is worth a line: the operator created the file and it is not
-   * being honoured. */
-  struct Canfigger *cfg_node = canfigger_parse_file(cfg_pathname, ',');
-  if (!cfg_node) {
-    FILE *probe = fopen(cfg_pathname, "r");
-    if (probe)
-      fclose(probe);
-    else if (check_pathname_state(cfg_pathname) != PATH_NOT_FOUND)
-      dc_log(DC_LOG_ERROR, "cannot read %s (%s); continuing with no registries", cfg_pathname,
-             strerror(errno));
+bool parse_registry(const char *text, char host[REGISTRY_HOST_LEN], uint16_t *port) {
+  const size_t host_len = strcspn(text, ", \t");
+  if (host_len == 0 || host_len >= REGISTRY_HOST_LEN)
+    return false;
+
+  unsigned long p = strtoul(REGISTRY_DEFAULT_PORT, NULL, 10);
+  const char *rest = text + host_len + strspn(text + host_len, " \t");
+  if (*rest == ',') {
+    rest++;
+    rest += strspn(rest, " \t");
+    if (*rest < '0' || *rest > '9')
+      return false;
+    char *end;
+    errno = 0;
+    p = strtoul(rest, &end, 10);
+    if (errno != 0 || p == 0 || p > UINT16_MAX)
+      return false;
+    rest = end + strspn(end, " \t");
   }
-  free(cfg_pathname);
-  while (cfg_node) {
-    if (strcasecmp(cfg_node->key, "registry") == 0 && cfg_node->value && *count < MAX_REGISTRIES) {
-      snprintf(host[*count], REGISTRY_HOST_LEN, "%s", cfg_node->value);
-      unsigned long p = strtoul(REGISTRY_DEFAULT_PORT, NULL, 10);
-      char *attr = NULL;
-      canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
-      bool first = true;
-      while (attr) {
-        if (first) {
-          parse_list_unsigned("registry", attr, UINT16_MAX, &p); /* exits on a malformed port */
-          first = false;
-        }
-        canfigger_free_current_attr_str_advance(cfg_node->attributes, &attr);
-      }
-      port[*count] = (uint16_t)p;
-      (*count)++;
-    } else if (strcasecmp(cfg_node->key, "lan_discovery_port") == 0 && cfg_node->value) {
-      unsigned long p;
-      parse_unsigned(cfg_node->value, UINT16_MAX, &p); /* exits on a malformed port */
-      *lan_discovery_port = (uint16_t)p;
-    }
-    canfigger_free_current_key_node_advance(&cfg_node);
-  }
+  if (*rest != '\0')
+    return false;
+
+  memcpy(host, text, host_len);
+  host[host_len] = '\0';
+  *port = (uint16_t)p;
+  return true;
 }
 
-/* server.conf is split on commas for bet_amounts, which would cut a password at
- * its first comma, so the password is read in a pass of its own. */
-static void read_server_password(const char *pathname, ServerConfig_t *config) {
+/* server.conf is split on commas for bet_amounts. That would cut a password at
+ * its first comma, and parse_registry() needs the whole "host, port" text, so
+ * both are read in a pass of their own. */
+static void read_server_unsplit_values(const char *pathname, ServerConfig_t *config) {
   struct Canfigger *cfg_node = canfigger_parse_file(pathname, CFG_NO_ATTRIBUTES);
   while (cfg_node) {
-    if (strcasecmp(cfg_node->key, "password") == 0)
-      snprintf(config->password, sizeof(config->password), "%s",
-               cfg_node->value ? cfg_node->value : "");
+    const char *value = cfg_node->value ? cfg_node->value : "";
+    if (strcasecmp(cfg_node->key, "password") == 0) {
+      snprintf(config->password, sizeof(config->password), "%s", value);
+    } else if (strcasecmp(cfg_node->key, "registry") == 0 && *value != '\0') {
+      const uint8_t n = config->registry_count;
+      if (n == MAX_REGISTRIES) {
+        dc_log(DC_LOG_WARN, "Ignoring registry '%s': no more than %d are supported", value,
+               MAX_REGISTRIES);
+      } else if (parse_registry(value, config->registry_host[n], &config->registry_port[n])) {
+        config->registry_count++;
+      } else {
+        dc_log(DC_LOG_ERROR, "Invalid registry '%s' in %s; expected 'host' or 'host, port'", value,
+               pathname);
+        exit(EXIT_FAILURE);
+      }
+    }
     canfigger_free_current_key_node_advance(&cfg_node);
   }
 }
@@ -475,7 +473,7 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
       config_set_from_string_real(&config, &server_config_entries[i],
                                   server_config_entries[i].default_value);
 
-  read_server_password(path->server_conf_name, &config);
+  read_server_unsplit_values(path->server_conf_name, &config);
   free(path->server_conf_name);
 
   config.end_of_game_timeout_ms *= 1000;
@@ -487,10 +485,6 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
   if (env_pw)
     snprintf(config.password, sizeof(config.password), "%s", env_pw);
 
-  /* Registries to publish to (and the LAN-discovery port) come from the shared
-   * common.conf, not server.conf. A --discovery-port CLI flag overrides it. */
-  get_common_registries(path->data, config.registry_host, config.registry_port,
-                        &config.registry_count, &config.lan_discovery_port);
   if (cli_args->discovery_port != 0)
     config.lan_discovery_port = cli_args->discovery_port;
 
@@ -501,8 +495,8 @@ PlayerConfig_t get_player_config(void) {
   PlayerConfig_t config = {0};
   config.loaded = false;
   /* Not a player.conf key or a Settings row: browsing is opted into by naming a
-   * registry in common.conf (which ships with none), so a second per-player
-   * toggle was redundant. --disable-registry-browser still forces it off. */
+   * registry in player.conf (empty by default), so a second per-player toggle
+   * was redundant. --disable-registry-browser still forces it off. */
   config.registry_browser = true;
 
   char *cfgdir = canfigger_config_dir(DEALERSCHOICE_NAME);
@@ -614,8 +608,7 @@ LayoutConfig_t get_layout_config(const char *data_dir) {
   printf("Reading layout config: %s\n", cfg_pathname);
   /* layout.conf ships with every install, so a missing/unreadable one means a
    * broken or incomplete install — fail loudly rather than silently running with
-   * default geometry. (common.conf, by contrast, is optional -- see
-   * get_common_registries.) An existing-but-empty file is fine and falls back to
+   * default geometry. An existing-but-empty file is fine and falls back to
    * defaults below. */
   FILE *probe = fopen(cfg_pathname, "r");
   if (!probe) {

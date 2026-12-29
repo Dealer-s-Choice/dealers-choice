@@ -35,6 +35,10 @@ extern bool dc_test_mode; /* deterministic test mode; set from the DC_TEST env v
 
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))
 
+/* The value of a macro, as a string literal. */
+#define DC_STR(x) DC_STR_(x)
+#define DC_STR_(x) #x
+
 #ifdef _MSC_VER
 #define strcasecmp _stricmp
 #else

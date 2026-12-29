@@ -57,11 +57,10 @@ struct RegistryFetcher {
   SDL_mutex *lock; /* guards the published buffer below */
   SDL_atomic_t stop;
 
-  /* Snapshot of the registries to browse, taken at create time. Read-only on
-   * the worker after creation, so no lock is needed for it. */
-  char registry_host[MAX_REGISTRIES][REGISTRY_HOST_LEN];
-  uint16_t registry_port[MAX_REGISTRIES];
-  uint8_t registry_count;
+  /* The registry to browse. Read-only on the worker after creation, so no lock
+   * is needed for it. */
+  char registry_host[REGISTRY_HOST_LEN];
+  uint16_t registry_port;
 
   /* The published result. The worker writes it under `lock`; the UI thread
    * reads a copy under `lock`. `version` bumps on every completed fetch so the
@@ -71,32 +70,20 @@ struct RegistryFetcher {
   uint32_t version;
 };
 
-/* Read the FIRST reachable registry and return its list; do NOT merge across
- * registries. Servers announce to every registry in common.conf (see the publish
- * loop in server.c), so any single registry already holds the complete list --
- * reading just one gives the full picture with no cross-registry duplicates. (If
- * we merged, a dual-stack server would appear once per registry under its IPv4
- * and IPv6 addresses, since each registry records the family that server
- * announced to it over.) On failover the next reachable registry is read instead,
- * and it also has everything. Bounded connect/recv so an unreachable registry
- * can't hang. Runs on the worker thread with the lock NOT held (the slow part). */
+/* Fetch the registry's list; 0 servers if it can't be reached. Bounded
+ * connect/recv so an unreachable registry can't hang. Runs on the worker thread
+ * with the lock NOT held (the slow part). */
 static int registry_fetch_blocking(RegistryFetcher_t *f, RegistryServer_t *out, int max) {
-  for (int r = 0; r < f->registry_count; r++) {
-    if (SDL_AtomicGet(&f->stop))
-      break;
-    tcpme_socket_t s =
-        tcpme_connect_timeout(f->registry_host[r], f->registry_port[r], REG_FETCH_CONNECT_MS);
-    if (!tcpme_socket_valid(s))
-      continue;
-    tcpme_set_timeout(s, REG_FETCH_IO_MS);
-    int n = 0;
-    if (registry_send_list_request(s) == 0 && registry_recv_list(s, out, max, &n) == 0) {
-      tcpme_close(s);
-      return n; /* first reachable registry's complete list */
-    }
-    tcpme_close(s);
-  }
-  return 0;
+  tcpme_socket_t s =
+      tcpme_connect_timeout(f->registry_host, f->registry_port, REG_FETCH_CONNECT_MS);
+  if (!tcpme_socket_valid(s))
+    return 0;
+  tcpme_set_timeout(s, REG_FETCH_IO_MS);
+  int n = 0;
+  if (registry_send_list_request(s) != 0 || registry_recv_list(s, out, max, &n) != 0)
+    n = 0;
+  tcpme_close(s);
+  return n;
 }
 
 static int registry_thread_fn(void *data) {
@@ -138,20 +125,13 @@ static int registry_thread_fn(void *data) {
   return 0;
 }
 
-RegistryFetcher_t *registry_fetch_create(const PlayerConfig_t *pc) {
-  if (!pc)
-    return NULL;
+RegistryFetcher_t *registry_fetch_create(const char *host, uint16_t port) {
   RegistryFetcher_t *f = calloc(1, sizeof(*f));
   if (!f)
     return NULL;
 
-  /* Snapshot the registry set so the worker never reads the caller's config
-   * concurrently. */
-  f->registry_count = pc->registry_count;
-  for (int r = 0; r < pc->registry_count && r < MAX_REGISTRIES; r++) {
-    snprintf(f->registry_host[r], sizeof(f->registry_host[r]), "%s", pc->registry_host[r]);
-    f->registry_port[r] = pc->registry_port[r];
-  }
+  snprintf(f->registry_host, sizeof(f->registry_host), "%s", host);
+  f->registry_port = port;
 
   f->lock = SDL_CreateMutex();
   if (!f->lock) {
@@ -171,8 +151,8 @@ RegistryFetcher_t *registry_fetch_create(const PlayerConfig_t *pc) {
 void registry_fetch_destroy(RegistryFetcher_t *f) {
   if (!f)
     return;
-  /* Signal stop and join. Worst-case join latency is one in-flight fetch (the
-   * blocking loop checks `stop` between registries) plus one sleep slice. */
+  /* Signal stop and join. Worst-case join latency is one in-flight fetch
+   * plus one sleep slice. */
   SDL_AtomicSet(&f->stop, 1);
   SDL_WaitThread(f->thread, NULL);
   SDL_DestroyMutex(f->lock);

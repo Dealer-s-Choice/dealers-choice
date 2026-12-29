@@ -269,7 +269,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       fputs("Usage: " DEALERSCHOICE_NAME "-server [options]\n"
             "  --bind-address [IP]        Address to bind to (default: all interfaces)\n"
             "  --port [port]\n"
-            "  --discovery-port [port]    LAN discovery UDP port (overrides common.conf)\n"
+            "  --discovery-port [port]    LAN discovery UDP port (overrides server.conf)\n"
             "  --disable-lan-discovery    Do not answer LAN discovery probes\n"
             "  --conf [path]              Alternate server config file\n"
             "  --log-game-results [path]\n"
@@ -289,8 +289,8 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
   }
 
   /* --disable-publish forces publishing off. It is kept out of the usage text
-   * because publishing now needs an operator to create common.conf and name a
-   * registry, so a stock build never publishes and the flag has nothing to turn
+   * because publishing now needs an operator to name a registry in
+   * server.conf, so a stock build never publishes and the flag has nothing to turn
    * off. It stays implemented for the case where a registry IS configured: the
    * test harnesses and scripts pass it so a test server never announces. A
    * DC_DISABLE_PUBLISH env equivalent used to exist and was removed. */

@@ -1,4 +1,4 @@
-/* A comma in a nick or password belongs to the value. canfigger splits a line
+/* A comma in a nick, password or registry belongs to the value. canfigger splits a line
  * at the delimiter it is given, so reading these with ',' cut "a,b" to "a" and
  * ",b" to nothing, while bet_amounts in the same server.conf needs the split. */
 
@@ -27,6 +27,27 @@ static void test_server_password(void) {
   assert(config.bet_amounts[0] == 10 && config.bet_amounts[1] == 20);
 }
 
+static void test_server_registries(void) {
+  char conf[] = "dc_test_registries_server.conf";
+  write_file(conf, "registry = a.example\n"
+                   "registry =\n"
+                   "registry = b.example, 22071\n"
+                   "lan_discovery_port = 22799\n");
+
+  Path_t path = {0};
+  CliArgs_t cli_args = {0};
+  cli_args.server_conf = conf;
+  ServerConfig_t config = get_server_config(&path, &cli_args);
+  assert(config.registry_count == 2);
+  assert(strcmp(config.registry_host[0], "a.example") == 0);
+  assert(strcmp(config.registry_host[1], "b.example") == 0 && config.registry_port[1] == 22071);
+  assert(config.lan_discovery_port == 22799);
+
+  cli_args.discovery_port = 22800;
+  assert(get_server_config(&path, &cli_args).lan_discovery_port == 22800);
+  remove(conf);
+}
+
 /* Clients refuse a server that offers no bet amounts. */
 static void test_empty_bet_amounts(void) {
   char conf[] = "dc_test_empty_bets_server.conf";
@@ -53,11 +74,16 @@ static void test_player_config_roundtrip(void) {
   assert(config.loaded);
   snprintf(config.nick, sizeof(config.nick), "Bob, Jr");
   snprintf(config.password, sizeof(config.password), ",secret");
+  snprintf(config.registry, sizeof(config.registry), "a.example, 22071");
+  config.lan_discovery_port = 22799;
+  config.discovery_port_override = 22800;
   save_player_config(&config);
 
   config = get_player_config();
   assert(strcmp(config.nick, "Bob, Jr") == 0);
   assert(strcmp(config.password, ",secret") == 0);
+  assert(strcmp(config.registry, "a.example, 22071") == 0);
+  assert(config.lan_discovery_port == 22799); /* the command line's port is not saved */
 }
 #endif
 
@@ -68,6 +94,7 @@ unsetenv("DC_PASSWORD"); /* it overrides server.conf */
 test_player_config_roundtrip();
 #endif
 test_server_password();
+test_server_registries();
   test_empty_bet_amounts();
 
 _MAIN_TAIL_
