@@ -29,7 +29,8 @@ RUN apt-get update \
 ARG FILC_VERSION=0.687
 ARG FILC_SHA256=aab538401f78a47ab261ee79afed8c6b99e1d4848e263ae159a75b03c1288da1
 # setup.sh writes absolute paths into the libraries, so it has to run in the
-# final location.
+# final location. The two directories deleted after it hold the runtime libraries
+# for Fil-C's own tests.
 RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/filc.tar.xz \
     "https://github.com/pizlonator/fil-c/releases/download/v${FILC_VERSION}/filc-${FILC_VERSION}-linux-x86_64.tar.xz" \
   && echo "${FILC_SHA256}  /tmp/filc.tar.xz" | sha256sum -c - \
@@ -38,6 +39,7 @@ RUN curl -fsSL --retry 5 --retry-all-errors -o /tmp/filc.tar.xz \
   && rm /tmp/filc.tar.xz \
   && cd /opt/filc \
   && ./setup.sh \
+  && rm -r pizfix/lib_test pizfix/lib_test_gcverify \
   && ln -s /opt/filc/build/bin/clang /usr/local/bin/filc
 
 ENV CC=filc
