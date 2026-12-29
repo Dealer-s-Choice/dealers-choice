@@ -44,10 +44,18 @@
 
 #define MAX_DISCARDS 4
 
-/* Deliberately high: normal deliberation (and bots' 2-10s delays) routinely
- * exceed a few seconds, so only flag waits long enough to suggest a real stall
- * rather than thinking. (action_timeout defaults to 30s.) */
-#define RECV_WAIT_WARN_MS 15000 /* waited this long for a player's input */
+/* Warn when a player's input arrives this late, as a percentage of
+ * action_timeout. The server cannot tell a slow link from a player who is
+ * thinking, and people often use more than half of their time (#380). */
+#define LATE_INPUT_WARN_PERCENT 90
+
+static void warn_if_input_late(const uint32_t start, const uint32_t limit_ms, const int8_t id,
+                               const char *what) {
+  const uint32_t waited = dc_get_ticks() - start;
+  if (waited >= (uint64_t)limit_ms * LATE_INPUT_WARN_PERCENT / 100)
+    dc_log(DC_LOG_WARN, "player %d's %s arrived after %ums, close to the %ums limit", id, what,
+           waited, limit_ms);
+}
 
 /* A client's draw request: which hole cards it wants to discard. */
 typedef struct {
@@ -217,12 +225,8 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
     break;
   }
 
-  if (!timed_out) {
-    uint32_t waited = dc_get_ticks() - start;
-    if (waited >= RECV_WAIT_WARN_MS)
-      dc_log(DC_LOG_WARN, "waited %ums for player %d's draw (slow input or stalled link)", waited,
-             id);
-  }
+  if (!timed_out)
+    warn_if_input_late(start, wait_ms, id, "draw");
 
   req.discard_count = buffer[2];
   memcpy(req.discard_indices, &buffer[3], MAX_DISCARDS); // copy all 4
@@ -572,12 +576,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
       }
     }
 
-    if (action.action != 0) {
-      uint32_t waited = dc_get_ticks() - start;
-      if (waited >= RECV_WAIT_WARN_MS)
-        dc_log(DC_LOG_WARN, "waited %ums for player %d's action (slow input or stalled link)",
-               waited, turn->id);
-    }
+    if (action.action != 0)
+      warn_if_input_late(start, wait_ms, turn->id, "action");
 
     char status_str[LEN_STATUS_STR] = {0};
     if (args->game_state->player_count > 1) {
