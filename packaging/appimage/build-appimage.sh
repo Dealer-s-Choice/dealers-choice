@@ -110,6 +110,8 @@ chmod +x "$WORKDIR/quick-sharun"
 # into a DwarFS AppImage.
 ./quick-sharun /usr/bin/dealers-choice \
   /usr/bin/dealers-choice-server
+# AppRun.sh sources every bin/*.hook at startup.
+cp show-programs.hook "$APPDIR/bin/"
 ./quick-sharun --make-appimage
 
 ls -lh "$OUTPATH"

@@ -74,11 +74,16 @@ is how `quick-sharun` handles hardcoded paths:
 
 DC bakes `DEALERSCHOICE_DATADIR` and `DEALERSCHOICE_LOCALEDIR` in as
 `/usr/share/dealers-choice` and `/usr/share/locale` (`meson.build`), and
-`get_data_dir()` `stat()`s that compiled-in path in step 3. Because `quick-sharun`
-makes the patched path resolve, lookup step 3 succeeds with no help from us.
-(Step 1's env var is unset. Whether step 2 also finds the bundled data depends on
-how `sharun` starts the program, and does not matter.)
+`quick-sharun` makes the patched path resolve, so lookup step 3 would succeed. In
+practice step 2 finds the same bundled data first, as `../share/dealers-choice`
+next to the program.
 
 If DC were installed with `--destdir=$APPDIR` instead, the host `/usr/share`
 scan would find nothing and the data would not be bundled — that was the cause
 of an earlier, more convoluted version of this script.
+
+## Start message
+
+`AppRun.sh` sources every `bin/*.hook` before it starts a program. Ours,
+`show-programs.hook`, prints how to run the server when the AppImage is started
+with `--help`.

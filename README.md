@@ -138,6 +138,12 @@ page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest), or ins
 it with [AppMan](https://github.com/ivan-hc/AM). The Releases page also has `.deb`
 packages for Debian and Ubuntu.
 
+The AppImage also contains the server. To run it:
+
+```sh
+./dealers_choice-*.AppImage dealers-choice-server
+```
+
 ### Windows
 
 Download the installer (`setup.exe`) from the [Releases

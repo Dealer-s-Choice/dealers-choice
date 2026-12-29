@@ -1,0 +1,13 @@
+# Sourced by the AppImage's AppRun.sh before it starts a program. With --help,
+# say how to run the server too; the game then prints its own options.
+# ARG0 is the AppImage as the user typed it. If it is the name of a bundled
+# program (through a symlink), AppRun.sh runs that program instead.
+if [ "$1" = --help ] && [ ! -f "$APPDIR/bin/${ARG0##*/}" ]; then
+  cat >&2 <<END
+This AppImage contains the game and the server.
+  Game:            $ARG0
+  Server:          $ARG0 dealers-choice-server
+  Server options:  $ARG0 dealers-choice-server --help
+
+END
+fi
