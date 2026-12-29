@@ -15,6 +15,13 @@ bool wait_for_close(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int
   return false;
 }
 
+/* The prompt to bet is a message of its own, sent after the turn. An action sent before
+ * reading it would carry the number of an earlier prompt. */
+static bool prompted(const ClientState_t *cs, int8_t client_id, bool draw_phase) {
+  return cs->turn_id != client_id || draw_phase || cs->bet_check_fold || cs->call_raise_fold ||
+         cs->call_complete_fold || cs->complete_check_fold;
+}
+
 bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8_t client_id,
                    int8_t turn, bool draw_phase) {
   const uint32_t start = dc_get_ticks();
@@ -23,7 +30,7 @@ bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8
     if (s == RECV_ERROR)
       break;
     if (s == RECV_NOTHING) {
-      if (cs->turn_id == turn && gs->draw_phase == draw_phase)
+      if (cs->turn_id == turn && gs->draw_phase == draw_phase && prompted(cs, client_id, draw_phase))
         return true;
       dc_sleep_ms(20);
     }

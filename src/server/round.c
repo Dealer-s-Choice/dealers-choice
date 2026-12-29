@@ -434,6 +434,9 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
   if (initial_paid_id >= 0 && initial_paid_id < MAX_PLAYERS)
     player_total_paid[initial_paid_id] = initial_bet;
   bool has_acted[MAX_PLAYERS] = {false};
+  /* Kept between rounds and hands, so that a late answer never matches. 0 means that
+   * a client did not send a number. */
+  static uint8_t prompt_number;
 
   do {
     args->turn_id = turn->id;
@@ -456,9 +459,12 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
       opcode = bringin_round_unopened ? MSG_CALL_COMPLETE_FOLD : MSG_CALL_RAISE_FOLD;
     else
       opcode = bringin_round_unopened ? MSG_COMPLETE_CHECK_FOLD : MSG_BET_CHECK_FOLD;
-    uint8_t owed_buf[4];
-    tcpme_put_be32(owed_buf, owed);
-    if (send_message(args->clients[turn->id], opcode, owed_buf, sizeof(owed_buf)) != 0)
+    if (++prompt_number == 0)
+      prompt_number = 1;
+    uint8_t prompt[5];
+    tcpme_put_be32(prompt, owed);
+    prompt[4] = prompt_number;
+    if (send_message(args->clients[turn->id], opcode, prompt, sizeof(prompt)) != 0)
       fputs("Error sending action prompt", stderr);
     dc_log(DC_LOG_DEBUG, "sent action-prompt opcode 0x%04X (owed %u) to player %d", opcode, owed,
            turn->id);
@@ -480,6 +486,12 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
           if (msg_type == TURN_MSG_ADMIN) {
             /* Not a game action: keep waiting for one. */
             handle_admin_request(args, turn->id, kb_opcode, kb_target);
+            continue;
+          } else if (msg_type == TURN_MSG_ACTION && action.prompt != 0 &&
+                     action.prompt != prompt_number) {
+            /* It answers an earlier prompt, which timed out or was withdrawn. */
+            dc_log(DC_LOG_INFO, "Ignored a late action from player %d", turn->id);
+            action = (PlayerActionMsg_t){.verb = ANNOUNCE_NONE};
             continue;
           } else if (msg_type == TURN_MSG_ACTION) {
             const bool has_amount = action.action == ACTION_BET || action.action == ACTION_RAISE;

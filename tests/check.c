@@ -17,18 +17,18 @@ dc_sleep_ms(n_ms);
 if (game == 0) {
 
   assert(*turn_id == 1);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
+  _SEND_ACTION(ACTION_CHECK, 0);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 2);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
+  _SEND_ACTION(ACTION_CHECK, 0);
   dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 0);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
+  _SEND_ACTION(ACTION_CHECK, 0);
   dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
@@ -39,13 +39,13 @@ if (game == 0) {
 } else {
 
   assert(*turn_id == 2);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CHECK, 0) == 0);
+  _SEND_ACTION(ACTION_CHECK, 0);
   dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 0);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
+  _SEND_ACTION(ACTION_BET, 500);
   dc_sleep_ms(n_ms);
 
   for (i = 0; i < N_PLAYERS; i++) {
@@ -56,13 +56,13 @@ if (game == 0) {
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 1);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+  _SEND_ACTION(ACTION_CALL, 0);
   dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
 
   assert(*turn_id == 2);
-  assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+  _SEND_ACTION(ACTION_CALL, 0);
   dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_3x.c"

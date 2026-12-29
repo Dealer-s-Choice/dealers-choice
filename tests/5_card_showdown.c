@@ -15,7 +15,7 @@ assert(expected_bet_turn[game] == *turn_id);
 
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_FOLD, 0) == 0);
+_SEND_ACTION(ACTION_FOLD, 0);
 
 for (i = 0; i < N_PLAYERS; i++) {
   debug_print_cards(&game_state[i].player[i].hand);
@@ -28,7 +28,7 @@ int expected_call_turn[3] = {2, 0, 1};
 assert(expected_call_turn[game] == *turn_id);
 
 dc_sleep_ms(n_ms);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
+_SEND_ACTION(ACTION_BET, 500);
 
 #include "01_recv_game_state_4x.c"
 
@@ -38,7 +38,7 @@ expected_call_turn[2] = 2;
 assert(expected_call_turn[game] == *turn_id);
 
 dc_sleep_ms(n_ms);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+_SEND_ACTION(ACTION_CALL, 0);
 
 #include "01_recv_game_state_5x.c"
 

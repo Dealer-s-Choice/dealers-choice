@@ -75,6 +75,7 @@ typedef enum {
 typedef struct {
   uint8_t action;
   uint32_t amount; // only used for bet/raise
+  uint8_t prompt;  // the action prompt it answers; 0 if the client did not say
   const char *str;
   int verb; // EActionAnnounce_t for the wire announcement; ANNOUNCE_NONE if none
 } PlayerActionMsg_t;

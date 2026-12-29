@@ -36,35 +36,35 @@ dc_sleep_ms(n_ms);
 
 /* Opening bet — does NOT count against the raise cap */
 assert(expected_bet_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
+_SEND_ACTION(ACTION_BET, 500);
 #include "01_recv_game_state_4x.c"
 assert(game_state[0].raises_remaining == 3);
 
 /* 1st raise */
 assert(expected_r1_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_RAISE, 500) == 0);
+_SEND_ACTION(ACTION_RAISE, 500);
 #include "01_recv_game_state_4x.c"
 assert(game_state[0].raises_remaining == 2);
 
 /* 2nd raise */
 assert(expected_r2_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_RAISE, 500) == 0);
+_SEND_ACTION(ACTION_RAISE, 500);
 #include "01_recv_game_state_4x.c"
 assert(game_state[0].raises_remaining == 1);
 
 /* 3rd raise — the key assertion */
 assert(expected_r3_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_RAISE, 500) == 0);
+_SEND_ACTION(ACTION_RAISE, 500);
 #include "01_recv_game_state_4x.c"
 assert(game_state[0].raises_remaining == 0);
 
 /* Both remaining players call to end the round */
 assert(expected_call1_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+_SEND_ACTION(ACTION_CALL, 0);
 #include "01_recv_game_state_4x.c"
 
 assert(expected_call2_turn[game] == *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+_SEND_ACTION(ACTION_CALL, 0);
 #include "01_recv_game_state_4x.c"
 _RECEIVE_GAME_STATE()
 

@@ -16,7 +16,7 @@ assert(expected_bet_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
 fprintf(stderr, "BET game: %d: turn_id %d\n", game, *turn_id);
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
+_SEND_ACTION(ACTION_BET, 500);
 
 for (i = 0; i < N_PLAYERS; i++) {
   debug_print_cards(&game_state[i].player[i].hand);
@@ -30,7 +30,7 @@ fprintf(stderr, "FOLD %d, %d\n", expected_turn[game], *turn_id);
 assert(expected_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_FOLD, 0) == 0);
+_SEND_ACTION(ACTION_FOLD, 0);
 
 #include "01_recv_game_state_3x.c"
 
@@ -41,7 +41,7 @@ fprintf(stderr, "CALL %d, %d\n", expected_turn[game], *turn_id);
 assert(expected_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+_SEND_ACTION(ACTION_CALL, 0);
 dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_4x.c"
@@ -81,7 +81,7 @@ fprintf(stderr, "BET %d, %d\n", expected_turn[game], *turn_id);
 assert(expected_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_BET, 500) == 0);
+_SEND_ACTION(ACTION_BET, 500);
 dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_3x.c"
@@ -93,7 +93,7 @@ fprintf(stderr, "game: %d: %d, %d\n", game, expected_turn[game], *turn_id);
 assert(expected_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_RAISE, 500) == 0);
+_SEND_ACTION(ACTION_RAISE, 500);
 dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_5x.c"
@@ -104,7 +104,7 @@ expected_turn[2] = 0;
 assert(expected_turn[game] == *turn_id);
 dc_sleep_ms(n_ms);
 
-assert(send_player_action(client_state, socket_context[*turn_id].sock, ACTION_CALL, 0) == 0);
+_SEND_ACTION(ACTION_CALL, 0);
 dc_sleep_ms(n_ms);
 
 #include "01_recv_game_state_5x.c"

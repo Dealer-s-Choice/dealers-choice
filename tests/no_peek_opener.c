@@ -3,7 +3,7 @@
  * The opener turns over the first card. When that player is kicked, folds, or is
  * kicked during another player's turn, the next player must turn one over before
  * the betting goes on. One card is enough: the hand that left is not the one to
- * beat. */
+ * beat. An answer to the prompt that was withdrawn does not count. */
 
 #include "00_test.h"
 
@@ -57,6 +57,7 @@ int main(void) {
 
   assert(my_turn(4));
   assert(cards_up(4, 4) == 0);
+  const uint8_t withdrawn = client_state[4].action_prompt;
   assert(send_kick_player(socket_context[0].sock, 3) == 0);
   /* Well under the 30 s that player 4 has to act. */
   const uint32_t start = dc_get_ticks();
@@ -66,6 +67,20 @@ int main(void) {
     dc_sleep_ms(20);
   }
   assert(cards_up(4, 4) == 1);
+
+  /* If the fold counted, the hand would end and player 0 would get no turn. */
+  while (client_state[4].action_prompt == withdrawn && dc_get_ticks() - start < 10000) {
+    assert(recv_game_state(&socket_context[4], &game_state[4], &client_state[4],
+                           game_settings[4].client_id) != RECV_ERROR);
+    dc_sleep_ms(20);
+  }
+  const uint8_t current = client_state[4].action_prompt;
+  assert(current != withdrawn);
+  client_state[4].action_prompt = withdrawn;
+  act(4, ACTION_FOLD);
+  client_state[4].action_prompt = current;
+  act(4, ACTION_CHECK);
+  assert(my_turn(0));
 
   for (int i = 0; i < N_CLIENTS; i++)
     socket_cleanup(&socket_context[i]);

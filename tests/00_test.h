@@ -88,6 +88,15 @@ static inline uint16_t dc_test_port(void) {
   }                                                                                                \
   tcpme_quit();
 
+/* The player whose turn it is acts. These tests read a fixed number of messages at each
+ * step, so the action prompt may still be unread: send no prompt number. */
+#define _SEND_ACTION(action, amount)                                                               \
+  do {                                                                                             \
+    client_state[*turn_id].action_prompt = 0;                                                      \
+    assert(send_player_action(&client_state[*turn_id], socket_context[*turn_id].sock, action,      \
+                              amount) == 0);                                                       \
+  } while (0)
+
 #define _RECEIVE_GAME_STATE()                                                                      \
   dc_sleep_ms(n_ms);                                                                               \
   for (i = 0; i < N_PLAYERS; i++) {                                                                \

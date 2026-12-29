@@ -420,6 +420,7 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
        * variants), so the client can show it by the bet scale (#60). */
       if (size >= OPCODE_SIZE + 4)
         client_state->owed = tcpme_get_be32(buffer + OPCODE_SIZE);
+      client_state->action_prompt = size >= OPCODE_SIZE + 5 ? buffer[OPCODE_SIZE + 4] : 0;
       if (opcode == MSG_BET_CHECK_FOLD)
         client_state->bet_check_fold = true;
       else if (opcode == MSG_CALL_RAISE_FOLD)
@@ -818,12 +819,13 @@ fail:
 
 int send_player_action(ClientState_t *client_state, tcpme_socket_t sock, uint8_t action,
                        uint32_t amount) {
-  uint8_t payload[5];
+  uint8_t payload[6];
   payload[0] = action;
   payload[1] = (amount >> 24) & 0xFF;
   payload[2] = (amount >> 16) & 0xFF;
   payload[3] = (amount >> 8) & 0xFF;
   payload[4] = (amount) & 0xFF;
+  payload[5] = client_state->action_prompt;
 
   static const char *action_names[] = {NULL, "check", "call", "bet", "raise", "fold"};
   if (amount > 0)

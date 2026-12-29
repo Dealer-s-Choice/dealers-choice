@@ -549,7 +549,7 @@ void broadcast_turn_id(const ArgsBroadcastGameState_t *args) {
  *
  * Every message has the standard framing, [size:4 BE][opcode:2 BE][payload],
  * where size = 2 + len(payload). The opcode tells the payloads apart:
- *   MSG_PLAYER_ACTION                  [action:1][amount:4 BE]
+ *   MSG_PLAYER_ACTION                  [action:1][amount:4 BE][prompt:1]
  *   MSG_KICK_PLAYER / MSG_BAN_PLAYER   [target_id:1]
  *   MSG_ADD_BOT                        (none)
  */
@@ -589,6 +589,7 @@ ETurnMsg_t recv_turn_player_msg(tcpme_socket_t sock, PlayerActionMsg_t *out_acti
       out_action->action = buf[2];
       out_action->amount = ((uint32_t)buf[3] << 24) | ((uint32_t)buf[4] << 16) |
                            ((uint32_t)buf[5] << 8) | (uint32_t)buf[6];
+      out_action->prompt = size > 7 ? buf[7] : 0;
       verbose_printf("Received action %u with amount %" PRIu32 "\n", out_action->action,
                      out_action->amount);
       return TURN_MSG_ACTION;
