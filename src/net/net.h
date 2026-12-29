@@ -118,10 +118,13 @@ typedef enum {
   CLOSE_REASON_BANNED = 2,
   CLOSE_REASON_RATE_LIMIT = 3,       // connected too often in a short time
   CLOSE_REASON_TOO_MANY_FROM_IP = 4, // too many open connections from one address
+  CLOSE_REASON_KICKED = 5,           // removed by an admin
+  CLOSE_REASON_TIMED_OUT = 6,        // did not act in time, too many times
   /* Worked out by the client. Never sent: they do not fit in the byte. */
   CLOSE_REASON_UNREACHABLE = 256,
   CLOSE_REASON_VERSION_MISMATCH,
   CLOSE_REASON_JOIN_FAILED, // closed before the join was complete, no reason given
+  CLOSE_REASON_LOST,        // closed after the join, no reason given
 } ECloseReason_t;
 
 #define DEFAULT_PORT "22777"
@@ -210,6 +213,8 @@ int send_reconnect_token(tcpme_socket_t sock, const unsigned char token[RECONNEC
 int recv_reconnect_token(tcpme_socket_t sock, unsigned char out[RECONNECT_TOKEN_LEN]);
 bool reconnect_token_is_zero(const unsigned char token[RECONNECT_TOKEN_LEN]);
 
+/* On MSG_CLOSE_REASON this returns RECV_ERROR, since the connection is over, and
+ * puts the reason in socket_context->close_reason. */
 ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game_state,
                               ClientState_t *client_state, const int8_t id);
 

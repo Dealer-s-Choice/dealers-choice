@@ -91,6 +91,9 @@ void log_hands_json(const ArgsBroadcastGameState_t *args, const POKEVAL_NeedComp
 void log_hands_fold_json(const ArgsBroadcastGameState_t *args, const Player_t *winner,
                          uint32_t pot);
 void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id);
+
+/* The same, but tell the client why first. */
+void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const ECloseReason_t reason);
 void release_held_seat(ArgsBroadcastGameState_t *args, int8_t id);
 /* Every kick and ban goes through this, which checks that the sender is an admin
  * and that the target is seated. Removing the target broadcasts the game state. */

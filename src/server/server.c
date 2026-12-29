@@ -740,6 +740,10 @@ static void service_closing_connections(ClosingList_t *closing) {
 }
 
 void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id) {
+  remove_player(args, id, CLOSE_REASON_NONE);
+}
+
+void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const ECloseReason_t reason) {
   Player_t *p = &args->game_state->player[id];
   if (tcpme_del_socket(args->socket_set, args->clients[id]) == -1) {
     fputs(tcpme_get_error(), stderr);
@@ -747,7 +751,10 @@ void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id)
   }
 
   dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s", id, id, p->nick);
-  tcpme_close(args->clients[id]);
+  if (reason == CLOSE_REASON_NONE)
+    tcpme_close(args->clients[id]);
+  else
+    close_with_reason(args, args->clients[id], reason, false);
   args->clients[id] = TCPME_INVALID_SOCKET;
   args->slot_taken[id] = false;
 
@@ -822,7 +829,7 @@ static void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
      resulting game state: the specific reason should lead, and a second full
      state broadcast right after it carries nothing new. */
   broadcast_status_message(args, status_str);
-  remove_disconnected_player(args, id);
+  remove_player(args, id, CLOSE_REASON_KICKED);
   release_held_seat(args, id);
   dc_log(DC_LOG_INFO, "Seat %d released: player was kicked", id);
 }
@@ -840,7 +847,7 @@ static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   char status_str[LEN_STATUS_STR] = {0};
   snprintf(status_str, sizeof status_str, _("%s was banned"), args->game_state->player[id].nick);
   broadcast_status_message(args, status_str);
-  remove_disconnected_player(args, id);
+  remove_player(args, id, CLOSE_REASON_BANNED);
   release_held_seat(args, id);
   dc_log(DC_LOG_INFO, "Seat %d released: player was banned", id);
 }

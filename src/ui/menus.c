@@ -296,6 +296,12 @@ static const char *close_reason_text(ECloseReason_t reason) {
     return _("You connected too many times. Wait a minute and try again.");
   case CLOSE_REASON_TOO_MANY_FROM_IP:
     return _("There are too many connections from your address.");
+  case CLOSE_REASON_KICKED:
+    return _("You were kicked by an admin.");
+  case CLOSE_REASON_TIMED_OUT:
+    return _("You were disconnected because you ran out of time too often.");
+  case CLOSE_REASON_LOST:
+    return _("The connection to the server was lost.");
   case CLOSE_REASON_UNREACHABLE:
     return _("Could not connect to the server.");
   case CLOSE_REASON_VERSION_MISMATCH:

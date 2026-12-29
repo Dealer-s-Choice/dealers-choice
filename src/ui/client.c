@@ -597,6 +597,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     {
       bool running = true;
       bool went_back = false;
+      bool connection_lost = false;
       do {
         if (atomic_exchange(&g_audio_needs_restart, false)) {
           if (ma_engine_start(&sound_context.engine) != MA_SUCCESS)
@@ -607,6 +608,8 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
         EGameSelResult_t sel = handle_game_selection(
             player_config, &socket_context, game_settings.client_id, &game_state, &client_state,
             sdl_context, font, &sound_context, links, path);
+        if (sel == GAME_SEL_ERROR)
+          connection_lost = true;
         if (sel == GAME_SEL_BACK || sel == GAME_SEL_ERROR || sel == GAME_SEL_QUIT) {
           went_back = true;
           break;
@@ -616,10 +619,13 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
             player_config, &socket_context, &game_settings, &game_state, sdl_context, font,
             &sound_context, coin_textures, n_coin_images);
         if (result == GAME_LOGIC_DISCONNECTED)
-          went_back = true;
+          went_back = connection_lost = true;
         running = (result == GAME_LOGIC_AT_MENU);
       } while (running);
       went_back_result = went_back;
+      if (connection_lost)
+        *reason = socket_context.close_reason != CLOSE_REASON_NONE ? socket_context.close_reason
+                                                                  : CLOSE_REASON_LOST;
     }
   cleanup_audio:
     for (i = 0; i < n_sounds_init; i++)
@@ -661,7 +667,8 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   }
 
 join_failed:
-  *reason = CLOSE_REASON_JOIN_FAILED;
+  *reason = socket_context.close_reason != CLOSE_REASON_NONE ? socket_context.close_reason
+                                                             : CLOSE_REASON_JOIN_FAILED;
   socket_cleanup(&socket_context);
   return true;
 }

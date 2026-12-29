@@ -484,6 +484,14 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
       // fprintf(stderr, "[Status Message] %s\n", client_state->server_status_str);
     } break;
 
+    case MSG_CLOSE_REASON:
+      if (size > OPCODE_SIZE) {
+        dc_log(DC_LOG_WARN, "Server closed the connection (reason %u)", buffer[OPCODE_SIZE]);
+        socket_context->close_reason = close_reason_from_wire(buffer[OPCODE_SIZE]);
+      }
+      free(buffer);
+      return RECV_ERROR;
+
     case MSG_ACTION_ANNOUNCE: {
       ActionAnnounce *aa = action_announce__unpack(NULL, size - OPCODE_SIZE, buffer + OPCODE_SIZE);
       if (!aa) {
@@ -680,6 +688,8 @@ ECloseReason_t close_reason_from_wire(uint8_t value) {
   case CLOSE_REASON_BANNED:
   case CLOSE_REASON_RATE_LIMIT:
   case CLOSE_REASON_TOO_MANY_FROM_IP:
+  case CLOSE_REASON_KICKED:
+  case CLOSE_REASON_TIMED_OUT:
     return (ECloseReason_t)value;
   default:
     return CLOSE_REASON_NONE;

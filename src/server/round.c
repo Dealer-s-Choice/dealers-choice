@@ -180,7 +180,7 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
       const uint8_t m = args->config->action_timeout_max;
       if (m != 0 && !args->cli_args->disable_timeout && args->player_timeouts[id] == m) {
         printf("exceeded timeout threshold (%d): disconnecting %s\n", m, player->nick);
-        remove_disconnected_player(args, id);
+        remove_player(args, id, CLOSE_REASON_TIMED_OUT);
         return LOOP_BREAK;
       }
       /* It may still hold an earlier ping response. */
@@ -611,7 +611,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
       if (too_many_timeouts && turn->is_connected) {
         printf("exceeded timeout threshold (%d): disconnecting %s\n",
                args->config->action_timeout_max, turn->nick);
-        remove_disconnected_player(args, turn->id);
+        remove_player(args, turn->id, CLOSE_REASON_TIMED_OUT);
       }
 
       // player_count might be 1 now, if a player folded due to an action timeout

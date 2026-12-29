@@ -4,7 +4,7 @@
  * In test mode, the server grants admin privileges to ALL connected clients.
  * This test verifies:
  *
- *   1. KICK  — MSG_KICK_PLAYER from the admin disconnects the target.
+ *   1. KICK  — MSG_KICK_PLAYER from the admin disconnects the target, with the reason.
  *   2. BAN   — MSG_BAN_PLAYER from the admin disconnects the target and adds
  *              their IP to the ban list.
  *   3. RECONNECT — a new connection from a banned IP is rejected by the server,
@@ -99,6 +99,7 @@ int main(int argc, char *argv[]) {
   assert(send_kick_player(socket_context[0].sock, 1) == 0);
   assert(wait_for_close(&socket_context[1], &game_state[1], &client_state[1],
                         game_settings[1].client_id));
+  assert(socket_context[1].close_reason == CLOSE_REASON_KICKED);
   fprintf(stderr, "[kick_ban] PASS: player 1 kicked (RECV_ERROR)\n");
 
   /* Each remaining player checks when the turn reaches them. */
@@ -125,6 +126,7 @@ int main(int argc, char *argv[]) {
   assert(send_ban_player(socket_context[0].sock, 2) == 0);
   assert(wait_for_close(&socket_context[2], &game_state[2], &client_state[2],
                         game_settings[2].client_id));
+  assert(socket_context[2].close_reason == CLOSE_REASON_BANNED);
   fprintf(stderr, "[kick_ban] PASS: player 2 banned (RECV_ERROR)\n");
 
   SocketContext_t waiting = {0};
@@ -145,6 +147,7 @@ int main(int argc, char *argv[]) {
   assert(send_kick_player(socket_context[3].sock, 4) == 0);
   assert(wait_for_close(&socket_context[4], &game_state[4], &client_state[4],
                         game_settings[4].client_id));
+  assert(socket_context[4].close_reason == CLOSE_REASON_KICKED);
   dc_sleep_ms(n_ms);
   assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
                        game_settings[0].client_id, 3, true));
