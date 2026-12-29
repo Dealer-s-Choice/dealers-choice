@@ -187,7 +187,8 @@ password and nick — which this probe does not do.
 `reconnect-probe.py` beside this file checks that a dropped player gets their
 seat and chips back. Against a `DC_TEST=1` server the password and nick steps
 are skipped on both ends, so a join is only the 11-byte header, a 32-byte
-reconnect claim, and the 32-byte token the server issues back — which is little
+reconnect claim, and the 32-byte token the server issues back (after a one-byte
+`JOIN_REPLY_*` answer to each) — which is little
 enough to speak from Python.
 
 ```sh

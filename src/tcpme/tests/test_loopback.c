@@ -74,6 +74,20 @@ int main(void) {
   assert(strcmp(buf, reply) == 0);
   printf("client received: \"%s\"\n", buf);
 
+  /* A non-blocking recv with nothing to read fails instead of waiting. */
+  assert(tcpme_set_nonblocking(client, true) == 0);
+  assert(tcpme_recv(client, buf, sizeof(buf)) == -1);
+  assert(tcpme_set_nonblocking(client, false) == 0);
+
+  /* After shutdown_send the client gets what was sent and then a clean
+   * disconnect, and the other direction still works. */
+  assert(tcpme_send(peer, reply, (int)sizeof(reply)) == (int)sizeof(reply));
+  assert(tcpme_shutdown_send(peer) == 0);
+  assert(tcpme_recv(client, buf, (int)sizeof(reply)) == (int)sizeof(reply));
+  assert(tcpme_recv(client, buf, sizeof(buf)) == 0);
+  assert(tcpme_send(client, msg, (int)sizeof(msg)) == (int)sizeof(msg));
+  assert(tcpme_recv(peer, buf, sizeof(buf)) == (int)sizeof(msg));
+
   /* accept() on a socket with no pending connection must return invalid. */
   assert(!tcpme_socket_valid(tcpme_accept(server)));
 

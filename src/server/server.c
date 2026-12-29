@@ -666,6 +666,79 @@ static void reset_players(GameState_t *game_state) {
   }
 }
 
+/* A connection gets this long to read its close reason and hang up. */
+#define CLOSING_DEADLINE_MS 2000
+#define MAX_CLOSING_CLIENTS 16
+
+typedef struct ClosingList_t {
+  PendingClient_t conn[MAX_CLOSING_CLIENTS]; /* oldest first */
+  int count;
+  tcpme_set_t *set;
+} ClosingList_t;
+
+static void closing_remove(ClosingList_t *closing, int idx) {
+  tcpme_del_socket(closing->set, closing->conn[idx].sock);
+  tcpme_close(closing->conn[idx].sock);
+  for (int k = idx; k < closing->count - 1; k++)
+    closing->conn[k] = closing->conn[k + 1];
+  closing->count--;
+}
+
+/* Send the reason, then close the connection without making the loop wait.
+ * `joining` is for a connection still in the join handshake, where the client
+ * expects a JOIN_REPLY_* byte first.
+ *
+ * Closing straight after the send would often lose the reason: if the client's
+ * own data is still unread here, or arrives later, the close becomes a TCP reset
+ * and the client's system may throw away what it had received. So only the
+ * sending side is shut down now. service_closing_connections() reads and ignores
+ * the rest until the client hangs up or CLOSING_DEADLINE_MS has passed. */
+static void close_with_reason(ArgsBroadcastGameState_t *args, tcpme_socket_t sock,
+                              ECloseReason_t reason, bool joining) {
+  ClosingList_t *closing = args->closing;
+  uint8_t msg[1 + LENGTH_PREFIX_SIZE + OPCODE_SIZE + 1];
+  size_t len = 0;
+  if (joining)
+    msg[len++] = JOIN_REPLY_REFUSED;
+  tcpme_put_be32(msg + len, OPCODE_SIZE + 1);
+  len += LENGTH_PREFIX_SIZE;
+  tcpme_put_be16(msg + len, MSG_CLOSE_REASON);
+  len += OPCODE_SIZE;
+  msg[len++] = (uint8_t)reason;
+
+  /* Non-blocking, and one attempt: a client that does not read its data must
+   * not hold up the others. */
+  if (tcpme_set_nonblocking(sock, true) != 0 || tcpme_send(sock, msg, (int)len) != (int)len ||
+      tcpme_shutdown_send(sock) != 0) {
+    tcpme_close(sock);
+    return;
+  }
+
+  if (closing->count == MAX_CLOSING_CLIENTS)
+    closing_remove(closing, 0);
+  tcpme_add_socket(closing->set, sock);
+  closing->conn[closing->count].sock = sock;
+  closing->conn[closing->count].deadline = dc_get_ticks() + CLOSING_DEADLINE_MS;
+  closing->count++;
+}
+
+static void service_closing_connections(ClosingList_t *closing) {
+  if (closing->count == 0)
+    return;
+
+  const uint32_t now = dc_get_ticks();
+  const bool any_ready = tcpme_check_sockets(closing->set, 0) > 0;
+  /* Backwards, because closing_remove compacts the array. */
+  for (int i = closing->count - 1; i >= 0; i--) {
+    const tcpme_socket_t sock = closing->conn[i].sock;
+    char ignored[512];
+    const bool hung_up = any_ready && tcpme_socket_ready(closing->set, sock) &&
+                         tcpme_recv(sock, ignored, sizeof(ignored)) <= 0;
+    if (hung_up || dc_ticks_reached(now, closing->conn[i].deadline))
+      closing_remove(closing, i);
+  }
+}
+
 void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id) {
   Player_t *p = &args->game_state->player[id];
   if (tcpme_del_socket(args->socket_set, args->clients[id]) == -1) {
@@ -1021,12 +1094,12 @@ static int recv_and_validate_protocol_header(tcpme_socket_t sock, uint8_t *flags
   uint32_t version = tcpme_get_be16((const uint8_t *)&hdr.version);
   if (version != GAME_PROTOCOL_VERSION) {
     dc_log(DC_LOG_WARN, "Unsupported protocol version: %u", version);
-    uint8_t nack = 1;
+    uint8_t nack = JOIN_REPLY_VERSION_MISMATCH;
     (void)send_all_tcp(sock, &nack, sizeof(nack)); // best-effort; we're closing anyway
     return -1;
   }
 
-  uint8_t ack = 0;
+  uint8_t ack = JOIN_REPLY_OK;
   if (send_all_tcp(sock, &ack, sizeof(ack)) != 0) {
     dc_log(DC_LOG_ERROR, "Failed to send protocol ACK");
     return -1;
@@ -1231,13 +1304,13 @@ static void service_registry_publish(ArgsBroadcastGameState_t *args) {
 static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_socket_t new_client);
 
 /* Close the connection and return true if its IP is on the ban list. */
-static bool reject_if_banned(const ArgsBroadcastGameState_t *args, tcpme_socket_t sock) {
+static bool reject_if_banned(ArgsBroadcastGameState_t *args, tcpme_socket_t sock) {
   char ip_str[TCPME_ADDRSTRLEN] = "";
   tcpme_get_peer_ip(sock, ip_str, sizeof(ip_str));
   for (int b = 0; b < args->ban_count; b++) {
     if (strcmp(args->ban_list[b], ip_str) == 0) {
       dc_log(DC_LOG_WARN, "Rejected connection: banned (from %s)", ip_str);
-      tcpme_close(sock);
+      close_with_reason(args, sock, CLOSE_REASON_BANNED, true);
       return true;
     }
   }
@@ -1291,6 +1364,7 @@ static ELoop_t service_pending_handshakes(ArgsBroadcastGameState_t *args) {
 ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
   service_lan_discovery(args, true);
   service_registry_publish(args);
+  service_closing_connections(args->closing);
   // checks for and accepts incoming connections
   tcpme_socket_t new_client = tcpme_accept(*args->server_sock);
   if (tcpme_socket_valid(new_client)) {
@@ -1309,7 +1383,7 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
         if (!rate_limit_check(peer_ip_str, args->config->max_connections_per_minute)) {
           dc_log(DC_LOG_WARN, "Rejected connection: rate limit exceeded (from %s)",
                  peer_ip_str);
-          tcpme_close(new_client);
+          close_with_reason(args, new_client, CLOSE_REASON_RATE_LIMIT, true);
           return LOOP_CONTINUE;
         }
       }
@@ -1326,7 +1400,7 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
         if (count >= args->config->max_connections_per_ip) {
           dc_log(DC_LOG_WARN, "Rejected connection: max_connections_per_ip reached (from %s)",
                  peer_ip_str);
-          tcpme_close(new_client);
+          close_with_reason(args, new_client, CLOSE_REASON_TOO_MANY_FROM_IP, true);
           return LOOP_CONTINUE;
         }
       }
@@ -1483,7 +1557,9 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_soc
        join rather than reusing the presented one keeps it single-use: a spent
        token cannot be replayed to take the seat later. */
     randombytes_buf(args->session_token[slot], RECONNECT_TOKEN_LEN);
-    if (send_reconnect_token(new_client, args->session_token[slot]) != 0) {
+    const uint8_t reply = JOIN_REPLY_OK;
+    if (send_all_tcp(new_client, &reply, sizeof(reply)) != 0 ||
+        send_reconnect_token(new_client, args->session_token[slot]) != 0) {
       dc_log(DC_LOG_ERROR, "Failed to send reconnect token");
       do_socket_cleanup(new_client, args->socket_set, args->slot_taken, slot,
                         &args->game_state->player[slot], &args->clients[slot]);
@@ -1593,7 +1669,7 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_soc
     }
   } else {
     printf("Server full. Rejecting connection.\n");
-    tcpme_close(new_client);
+    close_with_reason(args, new_client, CLOSE_REASON_SERVER_FULL, true);
   }
   return LOOP_OK;
 }
@@ -1664,6 +1740,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
   PendingClient_t pending[MAX_PENDING_CLIENTS] = {0};
   int pending_count = 0;
   tcpme_set_t *pending_set = tcpme_alloc_set(MAX_PENDING_CLIENTS);
+  ClosingList_t closing = {.set = tcpme_alloc_set(MAX_CLOSING_CLIENTS)};
 
   tcpme_set_t *socket_set = tcpme_alloc_set(MAX_CLIENTS + 1);
   if (!socket_set) {
@@ -1741,6 +1818,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
         .pending = pending,
         .pending_count = &pending_count,
         .pending_set = pending_set,
+        .closing = &closing,
         .held = held,
         .session_token = session_token,
     };
@@ -1983,6 +2061,9 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
   for (int i = 0; i < pending_count; i++)
     tcpme_close(pending[i].sock);
   tcpme_free_set(pending_set);
+  while (closing.count > 0)
+    closing_remove(&closing, 0);
+  tcpme_free_set(closing.set);
   tcpme_free_set(socket_set);
   tcpme_quit();
 

@@ -283,8 +283,32 @@ static void draw_pill_behind(SDL_Renderer *r, SDL_Rect wr, int padx, int pady, S
   draw_round_rect(r, plate, plate.h / 2, c);
 }
 
+/* The message for the player, or NULL when there is nothing to say. */
+static const char *close_reason_text(ECloseReason_t reason) {
+  switch (reason) {
+  case CLOSE_REASON_NONE:
+    return NULL;
+  case CLOSE_REASON_SERVER_FULL:
+    return _("The server is full.");
+  case CLOSE_REASON_BANNED:
+    return _("You are banned from this server.");
+  case CLOSE_REASON_RATE_LIMIT:
+    return _("You connected too many times. Wait a minute and try again.");
+  case CLOSE_REASON_TOO_MANY_FROM_IP:
+    return _("There are too many connections from your address.");
+  case CLOSE_REASON_UNREACHABLE:
+    return _("Could not connect to the server.");
+  case CLOSE_REASON_VERSION_MISMATCH:
+    return _("The server uses a different protocol version.");
+  case CLOSE_REASON_JOIN_FAILED:
+    break;
+  }
+  return _("The server closed the connection before you could join.");
+}
+
 int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t *port,
-                                SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links) {
+                                SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links,
+                                ECloseReason_t close_reason) {
   ButtonWidget_t *button_connect =
       button_widget_create_styled(_("Connect"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
   ButtonWidget_t *button_settings =
@@ -437,9 +461,38 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
                     g_layout.menu.title_y + g_layout_cfg.version_y_offset);
 
 
+  int lan_heading_y = input_panel.y + input_panel.h + g_layout_cfg.input_field_v_gap;
+
+  /* registry_browser (--disable-registry-browser) lets the user opt out of
+   * querying the registry entirely; by default none is set, so there is nothing
+   * to query. Read each time this screen opens, so a change in Settings applies. */
+  char registry_host[REGISTRY_HOST_LEN];
+  uint16_t registry_port = 0;
+  bool browse_registry = player_config->registry_browser && player_config->registry[0] != '\0';
+  const bool registry_invalid =
+      browse_registry && !parse_registry(player_config->registry, registry_host, &registry_port);
+  if (registry_invalid) {
+    dc_log(DC_LOG_ERROR, "Invalid registry setting '%s'; expected 'host' or 'host, port'",
+           player_config->registry);
+    browse_registry = false;
+  }
+
+  /* Why the last connection failed or ended, or else what is wrong with the
+   * registry setting. It gets its own line, and the server lists start below it. */
+  const char *notice = close_reason_text(close_reason);
+  if (!notice && registry_invalid)
+    notice = _("The registry in Settings is not valid.");
+  const int notice_pad_x = 22;
+  const int notice_pad_y = 8;
+  TextWidget_t *tw_notice =
+      notice ? text_widget_create(notice, font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK) : NULL;
+  if (tw_notice) {
+    ui_widget_place(&tw_notice->base, panel_x + notice_pad_x, lan_heading_y + notice_pad_y);
+    lan_heading_y += tw_notice->base.rect.h + 2 * notice_pad_y + g_layout_cfg.input_field_v_gap;
+  }
+
   /* Heading above the discovered-server rows; only drawn when at least one
    * server is found. */
-  int lan_heading_y = input_panel.y + input_panel.h + g_layout_cfg.input_field_v_gap;
   TextWidget_t *tw_lan_heading =
       text_widget_create(_("Servers on LAN"), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
   if (tw_lan_heading)
@@ -487,18 +540,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
   const int servers_top_y = lan_heading_y;
   const int section_gap = g_layout_cfg.input_field_v_gap * 3;
 
-  /* Internet servers (top) from the configured registry, slow-refreshed.
-   * registry_browser (--disable-registry-browser) lets the user opt out of
-   * querying it entirely; by default none is set, so there is nothing to query.
-   * Read each time this screen opens, so a change in Settings applies. */
-  char registry_host[REGISTRY_HOST_LEN];
-  uint16_t registry_port = 0;
-  bool browse_registry = player_config->registry_browser && player_config->registry[0] != '\0';
-  if (browse_registry && !parse_registry(player_config->registry, registry_host, &registry_port)) {
-    dc_log(DC_LOG_ERROR, "Invalid registry setting '%s'; expected 'host' or 'host, port'",
-           player_config->registry);
-    browse_registry = false;
-  }
+  /* Internet servers (top) from the configured registry, slow-refreshed. */
   RegistryServer_t reg_found[REG_MAX_SHOWN];
   int reg_found_count = 0;
   /* The background fetcher owns the blocking registry query (#82). We poll its
@@ -899,6 +941,11 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
     }
     ui_widget_render(&tw_title->base);
     ui_widget_render(&tw_version->base);
+    if (tw_notice) {
+      draw_pill_behind(sdl_context->renderer, tw_notice->base.rect, notice_pad_x, notice_pad_y,
+                       (SDL_Color){0, 0, 0, 220});
+      ui_widget_render(&tw_notice->base);
+    }
 
     for (size_t i = 0; i < LINK_DEFS_COUNT; i++)
       ui_widget_render(&links[i]->base);
@@ -938,6 +985,8 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
     ui_widget_destroy(&tw_title->base);
   if (tw_version)
     ui_widget_destroy(&tw_version->base);
+  if (tw_notice)
+    ui_widget_destroy(&tw_notice->base);
   if (tw_nick)
     ui_widget_destroy(&tw_nick->base);
   if (tw_host)

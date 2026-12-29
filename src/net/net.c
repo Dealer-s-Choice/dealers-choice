@@ -666,14 +666,36 @@ int send_protocol_header(tcpme_socket_t sock, uint8_t flags) {
     dc_log(DC_LOG_WARN, "Protocol version mismatch or server closed connection");
     return -1;
   }
-  if (response != 0) {
+  if (response == JOIN_REPLY_VERSION_MISMATCH)
     dc_log(DC_LOG_WARN, "Server rejected connection: protocol version mismatch "
             "(client version: %d)",
             GAME_PROTOCOL_VERSION);
-    return -1;
-  }
 
-  return 0;
+  return response;
+}
+
+ECloseReason_t close_reason_from_wire(uint8_t value) {
+  switch (value) {
+  case CLOSE_REASON_SERVER_FULL:
+  case CLOSE_REASON_BANNED:
+  case CLOSE_REASON_RATE_LIMIT:
+  case CLOSE_REASON_TOO_MANY_FROM_IP:
+    return (ECloseReason_t)value;
+  default:
+    return CLOSE_REASON_NONE;
+  }
+}
+
+/* Read the frame that follows JOIN_REPLY_REFUSED. */
+static ECloseReason_t recv_join_refusal(tcpme_socket_t sock) {
+  uint8_t frame[LENGTH_PREFIX_SIZE + OPCODE_SIZE + 1];
+  if (recv_all_tcp(sock, frame, sizeof(frame)) != (int)sizeof(frame) ||
+      tcpme_get_be32(frame) != OPCODE_SIZE + 1 ||
+      tcpme_get_be16(frame + LENGTH_PREFIX_SIZE) != MSG_CLOSE_REASON)
+    return CLOSE_REASON_NONE;
+  const uint8_t value = frame[sizeof(frame) - 1];
+  dc_log(DC_LOG_WARN, "Server refused the connection (reason %u)", value);
+  return close_reason_from_wire(value);
 }
 
 int authenticate_with_server(tcpme_socket_t sock, const char *password) {
@@ -701,6 +723,7 @@ int authenticate_with_server(tcpme_socket_t sock, const char *password) {
 
 bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
                   SocketContext_t *out) {
+  out->close_reason = CLOSE_REASON_JOIN_FAILED;
   tcpme_set_t *set = tcpme_alloc_set(1);
   if (!set) {
     dc_log(DC_LOG_ERROR, "Failed to allocate socket set: %s", tcpme_get_error());
@@ -710,16 +733,31 @@ bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONN
   if (tcpme_add_socket(set, sock) != 0)
     fputs("Socket set full\n", stderr);
 
-  if (send_protocol_header(sock, flags) != 0)
-    goto fail;
-
-  if (send_reconnect_token(sock, token) != 0 || recv_reconnect_token(sock, token) != 0) {
-    dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
-    goto fail;
+  int reply = send_protocol_header(sock, flags);
+  if (reply == JOIN_REPLY_OK) {
+    uint8_t token_reply;
+    if (send_reconnect_token(sock, token) != 0 ||
+        recv_all_tcp(sock, &token_reply, sizeof(token_reply)) <= 0 ||
+        (token_reply == JOIN_REPLY_OK && recv_reconnect_token(sock, token) != 0)) {
+      dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
+      goto fail;
+    }
+    reply = token_reply;
   }
+
+  if (reply == JOIN_REPLY_VERSION_MISMATCH) {
+    out->close_reason = CLOSE_REASON_VERSION_MISMATCH;
+  } else if (reply == JOIN_REPLY_REFUSED) {
+    const ECloseReason_t reason = recv_join_refusal(sock);
+    if (reason != CLOSE_REASON_NONE)
+      out->close_reason = reason;
+  }
+  if (reply != JOIN_REPLY_OK)
+    goto fail;
 
   out->sock = sock;
   out->set = set;
+  out->close_reason = CLOSE_REASON_NONE;
   return true;
 
 fail:

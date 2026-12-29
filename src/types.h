@@ -103,6 +103,7 @@ typedef struct {
 
 // A forward declaration
 struct ServerConfig_t;
+struct ClosingList_t;
 
 /* A connection accepted but not yet through the join handshake; see
  * ArgsBroadcastGameState_t::pending. */
@@ -193,6 +194,9 @@ typedef struct {
   PendingClient_t *pending;
   int *pending_count;
   tcpme_set_t *pending_set;
+  /* Connections that were sent a close reason and are about to be closed.
+   * Storage lives in run_server; the type is private to server.c. */
+  struct ClosingList_t *closing;
   /* Seats held for dropped players, and the live per-session reconnect token
    * for each seat (#112). Storage lives in run_server. held[i].active means
    * seat i is reserved but empty; session_token[i] is the secret the occupant

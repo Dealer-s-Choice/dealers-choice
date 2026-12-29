@@ -7,7 +7,7 @@ nick steps are skipped on both ends, so a join is just:
 
     -> GameProtocolHeader_t (11 bytes)      <- 1-byte ACK
     -> 32-byte reconnect claim (zeros = none)
-    <- 32-byte issued session token
+    <- 1-byte JOIN_REPLY_OK, then the 32-byte issued session token
 
 Sequence: join, drop, rejoin presenting the issued token, and check the server
 logged the reclaim. Also checks that a garbage token falls through to a normal
@@ -34,6 +34,9 @@ def join(host, port, claim=None):
     if ack != b"\x00":
         raise SystemExit(f"server rejected the header: {ack!r}")
     s.sendall(claim if claim else b"\x00" * TOKEN_LEN)
+    reply = s.recv(1)
+    if reply != b"\x00":
+        raise SystemExit(f"server refused the join: {reply!r}")
     issued = b""
     while len(issued) < TOKEN_LEN:
         chunk = s.recv(TOKEN_LEN - len(issued))

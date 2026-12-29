@@ -72,6 +72,15 @@ GameProtocolHeader_t;
 __attribute__((packed)) GameProtocolHeader_t;
 #endif
 
+/* The server answers the protocol header with one of these bytes, and the
+ * reconnect token with JOIN_REPLY_OK or JOIN_REPLY_REFUSED. After
+ * JOIN_REPLY_REFUSED comes one MSG_CLOSE_REASON frame, then the close. This
+ * byte is needed because the join is a fixed-order byte stream: without it the
+ * client could not tell a frame from a token. */
+#define JOIN_REPLY_OK 0
+#define JOIN_REPLY_VERSION_MISMATCH 1
+#define JOIN_REPLY_REFUSED 2
+
 #define OPCODE_SIZE sizeof(uint16_t)
 #define LENGTH_PREFIX_SIZE sizeof(uint32_t)
 
@@ -97,7 +106,23 @@ typedef enum {
   MSG_CALL_COMPLETE_FOLD = 0x0011,  // Other players: call bring-in, complete, or fold
   MSG_COMPLETE_CHECK_FOLD = 0x0012, // Bring-in player's second turn: complete or check
   MSG_ACTION_ANNOUNCE = 0x0013,     // A player's action, as a code the client translates (#74)
+  MSG_CLOSE_REASON = 0x0014,        // Why the server is about to close: one ECloseReason_t byte
 } EMsgOpcode_t;
+
+/* Why a connection ended or could not be made. */
+typedef enum {
+  CLOSE_REASON_NONE = 0,
+  /* Sent by the server in MSG_CLOSE_REASON. Values are frozen, like the opcodes:
+   * only append new ones, below 256, and handle them in close_reason_from_wire(). */
+  CLOSE_REASON_SERVER_FULL = 1,
+  CLOSE_REASON_BANNED = 2,
+  CLOSE_REASON_RATE_LIMIT = 3,       // connected too often in a short time
+  CLOSE_REASON_TOO_MANY_FROM_IP = 4, // too many open connections from one address
+  /* Worked out by the client. Never sent: they do not fit in the byte. */
+  CLOSE_REASON_UNREACHABLE = 256,
+  CLOSE_REASON_VERSION_MISMATCH,
+  CLOSE_REASON_JOIN_FAILED, // closed before the join was complete, no reason given
+} ECloseReason_t;
 
 #define DEFAULT_PORT "22777"
 
@@ -110,6 +135,7 @@ typedef enum {
 typedef struct {
   tcpme_socket_t sock;
   tcpme_set_t *set;
+  ECloseReason_t close_reason;
 } SocketContext_t;
 
 typedef struct {
@@ -194,7 +220,12 @@ void socket_cleanup(SocketContext_t *socket_context);
 
 int send_message(tcpme_socket_t sock, uint16_t opcode, const uint8_t *payload, size_t payload_len);
 
+/* Returns the server's answer, a JOIN_REPLY_* value, or -1 if there was none. */
 int send_protocol_header(tcpme_socket_t sock, uint8_t flags);
+
+/* The reason for a byte received from the server, or CLOSE_REASON_NONE for a
+ * value this version does not know. */
+ECloseReason_t close_reason_from_wire(uint8_t value);
 
 int authenticate_with_server(tcpme_socket_t sock, const char *password);
 
@@ -203,7 +234,7 @@ int authenticate_with_server(tcpme_socket_t sock, const char *password);
  * claim to present (all zeros for none) and receives the one the server issues.
  * The client, the bot and the tests all join through this. Password and nick
  * come next, and are the caller's to send. On success `out` owns the socket and
- * set; on failure both are closed. */
+ * set; on failure both are closed and out->close_reason says why. */
 bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
                   SocketContext_t *out);
 

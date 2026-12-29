@@ -132,6 +132,17 @@ tcpme_socket_t tcpme_connect_timeout_pref4(const char *host, uint16_t port, uint
 // Close a socket.
 void tcpme_close(tcpme_socket_t sock);
 
+// Turn non-blocking mode on or off. While it is on, a send or recv that would
+// have to wait fails (-1) at once. Returns 0 on success, -1 on error.
+int tcpme_set_nonblocking(tcpme_socket_t sock, bool on);
+
+// Tell the peer that no more data will be sent, but keep the socket open for
+// receiving. The peer reads what was already sent, then a clean disconnect.
+// Closing a socket that has unread data resets the connection, and the peer can
+// then lose data sent just before the close. To avoid that, call this first and
+// read until tcpme_recv returns 0 or less. Returns 0 on success, -1 on error.
+int tcpme_shutdown_send(tcpme_socket_t sock);
+
 // Send len bytes from buf. Returns bytes sent, or -1 on error.
 int tcpme_send(tcpme_socket_t sock, const void *buf, int len);
 

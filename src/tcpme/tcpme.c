@@ -523,6 +523,27 @@ void tcpme_close(tcpme_socket_t sock) {
     close_socket(sock);
 }
 
+int tcpme_set_nonblocking(tcpme_socket_t sock, bool on) {
+  if (set_nonblocking(sock, on) != 0) {
+    set_error_sys("could not change non-blocking mode");
+    return -1;
+  }
+  return 0;
+}
+
+int tcpme_shutdown_send(tcpme_socket_t sock) {
+#ifdef _WIN32
+  const int how = SD_SEND;
+#else
+  const int how = SHUT_WR;
+#endif
+  if (shutdown(sock, how) != 0) {
+    set_error_sys("shutdown() failed");
+    return -1;
+  }
+  return 0;
+}
+
 int tcpme_send(tcpme_socket_t sock, const void *buf, int len) {
   /* Reject degenerate lengths at the API boundary. On POSIX a negative int
    * converts to a huge size_t, which Linux clamps (~2 GB) and services rather

@@ -312,6 +312,7 @@ int main(int argc, char *argv[]) {
   uint16_t port = (cli_args.port != 0) ? cli_args.port : player_config.port;
   bool loop_to_connect = true;
   bool first_connect = true;
+  ECloseReason_t close_reason = CLOSE_REASON_NONE;
   while (loop_to_connect) {
     loop_to_connect = false;
     int connect_result;
@@ -319,8 +320,8 @@ int main(int argc, char *argv[]) {
       connect_result = RUN_CLIENT;
     } else {
       do {
-        connect_result =
-            menu_display_connect(&player_config, host_str, &port, &sdl_context, &font, links);
+        connect_result = menu_display_connect(&player_config, host_str, &port, &sdl_context, &font,
+                                              links, close_reason);
         if (connect_result == RUN_SETTINGS)
           menu_display_settings(&player_config, &sdl_context, &font, &path);
       } while (connect_result == RUN_SETTINGS);
@@ -328,7 +329,8 @@ int main(int argc, char *argv[]) {
 
     if (connect_result == RUN_CLIENT) {
       bool went_back = get_socket_context_and_run_client(&player_config, &cli_args, host_str, port,
-                                                         &sdl_context, &font, &path, links, NULL);
+                                                         &sdl_context, &font, &path, links, NULL,
+                                                         &close_reason);
       if (went_back) {
         SDL_Event peek;
         SDL_PumpEvents();

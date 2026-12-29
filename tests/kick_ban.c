@@ -22,8 +22,8 @@
  *     (The admin's messages are dispatched via handle_disconnections, which
  *      runs for any non-turn ready socket.)
  *   - Player 3, whose draw it is now, kicks player 4 and then draws.
- *   - A raw TCP probe from 127.0.0.1 is accepted then immediately closed by
- *     the server  →  probe recv returns ≤ 0.
+ *   - A new connection from 127.0.0.1 is refused with the reason, both when the
+ *     client sends its header first and when it only reads.
  */
 
 #include "00_test.h"
@@ -130,6 +130,7 @@ int main(int argc, char *argv[]) {
   SocketContext_t waiting = {0};
   unsigned char token[RECONNECT_TOKEN_LEN] = {0};
   assert(!open_session(waiting_sock, 0, token, &waiting));
+  assert(waiting.close_reason == CLOSE_REASON_BANNED);
   fprintf(stderr, "[kick_ban] PASS: waiting connection from banned IP rejected\n");
 
   assert(wait_for_turn(&socket_context[0], &game_state[0], &client_state[0],
@@ -154,26 +155,24 @@ int main(int argc, char *argv[]) {
 
   /* ─── BAN RECONNECT TEST ────────────────────────────────────────────────
    * Player 2's IP (127.0.0.1) is now in the server's ban list.
-   * Open a raw TCP socket to the server; the server should accept the TCP
-   * handshake and then immediately close the connection.                  */
+   * The first connection goes through the client's join code. The second is a
+   * raw socket that sends nothing, to see the server's side end cleanly after
+   * the reason instead of with a reset.                                   */
   fprintf(stderr, "[kick_ban] testing reconnect from banned IP...\n");
+  SocketContext_t refused = {0};
+  assert(!test_open_session(test_port, &refused));
+  assert(refused.close_reason == CLOSE_REASON_BANNED);
+
   tcpme_socket_t probe_sock = tcpme_connect("127.0.0.1", test_port);
-  if (tcpme_socket_valid(probe_sock)) {
-    tcpme_set_t *probe_set = tcpme_alloc_set(1);
-    tcpme_add_socket(probe_set, probe_sock);
-    /* Wait up to 500 ms for the server to close the connection. */
-    int ready = tcpme_check_sockets(probe_set, 500);
-    assert(ready > 0 && tcpme_socket_ready(probe_set, probe_sock));
-    char buf[1];
-    int r = tcpme_recv(probe_sock, buf, sizeof(buf));
-    assert(r <= 0); /* FIN or RST → banned IP was rejected */
-    tcpme_free_set(probe_set);
-    tcpme_close(probe_sock);
-    fprintf(stderr, "[kick_ban] PASS: reconnect from banned IP rejected (recv=%d)\n", r);
-  } else {
-    /* Connection refused entirely — also a valid rejection. */
-    fprintf(stderr, "[kick_ban] PASS: reconnect from banned IP refused outright\n");
-  }
+  assert(tcpme_socket_valid(probe_sock));
+  tcpme_set_timeout(probe_sock, SOCKET_IO_TIMEOUT_MS);
+  const uint8_t want[] = {JOIN_REPLY_REFUSED, 0, 0, 0, 3, 0, MSG_CLOSE_REASON, CLOSE_REASON_BANNED};
+  uint8_t got[sizeof(want)];
+  assert(recv_all_tcp(probe_sock, got, sizeof(got)) == (int)sizeof(got));
+  assert(memcmp(got, want, sizeof(want)) == 0);
+  assert(tcpme_recv(probe_sock, got, 1) == 0);
+  tcpme_close(probe_sock);
+  fprintf(stderr, "[kick_ban] PASS: reconnect from banned IP refused with the reason\n");
 
   /* Clean up. */
   dc_sleep_ms(1000);

@@ -234,8 +234,10 @@ static int audio_uninit_thread_fn(void *data) {
 bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliArgs_t *cli_args,
                                        const char *host_str, const uint16_t port,
                                        SdlContext_t *sdl_context, Font_t *font, Path_t *path,
-                                       LinkWidget_t **links, SocketContext_t *out_socket_context) {
+                                       LinkWidget_t **links, SocketContext_t *out_socket_context,
+                                       ECloseReason_t *reason) {
   SocketContext_t socket_context = {.sock = TCPME_INVALID_SOCKET};
+  *reason = CLOSE_REASON_NONE;
 
   // tcpme_connect blocks for the OS TCP timeout on unreachable hosts.
   // Run each attempt on a background thread; heap-allocate the state so we
@@ -394,6 +396,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   }
   if (!tcpme_socket_valid(socket_context.sock)) {
     printf("All %d attempts failed.\n", attempts);
+    *reason = CLOSE_REASON_UNREACHABLE;
     return true;
   }
 
@@ -413,8 +416,10 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     if (opened)
       reconnect_store_save(host_str, port, player_config->nick, token);
     sodium_memzero(token, sizeof token);
-    if (!opened)
+    if (!opened) {
+      *reason = socket_context.close_reason;
       return true;
+    }
   }
 
   if (!dc_test_mode) {
@@ -656,6 +661,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   }
 
 join_failed:
+  *reason = CLOSE_REASON_JOIN_FAILED;
   socket_cleanup(&socket_context);
   return true;
 }

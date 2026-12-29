@@ -40,8 +40,11 @@ enum {
   RUN_SETTINGS = 21,
 };
 
+/* `close_reason` says why the last connection failed or ended, and is shown as a
+ * message. CLOSE_REASON_NONE shows none. */
 int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t *port,
-                         SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links);
+                         SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links,
+                         ECloseReason_t close_reason);
 
 void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_context, Font_t *font,
                            const Path_t *path);
