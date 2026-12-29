@@ -59,4 +59,7 @@ typedef struct {
 void card_widget_init(CardWidget_t *cw, TTF_Font *font);
 void card_widget_select_back_for_game(void);
 
+/* Use one particular card back. False if there is none with that index. */
+bool card_widget_select_back(int index);
+
 #endif

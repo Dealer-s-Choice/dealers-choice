@@ -55,9 +55,9 @@
 #include <sodium.h>
 
 /* --card-preview mode: open the SDL window, render the A and 10 of each
- * suit in a 2x4 grid on the green felt, and wait for x / ESC / window
- * close.  Lets you iterate on suit size, position, and font without
- * spinning up a server and a bot for every visual check. */
+ * suit in a 2x4 grid on the green felt, with every card back below, and
+ * wait for x / ESC / window close.  Lets you iterate on suit size, position,
+ * and font without spinning up a server and a bot for every visual check. */
 static int run_card_preview(SdlContext_t *sdl_context, Font_t *font, Path_t *path) {
   (void)path;
   static const struct {
@@ -89,6 +89,12 @@ static int run_card_preview(SdlContext_t *sdl_context, Font_t *font, Path_t *pat
     cards[i].suit = TEST_CARDS[i].suit;
   }
 
+  CardWidget_t back;
+  card_widget_init(&back, font->fonts[FONT_CARD]);
+  back.is_back = true;
+  const int backs_per_row = 7;
+  const int backs_w = backs_per_row * cw_w + (backs_per_row - 1) * gap;
+
   bool running = true;
   while (running) {
     SDL_Event ev;
@@ -98,12 +104,22 @@ static int run_card_preview(SdlContext_t *sdl_context, Font_t *font, Path_t *pat
       else if (ev.type == SDL_KEYDOWN &&
                (ev.key.keysym.sym == SDLK_x || ev.key.keysym.sym == SDLK_ESCAPE))
         running = false;
+      else if (ev.type == SDL_KEYDOWN &&
+               (ev.key.keysym.sym == SDLK_F11 ||
+                (ev.key.keysym.sym == SDLK_RETURN && (ev.key.keysym.mod & KMOD_ALT))))
+        toggle_fullscreen(sdl_context);
     }
 
     clear_screen(sdl_context->renderer);
 
     for (int i = 0; i < 8; i++)
       cards[i].base.render(&cards[i].base);
+
+    for (int i = 0; card_widget_select_back(i); i++) {
+      back.base.rect.x = LOGICAL_WIDTH / 2 - backs_w / 2 + i % backs_per_row * (cw_w + gap);
+      back.base.rect.y = origin_y + grid_h + 2 * gap + i / backs_per_row * (cw_h + gap);
+      back.base.render(&back.base);
+    }
 
     SDL_RenderPresent(sdl_context->renderer);
     SDL_Delay(16);

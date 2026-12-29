@@ -189,8 +189,8 @@ CliArgs_t parse_cli_args(int argc, char *argv[]) {
           "  --version\n"
           "\n"
           "Testing options:\n"
-          "  --card-preview             Open a window showing A and 10 of each suit; x/ESC to "
-          "exit\n",
+          "  --card-preview             Open a window showing sample cards and all card backs;\n"
+          "                             x/ESC to exit\n",
           stderr);
       exit(EXIT_FAILURE);
     }
