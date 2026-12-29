@@ -738,49 +738,62 @@ int authenticate_with_server(tcpme_socket_t sock, const char *password) {
   return 0;
 }
 
-bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
-                  SocketContext_t *out) {
+/* End a join that failed, given the server's last answer (a JOIN_REPLY_* value, or
+ * -1 if there was none). Always returns false. */
+static bool session_failed(SocketContext_t *out, int reply) {
   out->close_reason = CLOSE_REASON_JOIN_FAILED;
-  tcpme_set_t *set = tcpme_alloc_set(1);
-  if (!set) {
-    dc_log(DC_LOG_ERROR, "Failed to allocate socket set: %s", tcpme_get_error());
-    tcpme_close(sock);
-    return false;
-  }
-  if (tcpme_add_socket(set, sock) != 0)
-    fputs("Socket set full\n", stderr);
-
-  int reply = send_protocol_header(sock, flags);
-  if (reply == JOIN_REPLY_OK) {
-    uint8_t token_reply;
-    if (send_reconnect_token(sock, token) != 0 ||
-        recv_all_tcp(sock, &token_reply, sizeof(token_reply)) <= 0 ||
-        (token_reply == JOIN_REPLY_OK && recv_reconnect_token(sock, token) != 0)) {
-      dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
-      goto fail;
-    }
-    reply = token_reply;
-  }
-
   if (reply == JOIN_REPLY_VERSION_MISMATCH) {
     out->close_reason = CLOSE_REASON_VERSION_MISMATCH;
   } else if (reply == JOIN_REPLY_REFUSED) {
-    const ECloseReason_t reason = recv_join_refusal(sock);
+    const ECloseReason_t reason = recv_join_refusal(out->sock);
     if (reason != CLOSE_REASON_NONE)
       out->close_reason = reason;
   }
-  if (reply != JOIN_REPLY_OK)
-    goto fail;
-
-  out->sock = sock;
-  out->set = set;
-  out->close_reason = CLOSE_REASON_NONE;
-  return true;
-
-fail:
-  tcpme_free_set(set);
-  tcpme_close(sock);
+  tcpme_free_set(out->set);
+  out->set = NULL;
+  tcpme_close(out->sock);
+  out->sock = TCPME_INVALID_SOCKET;
   return false;
+}
+
+bool start_session(tcpme_socket_t sock, uint8_t flags, SocketContext_t *out) {
+  out->sock = sock;
+  out->close_reason = CLOSE_REASON_NONE;
+  out->set = tcpme_alloc_set(1);
+  if (!out->set) {
+    dc_log(DC_LOG_ERROR, "Failed to allocate socket set: %s", tcpme_get_error());
+    return session_failed(out, -1);
+  }
+  if (tcpme_add_socket(out->set, sock) != 0)
+    fputs("Socket set full\n", stderr);
+
+  const int reply = send_protocol_header(sock, flags);
+  if (reply != JOIN_REPLY_OK)
+    return session_failed(out, reply);
+
+  uint8_t id[sizeof(out->server_id)];
+  if (recv_all_tcp(sock, id, sizeof(id)) != (int)sizeof(id)) {
+    dc_log(DC_LOG_ERROR, "Failed to receive the server's id");
+    return session_failed(out, -1);
+  }
+  out->server_id = tcpme_get_be32(id);
+  return true;
+}
+
+bool claim_seat(SocketContext_t *out, unsigned char token[RECONNECT_TOKEN_LEN]) {
+  uint8_t reply;
+  if (send_reconnect_token(out->sock, token) != 0 ||
+      recv_all_tcp(out->sock, &reply, sizeof(reply)) <= 0 ||
+      (reply == JOIN_REPLY_OK && recv_reconnect_token(out->sock, token) != 0)) {
+    dc_log(DC_LOG_ERROR, "Failed to exchange reconnect token with server");
+    return session_failed(out, -1);
+  }
+  return reply == JOIN_REPLY_OK || session_failed(out, reply);
+}
+
+bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
+                  SocketContext_t *out) {
+  return start_session(sock, flags, out) && claim_seat(out, token);
 }
 
 bool bot_connect(const char *host_str, uint16_t port, const char *nick,

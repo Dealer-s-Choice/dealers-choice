@@ -188,8 +188,8 @@ password and nick — which this probe does not do.
 seat and chips back. Against a `DC_TEST=1` server the password and nick steps
 are skipped on both ends, so a join is only the 11-byte header, a 32-byte
 reconnect claim, and the 32-byte token the server issues back (after a one-byte
-`JOIN_REPLY_*` answer to each) — which is little
-enough to speak from Python.
+`JOIN_REPLY_*` answer to each, and the 4-byte server id after the first) — which
+is little enough to speak from Python.
 
 ```sh
 cd <builddir> && DC_TEST=1 ./dealers-choice-server --port 22999 --verbose \

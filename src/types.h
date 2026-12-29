@@ -200,7 +200,10 @@ typedef struct {
   tcpme_socket_t lan_discovery_sock6;
   tcpme_set_t *lan_discovery_set;
   uint16_t lan_port;
-  uint32_t lan_instance_id; /* random per-process id sent in discovery replies (clients dedup on it) */
+  /* A random id, new for each run of the server. It is in discovery replies, so that
+   * a client lists the server once, and in the join, so that a client finds its
+   * reconnect token whichever address it used. */
+  uint32_t instance_id;
   /* Connections accepted but not yet through the join handshake (#363). They are
    * parked here and not read from until select says data is waiting: the loop is
    * single-threaded, so reading eagerly let one connection that sent nothing

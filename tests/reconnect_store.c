@@ -19,6 +19,9 @@
 #include <unistd.h>
 #include <utime.h>
 
+/* Server ids. */
+enum { EXAMPLE = 1, OTHER, CLEAR, REPLACE, OLD };
+
 static bool is_zero(const unsigned char t[RECONNECT_TOKEN_LEN]) {
   return sodium_is_zero(t, RECONNECT_TOKEN_LEN) == 1;
 }
@@ -35,28 +38,25 @@ static void test_roundtrip_and_scoping(void) {
   /* Start from a known-empty store: the build dir persists between runs, so a
      token left by the previous run would make the assertion below pass or fail
      depending on run order rather than on behaviour. */
-  reconnect_store_save("example.test", 22777, "andy", zeros);
-  reconnect_store_save("example.test", 22778, "andy", zeros);
-  reconnect_store_save("other.test", 22777, "andy", zeros);
-  reconnect_store_save("example.test", 22777, "someone-else", zeros);
+  reconnect_store_save(EXAMPLE, "andy", zeros);
+  reconnect_store_save(OTHER, "andy", zeros);
+  reconnect_store_save(EXAMPLE, "someone-else", zeros);
 
   /* Nothing stored yet. */
-  reconnect_store_load("example.test", 22777, "andy", got);
+  reconnect_store_load(EXAMPLE, "andy", got);
   assert(is_zero(got));
 
-  reconnect_store_save("example.test", 22777, "andy", saved);
-  reconnect_store_load("example.test", 22777, "andy", got);
+  reconnect_store_save(EXAMPLE, "andy", saved);
+  reconnect_store_load(EXAMPLE, "andy", got);
   assert(memcmp(saved, got, RECONNECT_TOKEN_LEN) == 0);
 
   /* A different server must not hand back this server's token... */
-  reconnect_store_load("example.test", 22778, "andy", got);
-  assert(is_zero(got));
-  reconnect_store_load("other.test", 22777, "andy", got);
+  reconnect_store_load(OTHER, "andy", got);
   assert(is_zero(got));
 
   /* ...nor a different player on the same server. Several clients on one
      machine sharing a config dir would otherwise collide. */
-  reconnect_store_load("example.test", 22777, "someone-else", got);
+  reconnect_store_load(EXAMPLE, "someone-else", got);
   assert(is_zero(got));
 }
 
@@ -64,13 +64,13 @@ static void test_zero_token_clears(void) {
   unsigned char saved[RECONNECT_TOKEN_LEN], got[RECONNECT_TOKEN_LEN];
   fill(saved, 0x5C);
 
-  reconnect_store_save("clear.test", 22777, "andy", saved);
-  reconnect_store_load("clear.test", 22777, "andy", got);
+  reconnect_store_save(CLEAR, "andy", saved);
+  reconnect_store_load(CLEAR, "andy", got);
   assert(memcmp(saved, got, RECONNECT_TOKEN_LEN) == 0);
 
   unsigned char cleared[RECONNECT_TOKEN_LEN] = {0};
-  reconnect_store_save("clear.test", 22777, "andy", cleared);
-  reconnect_store_load("clear.test", 22777, "andy", got);
+  reconnect_store_save(CLEAR, "andy", cleared);
+  reconnect_store_load(CLEAR, "andy", got);
   assert(is_zero(got));
 }
 
@@ -82,9 +82,9 @@ static void test_saving_twice_replaces(void) {
 
   /* The server mints a fresh token every join, so overwriting is the common
      path, not an edge case -- and O_EXCL on the temp file must not break it. */
-  reconnect_store_save("replace.test", 22777, "andy", first);
-  reconnect_store_save("replace.test", 22777, "andy", second);
-  reconnect_store_load("replace.test", 22777, "andy", got);
+  reconnect_store_save(REPLACE, "andy", first);
+  reconnect_store_save(REPLACE, "andy", second);
+  reconnect_store_load(REPLACE, "andy", got);
   assert(memcmp(second, got, RECONNECT_TOKEN_LEN) == 0);
 }
 
@@ -110,14 +110,14 @@ static bool file_exists(const char *dir, const char *name) {
 static void test_old_tokens_are_removed(const char *dir) {
   unsigned char token[RECONNECT_TOKEN_LEN];
   fill(token, 0x33);
-  reconnect_store_save("old.test", 22777, "andy", token); /* makes the directory */
+  reconnect_store_save(OLD, "andy", token); /* makes the directory */
 
   const time_t day = 24 * 60 * 60;
   make_file(dir, "old.session", 40 * day);
   make_file(dir, "old.session.123.tmp", 40 * day);
   make_file(dir, "two-days.session", 2 * day);
   make_file(dir, "old.other", 40 * day);
-  reconnect_store_save("old.test", 22777, "andy", token);
+  reconnect_store_save(OLD, "andy", token);
   assert(!file_exists(dir, "old.session"));
   assert(!file_exists(dir, "old.session.123.tmp"));
   assert(file_exists(dir, "two-days.session"));

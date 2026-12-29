@@ -75,7 +75,8 @@ __attribute__((packed)) GameProtocolHeader_t;
 #endif
 
 /* The server answers the protocol header with one of these bytes, and the
- * reconnect token with JOIN_REPLY_OK or JOIN_REPLY_REFUSED. After
+ * reconnect token with JOIN_REPLY_OK or JOIN_REPLY_REFUSED. After the first
+ * JOIN_REPLY_OK comes the server's id (4 bytes), except for a probe. After
  * JOIN_REPLY_REFUSED comes one MSG_CLOSE_REASON frame, then the close. This
  * byte is needed because the join is a fixed-order byte stream: without it the
  * client could not tell a frame from a token. */
@@ -142,6 +143,7 @@ typedef struct {
   tcpme_socket_t sock;
   tcpme_set_t *set;
   ECloseReason_t close_reason;
+  uint32_t server_id; /* the same at every address of the server, new when it restarts */
 } SocketContext_t;
 
 typedef struct {
@@ -238,12 +240,19 @@ ECloseReason_t close_reason_from_wire(uint8_t value);
 
 int authenticate_with_server(tcpme_socket_t sock, const char *password);
 
-/* Open a session on a freshly connected socket: allocate its set, send the
- * protocol header with `flags`, and exchange reconnect tokens. `token` holds the
- * claim to present (all zeros for none) and receives the one the server issues.
- * The client, the bot and the tests all join through this. Password and nick
- * come next, and are the caller's to send. On success `out` owns the socket and
- * set; on failure both are closed and out->close_reason says why. */
+/* Joining, in two steps, because the server's id says which token to present.
+ *
+ * start_session: on a freshly connected socket, allocate its set, send the
+ * protocol header with `flags`, and receive out->server_id.
+ * claim_seat: exchange reconnect tokens. `token` holds the claim to present (all
+ * zeros for none) and receives the one the server issues.
+ * open_session: both, for a caller that does not choose the token by server.
+ *
+ * Password and nick come next, and are the caller's to send. On success `out`
+ * owns the socket and set; on failure both are closed and out->close_reason says
+ * why. */
+bool start_session(tcpme_socket_t sock, uint8_t flags, SocketContext_t *out);
+bool claim_seat(SocketContext_t *out, unsigned char token[RECONNECT_TOKEN_LEN]);
 bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
                   SocketContext_t *out);
 

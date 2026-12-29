@@ -420,19 +420,24 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   tcpme_socket_t sock = socket_context.sock;
   {
     /* Reconnect with stack (#112). Present the token stored for this server and
-       nick, then keep whatever the server issues back. Loading from disk rather
-       than a process-static covers the client having exited in between -- a
-       crash, or the player closing it after a drop and starting it again.
+       nick, then keep whatever the server issues back. The server is known by its
+       id: one on the LAN can be listed by its IPv4 address one time and by an IPv6
+       address the next. Loading from disk rather than a process-static covers the
+       client having exited in between -- a crash, or the player closing it after a
+       drop and starting it again.
 
        A stale or unknown token is not an error: the server forgets holds on
        expiry and on restart and falls through to a normal join, so there is
        nothing to handle here beyond storing the replacement. */
     unsigned char token[RECONNECT_TOKEN_LEN];
-    reconnect_store_load(host_str, port, player_config->nick, token);
-    const bool opened = open_session(sock, 0, token, &socket_context);
-    if (opened)
-      reconnect_store_save(host_str, port, player_config->nick, token);
-    sodium_memzero(token, sizeof token);
+    bool opened = start_session(sock, 0, &socket_context);
+    if (opened) {
+      reconnect_store_load(socket_context.server_id, player_config->nick, token);
+      opened = claim_seat(&socket_context, token);
+      if (opened)
+        reconnect_store_save(socket_context.server_id, player_config->nick, token);
+      sodium_memzero(token, sizeof token);
+    }
     if (!opened) {
       *reason = socket_context.close_reason;
       return true;

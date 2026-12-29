@@ -16,6 +16,7 @@ import sys
 import time
 
 NONCE_SIZE = 32
+SERVER_ID_SIZE = 4
 TOKEN_SIZE = 32
 MSG_ADD_BOT = 0x0015
 STAY_S = 2  # leaving at once could discard a request the server has not read
@@ -51,6 +52,7 @@ def main():
     with socket.create_connection(("127.0.0.1", port), timeout=20) as sock:
         sock.sendall(struct.pack(">8sHB", b"DCPROTO", protocol_version(), 0))
         expect_ok(sock)
+        recv_exactly(sock, SERVER_ID_SIZE)
         sock.sendall(bytes(TOKEN_SIZE))
         expect_ok(sock)
         recv_exactly(sock, TOKEN_SIZE)

@@ -1256,7 +1256,7 @@ static void service_lan_discovery(ArgsBroadcastGameState_t *args, bool in_progre
   info.max_players = MAX_CLIENTS;
   info.password_protected = (args->config->password[0] != '\0');
   info.in_progress = in_progress;
-  info.instance_id = args->lan_instance_id;
+  info.instance_id = args->instance_id;
   /* No operator-set name: LAN clients have no registry to assign one, so they
    * fall back to showing the IP. info is {0}, so name stays empty. */
 
@@ -1390,6 +1390,13 @@ static bool read_join_request(ArgsBroadcastGameState_t *args, PendingClient_t *c
   if (recv_and_validate_protocol_header(client->sock, &proto_flags) != 0 ||
       (proto_flags & PROTO_FLAG_PROBE))
     return false;
+
+  uint8_t id[sizeof(args->instance_id)];
+  tcpme_put_be32(id, args->instance_id);
+  if (send_all_tcp(client->sock, id, sizeof(id)) != 0) {
+    dc_log(DC_LOG_WARN, "Failed to send the server's id");
+    return false;
+  }
 
   /* The reconnect claim comes before the seat is chosen, because it decides
      WHICH seat: a returning player must get their own back, not the next free
@@ -1869,7 +1876,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
    * It must live outside the loop: generating it per iteration gave the server a
    * new identity every couple of seconds, so a client's list grew a fresh row
    * per re-query until the entries timed out (#368). */
-  const uint32_t lan_instance_id = randombytes_random();
+  const uint32_t instance_id = randombytes_random();
 
   while (!game_started) {
     ArgsBroadcastGameState_t args_broadcast_game_state = {
@@ -1889,7 +1896,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
         .lan_discovery_sock6 = discovery_sock6,
         .lan_discovery_set = discovery_set,
         .lan_port = port,
-        .lan_instance_id = lan_instance_id,
+        .instance_id = instance_id,
         .pending = pending,
         .pending_count = &pending_count,
         .pending_set = pending_set,

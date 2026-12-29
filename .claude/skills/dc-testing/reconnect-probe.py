@@ -5,7 +5,8 @@
 Speaks the join handshake directly. Against a DC_TEST=1 server the password and
 nick steps are skipped on both ends, so a join is just:
 
-    -> GameProtocolHeader_t (11 bytes)      <- 1-byte ACK
+    -> GameProtocolHeader_t (11 bytes)
+    <- 1-byte JOIN_REPLY_OK, then the 4-byte server id
     -> 32-byte reconnect claim (zeros = none)
     <- 1-byte JOIN_REPLY_OK, then the 32-byte issued session token
 
@@ -20,11 +21,21 @@ import argparse, os, socket, struct, sys, time
 
 MAGIC = b"DCPROTO\0"
 VERSION = 11                    # GAME_PROTOCOL_VERSION (src/net/net.h)
+SERVER_ID_LEN = 4               # SocketContext_t.server_id (src/net/net.h)
 TOKEN_LEN = 32                  # RECONNECT_TOKEN_LEN (src/types.h)
 MAX_CLIENTS = 5                 # MAX_CLIENTS (src/types.h)
 
 def header(flags=0):
     return MAGIC + struct.pack(">H", VERSION) + struct.pack("B", flags)
+
+def recv_exactly(s, n):
+    data = b""
+    while len(data) < n:
+        chunk = s.recv(n - len(data))
+        if not chunk:
+            raise SystemExit(f"server closed after {len(data)} of {n} bytes")
+        data += chunk
+    return data
 
 def join(host, port, claim=None):
     """Complete a join; returns (socket, issued_token)."""
@@ -33,17 +44,12 @@ def join(host, port, claim=None):
     ack = s.recv(1)
     if ack != b"\x00":
         raise SystemExit(f"server rejected the header: {ack!r}")
+    recv_exactly(s, SERVER_ID_LEN)
     s.sendall(claim if claim else b"\x00" * TOKEN_LEN)
     reply = s.recv(1)
     if reply != b"\x00":
         raise SystemExit(f"server refused the join: {reply!r}")
-    issued = b""
-    while len(issued) < TOKEN_LEN:
-        chunk = s.recv(TOKEN_LEN - len(issued))
-        if not chunk:
-            raise SystemExit("server closed before issuing a token")
-        issued += chunk
-    return s, issued
+    return s, recv_exactly(s, TOKEN_LEN)
 
 def case_eviction(a):
     """A hold reserves a seat, it does not owe it: with every seat taken or

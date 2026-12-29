@@ -206,6 +206,7 @@ game_logic = [
   'kick_ban',
   'kick_not_admin',
   'disconnects',
+  'reclaim_seat',
   'no_peek_opener',
   'betting_round',
   'texas_holdem',

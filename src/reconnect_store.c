@@ -27,6 +27,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,8 +64,8 @@
 /* Where a session token belongs.
 
    NOT the config dir: this is neither configuration nor durable data, it is a
-   secret with a two-minute life, and people keep ~/.config in dotfile repos and
-   backups.
+   secret that dies with the server process, and people keep ~/.config in
+   dotfile repos and backups.
 
    canfigger_runtime_dir is XDG_RUNTIME_DIR, which is user-only and cleared at
    logout -- and it verifies the directory really is ours (exists, owned by us,
@@ -84,12 +85,11 @@ static char *token_dir(void) {
 }
 
 /* The filename is a hash of server+nick rather than those values verbatim: a
-   host string comes off the network-ish side of the config and must never be
-   able to steer a path ("..", a separator, a device name on Windows). Hashing
-   also keeps the name a fixed, filesystem-safe length. */
-static char *token_pathname(const char *host, uint16_t port, const char *nick) {
+   nick must never be able to steer a path ("..", a separator, a device name on
+   Windows). Hashing also keeps the name a fixed, filesystem-safe length. */
+static char *token_pathname(uint32_t server_id, const char *nick) {
   char key[512];
-  snprintf(key, sizeof key, "%s|%u|%s", host ? host : "", (unsigned)port, nick ? nick : "");
+  snprintf(key, sizeof key, "%08" PRIx32 "|%s", server_id, nick ? nick : "");
 
   unsigned char digest[16];
   crypto_generichash(digest, sizeof digest, (const unsigned char *)key, strlen(key), NULL, 0);
@@ -107,11 +107,11 @@ static char *token_pathname(const char *host, uint16_t port, const char *nick) {
   return path;
 }
 
-void reconnect_store_load(const char *host, uint16_t port, const char *nick,
+void reconnect_store_load(uint32_t server_id, const char *nick,
                           unsigned char out[RECONNECT_TOKEN_LEN]) {
   memset(out, 0, RECONNECT_TOKEN_LEN);
 
-  char *path = token_pathname(host, port, nick);
+  char *path = token_pathname(server_id, nick);
   if (!path)
     return;
 
@@ -158,9 +158,9 @@ static void remove_old_tokens(void) {
   free(dir);
 }
 
-void reconnect_store_save(const char *host, uint16_t port, const char *nick,
+void reconnect_store_save(uint32_t server_id, const char *nick,
                           const unsigned char token[RECONNECT_TOKEN_LEN]) {
-  char *path = token_pathname(host, port, nick);
+  char *path = token_pathname(server_id, nick);
   if (!path)
     return;
 
