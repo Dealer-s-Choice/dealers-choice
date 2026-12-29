@@ -673,7 +673,7 @@ void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id)
     return;
   }
 
-  dc_log(DC_LOG_INFO, "Client %d disconnected; slot %d cleared", id, id);
+  dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s", id, id, p->nick);
   tcpme_close(args->clients[id]);
   args->clients[id] = TCPME_INVALID_SOCKET;
   args->slot_taken[id] = false;
@@ -751,6 +751,7 @@ static void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
   broadcast_status_message(args, status_str);
   remove_disconnected_player(args, id);
   release_held_seat(args, id);
+  dc_log(DC_LOG_INFO, "Seat %d released: player was kicked", id);
 }
 
 static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
@@ -768,6 +769,7 @@ static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   broadcast_status_message(args, status_str);
   remove_disconnected_player(args, id);
   release_held_seat(args, id);
+  dc_log(DC_LOG_INFO, "Seat %d released: player was banned", id);
 }
 
 void handle_admin_request(ArgsBroadcastGameState_t *args, int8_t sender, uint16_t opcode,
