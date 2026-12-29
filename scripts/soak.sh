@@ -27,7 +27,9 @@ SRVLOG="${SRVLOG:-/tmp/dc_soak_server.log}"
 LOG="${LOG:-/tmp/dc_soak.log}"
 
 export DC_PASSWORD
-export ASAN_OPTIONS="${ASAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1:detect_leaks=0}"
+# stdbuf preloads a library ahead of GCC's shared ASan runtime, which then refuses
+# to start unless verify_asan_link_order=0.
+export ASAN_OPTIONS="${ASAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1:detect_leaks=0:verify_asan_link_order=0}"
 export UBSAN_OPTIONS="${UBSAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1}"
 : > "$LOG"
 say(){ echo "$(date '+%H:%M:%S') $*" >> "$LOG"; }

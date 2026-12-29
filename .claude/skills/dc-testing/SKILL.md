@@ -313,16 +313,10 @@ Two things it needs on this machine:
 
 - `DC_BUILD` defaults to `_build_asan`. Point it at the build you actually made:
   `DC_BUILD=<repo>/_build_dealers_choice ./scripts/soak.sh`.
-- A `b_sanitize` build will not start under it. The server is launched through
-  `stdbuf` (line 63), which `LD_PRELOAD`s ahead of the ASan runtime, and ASan
-  refuses: `ASan runtime does not come first in initial library list`. The driver
-  log says only `server failed to start`; the reason is the single line in
-  `$SRVLOG`. Pass the full options string with the check disabled:
-
-```sh
-ASAN_OPTIONS="halt_on_error=1:abort_on_error=1:print_stacktrace=1:detect_leaks=0:verify_asan_link_order=0" ./scripts/soak.sh
-```
-
+- Its default `ASAN_OPTIONS` includes `verify_asan_link_order=0`: the server is
+  launched through `stdbuf`, which preloads a library ahead of GCC's shared ASan
+  runtime. If you set `ASAN_OPTIONS` yourself, include it, or the driver log says
+  only `server failed to start` and the reason is in `$SRVLOG`.
 - **`DONE: all phases passed` means the server survived, not that hands were
   played.** `soak.sh` never checks for play. Count it in the server log:
   `grep -c 'Received action' "$SRVLOG"`. Bots act slowly, so expect tens of
