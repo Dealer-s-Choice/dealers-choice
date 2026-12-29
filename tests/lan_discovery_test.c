@@ -17,6 +17,9 @@
 
 #include "lan_discovery.h"
 
+/* Not the default, so that a call that ignores its port argument shows up. */
+#define TEST_PORT (LAN_DISCOVERY_PORT + 1)
+
 static bool wait_ready(tcpme_socket_t s, uint32_t ms) {
   tcpme_set_t *set = tcpme_alloc_set(1);
   assert(set != NULL);
@@ -29,7 +32,7 @@ static bool wait_ready(tcpme_socket_t s, uint32_t ms) {
 int main(void) {
   assert(tcpme_init() == 0);
 
-  tcpme_socket_t resp = lan_discovery_open_responder(LAN_DISCOVERY_PORT);
+  tcpme_socket_t resp = lan_discovery_open_responder(TEST_PORT);
   assert(tcpme_socket_valid(resp));
   tcpme_socket_t cli = lan_discovery_open_client();
   assert(tcpme_socket_valid(cli));
@@ -43,7 +46,7 @@ int main(void) {
   adv.instance_id = 0x12345678;
   strcpy(adv.name, "test table");
 
-  assert(lan_discovery_query(cli, LAN_DISCOVERY_PORT));
+  assert(lan_discovery_query(cli, TEST_PORT));
 
   /* Responder receives the query (via loopback) and replies. */
   assert(wait_ready(resp, 2000));
@@ -69,10 +72,10 @@ int main(void) {
    * where the environment supports it, and is skipped otherwise. The real
    * cross-machine check is a two-host manual test. */
   {
-    tcpme_socket_t resp6 = lan_discovery_open_responder6(LAN_DISCOVERY_PORT);
+    tcpme_socket_t resp6 = lan_discovery_open_responder6(TEST_PORT);
     tcpme_socket_t cli6 = lan_discovery_open_client6();
-    if (tcpme_socket_valid(resp6) && tcpme_socket_valid(cli6) && lan_discovery_query6(cli6) &&
-        wait_ready(resp6, 1000) && lan_discovery_answer6(resp6, &adv) && wait_ready(cli6, 1000)) {
+    if (tcpme_socket_valid(resp6) && tcpme_socket_valid(cli6) &&
+        lan_discovery_query6(cli6, TEST_PORT) && wait_ready(resp6, 1000) && lan_discovery_answer6(resp6, &adv) && wait_ready(cli6, 1000)) {
       LanGameInfo_t g6 = {0};
       if (lan_discovery_read_response6(cli6, &g6)) {
         assert(g6.tcp_port == 22777);

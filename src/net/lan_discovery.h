@@ -30,8 +30,8 @@
 #define LAN_DISCOVERY_PORT 22787
 
 /* Link-local (ff02::/16) IPv6 multicast group for discovery, the IPv6 counterpart
- * to IPv4's limited broadcast. Client and server must agree on it; it pairs with
- * LAN_DISCOVERY_PORT. (4443 = 'D''C' in hex.) */
+ * to IPv4's limited broadcast. Client and server must agree on it.
+ * (4443 = 'D''C' in hex.) */
 #define LAN_DISCOVERY_MCAST6 "ff02::4443"
 
 /* Max length (excluding the terminating NUL) of an advertised server name. */
@@ -64,10 +64,9 @@ tcpme_socket_t lan_discovery_open_responder(uint16_t port);
 bool lan_discovery_answer(tcpme_socket_t sock, const LanGameInfo_t *info);
 
 /* IPv6 counterparts. The responder binds [::]:port and joins LAN_DISCOVERY_MCAST6
- * (it must be added to the same select set; service it with answer6). The IPv6
- * group is fixed (LAN_DISCOVERY_MCAST6), but it is reached on LAN_DISCOVERY_PORT,
- * so a configured discovery port still applies. Returns TCPME_INVALID_SOCKET on
- * failure (IPv6 discovery is optional, like the IPv4 path). */
+ * (it must be added to the same select set; service it with answer6). Returns
+ * TCPME_INVALID_SOCKET on failure (IPv6 discovery is optional, like the IPv4
+ * path). */
 tcpme_socket_t lan_discovery_open_responder6(uint16_t port);
 bool lan_discovery_answer6(tcpme_socket_t sock, const LanGameInfo_t *info);
 
@@ -84,10 +83,10 @@ bool lan_discovery_query(tcpme_socket_t sock, uint16_t port);
  * source address). Returns true if a valid response was read. */
 bool lan_discovery_read_response(tcpme_socket_t sock, LanGameInfo_t *out);
 
-/* IPv6 counterparts. query6 multicasts to LAN_DISCOVERY_MCAST6:LAN_DISCOVERY_PORT
- * on every interface; read_response6 fills out->ip from the reply source,
+/* IPv6 counterparts. query6 multicasts to LAN_DISCOVERY_MCAST6 and `port` on
+ * every interface; read_response6 fills out->ip from the reply source,
  * appending "%<scope>" for a link-local (fe80::) address so it stays connectable.
  * Open the client socket with open_client6. */
 tcpme_socket_t lan_discovery_open_client6(void);
-bool lan_discovery_query6(tcpme_socket_t sock);
+bool lan_discovery_query6(tcpme_socket_t sock, uint16_t port);
 bool lan_discovery_read_response6(tcpme_socket_t sock, LanGameInfo_t *out);

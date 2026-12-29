@@ -531,7 +531,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
     if (tcpme_socket_valid(disc_sock))
       lan_discovery_query(disc_sock, discovery_port);
     if (tcpme_socket_valid(disc_sock6))
-      lan_discovery_query6(disc_sock6);
+      lan_discovery_query6(disc_sock6, discovery_port);
   }
   uint32_t last_query = SDL_GetTicks();
   LanGameInfo_t found[LAN_MAX_SHOWN];
@@ -803,7 +803,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
         if (tcpme_socket_valid(disc_sock))
           lan_discovery_query(disc_sock, discovery_port);
         if (tcpme_socket_valid(disc_sock6))
-          lan_discovery_query6(disc_sock6);
+          lan_discovery_query6(disc_sock6, discovery_port);
         last_query = now;
       }
       /* Drain replies from both family sockets; merge into found[] (lan_upsert

@@ -200,11 +200,10 @@ bool lan_discovery_answer6(tcpme_socket_t sock, const LanGameInfo_t *info) {
 
 tcpme_socket_t lan_discovery_open_client6(void) { return tcpme_udp_open6(0); }
 
-bool lan_discovery_query6(tcpme_socket_t sock) {
+bool lan_discovery_query6(tcpme_socket_t sock, uint16_t port) {
   unsigned char q[LAN_HDR_LEN];
   build_query(q);
-  return tcpme_udp_mcast6_send_all(sock, LAN_DISCOVERY_MCAST6, LAN_DISCOVERY_PORT, q,
-                                   (int)sizeof(q)) > 0;
+  return tcpme_udp_mcast6_send_all(sock, LAN_DISCOVERY_MCAST6, port, q, (int)sizeof(q)) > 0;
 }
 
 bool lan_discovery_read_response6(tcpme_socket_t sock, LanGameInfo_t *out) {

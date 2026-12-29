@@ -76,6 +76,7 @@
   * bugfix: client quit when it could not connect to or join a server, or when
     you canceled the connection
   * bugfix: an empty or too large number in Settings could close the game
+  * bugfix: IPv6 servers on the LAN were not found on a custom discovery port
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 
