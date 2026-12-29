@@ -53,6 +53,25 @@ bots = 2
 
 The `--bots` option overrides this value.
 
+### Allowed games
+
+By default, the dealer chooses the game and whether deuces are wild. Two
+command-line options change this. They have no `server.conf` setting.
+
+`--game-only` allows only one game. It takes the number of the game, which
+`--list-games` prints. For example, 7-card no peek is number 10:
+
+```sh
+./dealers-choice-server --list-games
+./dealers-choice-server --game-only 10
+```
+
+`--deuces-wild` sets the rule for wild deuces:
+
+- `dealer`: the dealer chooses (default)
+- `off`: deuces are never wild
+- `on`: deuces are wild in every game that supports them
+
 ### Bet amounts
 
 The bet amounts shown during a game (as a notched bet-amount scale) are

@@ -629,7 +629,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       do {
         audio_restart_if_stopped(&sound_context.engine);
         EGameSelResult_t sel = handle_game_selection(
-            player_config, &socket_context, game_settings.client_id, &game_state, &client_state,
+            player_config, &socket_context, &game_settings, &game_state, &client_state,
             sdl_context, font, &sound_context, links, path);
         if (sel == GAME_SEL_ERROR)
           connection_lost = true;

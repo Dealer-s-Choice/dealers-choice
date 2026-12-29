@@ -175,6 +175,8 @@ uint8_t *serialize_game_settings(const GameSettings_t *src, size_t *size_out) {
   msg.end_of_game_timeout_ms = src->end_of_game_timeout_ms;
   msg.n_bet_amounts = src->bet_amount_count;
   msg.bet_amounts = (uint32_t *)src->bet_amounts;
+  msg.only_game = src->only_game;
+  msg.deuces_rule = src->deuces_rule;
 
   // Serialize to buffer
   *size_out = game_settings__get_packed_size(&msg);
@@ -203,6 +205,10 @@ GameSettings_t deserialize_game_settings(const uint8_t *data, size_t size) {
   result.bet_amount_count = (uint8_t)msg->n_bet_amounts;
   for (size_t i = 0; i < msg->n_bet_amounts && i < MAX_BET_AMOUNTS; i++)
     result.bet_amounts[i] = msg->bet_amounts[i];
+  if (msg->only_game <= UINT8_MAX && find_game_choice_by_type((uint8_t)msg->only_game))
+    result.only_game = (uint8_t)msg->only_game;
+  if (msg->deuces_rule <= DEUCES_ON)
+    result.deuces_rule = (EDeucesRule_t)msg->deuces_rule;
 
   game_settings__free_unpacked(msg, NULL);
   return result;

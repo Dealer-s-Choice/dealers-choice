@@ -174,6 +174,17 @@ const GameChoice_t *find_game_choice_by_type(const uint8_t type) {
   return NULL; // Not found
 }
 
+void apply_table_rules(const GameSettings_t *settings, uint8_t *game_type, bool *deuces_wild) {
+  if (settings->only_game != 0)
+    *game_type = settings->only_game;
+  if (settings->deuces_rule != DEUCES_DEALER)
+    *deuces_wild = settings->deuces_rule == DEUCES_ON;
+
+  const GameChoice_t *choice = find_game_choice_by_type(*game_type);
+  if (!choice || !choice->deuces_wild_compatible)
+    *deuces_wild = false;
+}
+
 int send_game_select(tcpme_socket_t sock, uint8_t game_type, bool deuces_wild) {
   GameSelectPayload_t payload = {game_type, deuces_wild ? 1 : 0};
 

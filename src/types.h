@@ -93,12 +93,21 @@ typedef struct {
   Player_t player[MAX_PLAYERS];
 } GameState_t;
 
+/* Who decides whether deuces are wild. Sent to clients: append only. */
+typedef enum {
+  DEUCES_DEALER, /* the dealer, for each hand */
+  DEUCES_OFF,    /* never wild */
+  DEUCES_ON,     /* wild in every game that supports it */
+} EDeucesRule_t;
+
 typedef struct {
   int8_t client_id;
   uint32_t action_timeout_ms;
   uint32_t end_of_game_timeout_ms;
   uint32_t bet_amounts[MAX_BET_AMOUNTS];
   uint8_t bet_amount_count;
+  uint8_t only_game; /* a GameChoice_t game_type; 0 = the dealer may choose any game */
+  EDeucesRule_t deuces_rule;
 } GameSettings_t;
 
 // A forward declaration

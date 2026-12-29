@@ -116,10 +116,55 @@ void test_hostile_game_state(void) {
   assert(got[5].face_val == DH_CARD_KING && got[5].suit == DH_SUIT_CLUBS);
 }
 
+/* The settings as a client receives them. */
+static GameSettings_t send_settings(uint8_t only_game, EDeucesRule_t rule) {
+  GameSettings_t settings = {.client_id = 3, .only_game = only_game, .deuces_rule = rule};
+  size_t size = 0;
+  uint8_t *data = serialize_game_settings(&settings, &size);
+  GameSettings_t r = deserialize_game_settings(data, size);
+  free(data);
+  assert(r.client_id == 3);
+  return r;
+}
+
+void test_table_rules(void) {
+  const uint8_t draw = game_choices[FIVE_CARD_DRAW].game_type;
+  const uint8_t no_peek = game_choices[SEVEN_CARD_NO_PEEK].game_type;
+  const uint8_t no_such_game = 0xFF;
+  const struct {
+    uint8_t only_game;
+    EDeucesRule_t rule;
+    uint8_t chosen;
+    bool chosen_wild;
+    uint8_t played;
+    bool played_wild;
+  } cases[] = {
+      {0, DEUCES_DEALER, draw, true, draw, true},
+      {0, DEUCES_DEALER, draw, false, draw, false},
+      {0, DEUCES_DEALER, no_peek, true, no_peek, false},
+      {0, DEUCES_OFF, draw, true, draw, false},
+      {0, DEUCES_ON, draw, false, draw, true},
+      {0, DEUCES_ON, no_peek, false, no_peek, false},
+      {no_peek, DEUCES_DEALER, draw, true, no_peek, false},
+      {draw, DEUCES_DEALER, no_peek, true, draw, true},
+      {no_such_game, DEUCES_DEALER, draw, false, draw, false},
+      {0, (EDeucesRule_t)9, draw, true, draw, true},
+  };
+  for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
+    GameSettings_t settings = send_settings(cases[i].only_game, cases[i].rule);
+    uint8_t game_type = cases[i].chosen;
+    bool wild = cases[i].chosen_wild;
+    apply_table_rules(&settings, &game_type, &wild);
+    assert(game_type == cases[i].played);
+    assert(wild == cases[i].played_wild);
+  }
+}
+
 _MAIN_HEAD_
 
 test_player();
 test_game_state();
 test_hostile_game_state();
+test_table_rules();
 
 _MAIN_TAIL_

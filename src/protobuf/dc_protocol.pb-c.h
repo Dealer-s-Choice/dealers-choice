@@ -108,10 +108,18 @@ struct  GameSettings
   uint32_t end_of_game_timeout_ms;
   size_t n_bet_amounts;
   uint32_t *bet_amounts;
+  /*
+   * game type; 0 = the dealer may choose any game
+   */
+  uint32_t only_game;
+  /*
+   * EDeucesRule_t
+   */
+  uint32_t deuces_rule;
 };
 #define GAME_SETTINGS__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&game_settings__descriptor) \
-, 0, 0, 0, 0,NULL }
+, 0, 0, 0, 0,NULL, 0, 0 }
 
 
 struct  PingRequest

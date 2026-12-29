@@ -270,11 +270,13 @@ ServerConfig_t init_game_state(GameState_t *game_state, Path_t *path, const CliA
   return config;
 }
 
-GameSettings_t init_game_settings(const ServerConfig_t *config) {
+GameSettings_t init_game_settings(const ServerConfig_t *config, const CliArgs_t *cli_args) {
   GameSettings_t game_settings = {
       .action_timeout_ms = config->action_timeout_ms,
       .end_of_game_timeout_ms = (dc_test_mode) ? 500 : config->end_of_game_timeout_ms,
       .bet_amount_count = config->bet_amount_count,
+      .only_game = cli_args->only_game,
+      .deuces_rule = (EDeucesRule_t)cli_args->deuces_rule,
   };
   memcpy(game_settings.bet_amounts, config->bet_amounts,
          config->bet_amount_count * sizeof(uint32_t));
@@ -1724,7 +1726,7 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
 int run_server(const CliArgs_t *cli_args, Path_t *path) {
   GameState_t game_state = {0};
   ServerConfig_t config = init_game_state(&game_state, path, cli_args);
-  GameSettings_t game_settings = init_game_settings(&config);
+  GameSettings_t game_settings = init_game_settings(&config, cli_args);
   game_state.pot = 0;
 
   if (tcpme_init() != 0) {
@@ -2000,13 +2002,15 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
             GameSelectPayload_t payload = {0};
             if (!get_game_select_payload(buffer, size, i, &payload))
               break;
+            bool deuces_wild = payload.deuces_wild != 0;
+            apply_table_rules(&game_settings, &payload.game_type, &deuces_wild);
             args_broadcast_game_state.game_type = payload.game_type;
-            args_broadcast_game_state.deuces_wild = (payload.deuces_wild != 0);
+            args_broadcast_game_state.deuces_wild = deuces_wild;
 
             if (i == *dealer_id) {
               /* tests/disconnect_at_deal.py waits for this line in the log file. */
               dc_log(DC_LOG_INFO, "Dealer selected game: %d (deuces wild: %d)", payload.game_type,
-                     payload.deuces_wild);
+                     deuces_wild);
 
               break_loop = true;
               if (!dc_test_mode)
@@ -2079,6 +2083,8 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
           args_broadcast_game_state.game_type =
               game_choices[pcg32_boundedrand_r(&rng, MAX_CHOICES)].game_type;
           args_broadcast_game_state.deuces_wild = false;
+          apply_table_rules(&game_settings, &args_broadcast_game_state.game_type,
+                            &args_broadcast_game_state.deuces_wild);
           init_game(&args_broadcast_game_state, &deck);
           memcpy(session_ban_list, args_broadcast_game_state.ban_list, sizeof(session_ban_list));
           session_ban_count = args_broadcast_game_state.ban_count;

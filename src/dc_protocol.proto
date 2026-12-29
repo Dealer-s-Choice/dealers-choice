@@ -40,6 +40,8 @@ message GameSettings {
   reserved 3;
   uint32 end_of_game_timeout_ms = 4;
   repeated uint32 bet_amounts = 5;
+  uint32 only_game = 6;   // game type; 0 = the dealer may choose any game
+  uint32 deuces_rule = 7; // EDeucesRule_t
 }
 
 enum MessageType {

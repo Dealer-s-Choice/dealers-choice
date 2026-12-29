@@ -475,11 +475,12 @@ int bot_run(const char *host, uint16_t port, const char *nick,
        and the random delay has elapsed. */
     if (game_state.at_menu && game_state.dealer_id == my_id && !game_select_sent &&
         game_select_after != 0 && dc_ticks_reached(dc_get_ticks(), game_select_after)) {
-      int pick = (int)pcg32_boundedrand_r(&rng, MAX_CHOICES);
-      const GameChoice_t *choice = &game_choices[pick];
-      bool deuces_wild = choice->deuces_wild_compatible && (pcg32_boundedrand_r(&rng, 2) == 0);
-      if (send_game_select(socket_ctx.sock, choice->game_type, deuces_wild) == 0) {
-        printf("Selected game: %s%s\n", choice->str, deuces_wild ? " (deuces wild)" : "");
+      uint8_t game_type = game_choices[pcg32_boundedrand_r(&rng, MAX_CHOICES)].game_type;
+      bool deuces_wild = pcg32_boundedrand_r(&rng, 2) == 0;
+      apply_table_rules(&game_settings, &game_type, &deuces_wild);
+      if (send_game_select(socket_ctx.sock, game_type, deuces_wild) == 0) {
+        printf("Selected game: %s%s\n", find_game_choice_by_type(game_type)->str,
+               deuces_wild ? " (deuces wild)" : "");
         game_select_sent = true;
       }
       continue;

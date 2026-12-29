@@ -50,13 +50,20 @@
 
 #include "util.h"
 
+/* False for every game but one on a server started with --game-only. */
+static bool game_allowed(const GameSettings_t *settings, EMenuOption_t game) {
+  return settings->only_game == 0 || settings->only_game == game_choices[game].game_type;
+}
+
 EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
-                                       SocketContext_t *socket_context, const int8_t my_id,
+                                       SocketContext_t *socket_context,
+                                       const GameSettings_t *game_settings,
                                        GameState_t *game_state, ClientState_t *client_state,
                                        SdlContext_t *sdl_context, Font_t *font,
                                        SoundContext_t *sound_context, LinkWidget_t **links,
                                        const Path_t *path) {
   // (void)player_config;
+  const int8_t my_id = game_settings->client_id;
 
   uint8_t n_clients = 0;
 
@@ -120,12 +127,23 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
 
   const int row_gap = 12;
   const int top_y = title_tw->base.rect.y + title_tw->base.rect.h + g_layout_cfg.margin;
-  const int col_w = g_viewport.w / n_groups;
+
+  /* A family with no allowed game gets no column and no heading. */
+  bool group_shown[sizeof(groups) / sizeof(groups[0])] = {0};
+  int n_columns = 0;
+  for (int gi = 0; gi < n_groups; gi++) {
+    for (int m = 0; m < groups[gi].count; m++)
+      group_shown[gi] = group_shown[gi] || game_allowed(game_settings, groups[gi].members[m]);
+    n_columns += group_shown[gi];
+  }
+  const int col_w = g_viewport.w / n_columns;
 
   TextWidget_t *group_heading[8] = {0};
   int gc_bottom = top_y;
-  for (int gi = 0; gi < n_groups; gi++) {
-    const int col_cx = g_viewport.x + col_w * gi + col_w / 2;
+  for (int gi = 0, column = 0; gi < n_groups; gi++) {
+    if (!group_shown[gi])
+      continue;
+    const int col_cx = g_viewport.x + col_w * column++ + col_w / 2;
     const char *hd = _(groups[gi].heading);
     /* Black text on a translucent orange plate (drawn in the render loop below);
        the plate provides the contrast, so no per-heading drop shadow here. */
@@ -136,6 +154,8 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
 
     int y = top_y + group_heading[gi]->base.rect.h + row_gap;
     for (int m = 0; m < groups[gi].count; m++) {
+      if (!game_allowed(game_settings, groups[gi].members[m]))
+        continue;
       ButtonWidget_t *b = game_choice_button[groups[gi].members[m]];
       b->base.rect.x = col_cx - b->base.rect.w / 2;
       b->base.rect.y = y;
@@ -145,15 +165,22 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       gc_bottom = y;
   }
 
+  const GameChoice_t *only_game = find_game_choice_by_type(game_settings->only_game);
+  const bool wild_possible = game_settings->deuces_rule != DEUCES_OFF &&
+                             (!only_game || only_game->deuces_wild_compatible);
+  const bool wild_toggle = wild_possible && game_settings->deuces_rule == DEUCES_DEALER;
+
   /* Present Deuces Wild as a modifier: a "Wild card:" label beside the toggle,
-     the two centered as one unit below the variant columns. */
+     the two centered as one unit below the variant columns. If the server makes
+     deuces wild there is nothing to toggle, and the label says so alone. */
   TextWidget_t *wild_label_tw =
-      text_widget_create(_("Wild card:"), font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
+      text_widget_create(wild_toggle ? _("Wild card:") : _("Deuces Wild"), font->fonts[FONT_BOLD],
+                         DC_TEXT_ON_DARK);
   ui_register(&registry, &wild_label_tw->base);
   {
     const int gap = g_layout_cfg.margin / 2;
     const int combined =
-        wild_label_tw->base.rect.w + gap + button_deuces_wild->base.rect.w;
+        wild_label_tw->base.rect.w + (wild_toggle ? gap + button_deuces_wild->base.rect.w : 0);
     const int sx = g_viewport.x + (g_viewport.w - combined) / 2;
     const int row_y = gc_bottom + g_layout_cfg.margin;
     wild_label_tw->base.rect.x = sx;
@@ -439,13 +466,15 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       dealing = true;
     bool dw = button_deuces_wild->base.selected;
     for (int i = 0; i < MAX_CHOICES; i++) {
-      game_choice_button[i]->base.enabled = dealing;
+      const bool allowed = game_allowed(game_settings, i);
+      game_choice_button[i]->base.enabled = dealing && allowed;
       bool incompatible = dw && !game_choices[i].deuces_wild_compatible;
-      game_choice_button[i]->interactive = dealing_enabled && !incompatible;
+      game_choice_button[i]->interactive = dealing_enabled && allowed && !incompatible;
     }
 
-    button_deuces_wild->interactive = dealing_enabled;
-    button_deuces_wild->base.enabled = dealing;
+    button_deuces_wild->interactive = dealing_enabled && wild_toggle;
+    button_deuces_wild->base.enabled = dealing && wild_toggle;
+    wild_label_tw->base.enabled = dealing && wild_possible;
 
     if (table.dirty) {
       /* Fixed column widths + left-justified player names, so the table keeps a

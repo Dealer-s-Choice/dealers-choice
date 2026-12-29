@@ -55,6 +55,8 @@
   + An admin can add bots with the "Add bot" button, in the lobby or during a
     game. A server can also start with bots (--bots, or "bots" in server.conf)
   + A bot gives up its seat when a person wants to join a full table
+  + Server option --game-only allows only one game, and --deuces-wild sets
+    whether the dealer can choose wild deuces
   * Bots are now part of the server; the dealers-choice-bot program is gone
   + The game tells you why you could not join a server, or why it disconnected
     you

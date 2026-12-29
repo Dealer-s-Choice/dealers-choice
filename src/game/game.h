@@ -86,6 +86,10 @@ typedef struct {
 
 const GameChoice_t *find_game_choice_by_type(const uint8_t type);
 
+/* Replace a choice that the server's --game-only and --deuces-wild options do not
+ * allow with one that they do. */
+void apply_table_rules(const GameSettings_t *settings, uint8_t *game_type, bool *deuces_wild);
+
 int send_game_select(tcpme_socket_t sock, uint8_t game_type, bool deuces_wild);
 
 int send_kick_player(tcpme_socket_t sock, int8_t target_id);

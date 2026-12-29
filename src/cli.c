@@ -31,9 +31,11 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "cli.h"
 #include "config.h"
+#include "game.h"
 #include "getlongopt.h"
 #include "types.h"
 #include "util.h"
@@ -42,6 +44,37 @@ static void print_version(void) {
   fputs(DEALERSCHOICE_FORMAL_NAME " v" DEALERSCHOICE_VERSION "\n", stdout);
   fputs(DEALERSCHOICE_URL "\n", stdout);
   putchar('\n');
+}
+
+/* By number: game_choices[] is in menu order. */
+static void list_games(FILE *out) {
+  for (int type = 1; type <= UINT8_MAX; type++) {
+    const GameChoice_t *choice = find_game_choice_by_type((uint8_t)type);
+    if (choice)
+      fprintf(out, "%3d  %s\n", type, choice->str);
+  }
+}
+
+static uint8_t parse_game(const char *arg) {
+  unsigned long type;
+  parse_unsigned(arg, UINT8_MAX, &type);
+  if (find_game_choice_by_type((uint8_t)type))
+    return (uint8_t)type;
+
+  fprintf(stderr, "--game-only: there is no game %lu. The games are:\n", type);
+  list_games(stderr);
+  exit(EXIT_FAILURE);
+}
+
+static uint8_t parse_deuces_rule(const char *arg) {
+  if (strcmp(arg, "dealer") == 0)
+    return DEUCES_DEALER;
+  if (strcmp(arg, "off") == 0)
+    return DEUCES_OFF;
+  if (strcmp(arg, "on") == 0)
+    return DEUCES_ON;
+  fprintf(stderr, "--deuces-wild must be dealer, off or on, not '%s'\n", arg);
+  exit(EXIT_FAILURE);
 }
 
 CliArgs_t parse_cli_args(int argc, char *argv[]) {
@@ -179,6 +212,9 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
     OPT_DISABLE_TIMEOUT,
     OPT_AUTODEAL,
     OPT_BOTS,
+    OPT_GAME_ONLY,
+    OPT_LIST_GAMES,
+    OPT_DEUCES_WILD,
     OPT_DISABLE_PUBLISH,
     OPT_DISABLE_LAN_DISCOVERY,
     OPT_LOG_FILE,
@@ -197,6 +233,9 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       {"disable-timeout", GLOPT_NO_ARG, OPT_DISABLE_TIMEOUT, 0},
       {"autodeal", GLOPT_NO_ARG, OPT_AUTODEAL, 0},
       {"bots", GLOPT_REQUIRED_ARG, OPT_BOTS, 0},
+      {"game-only", GLOPT_REQUIRED_ARG, OPT_GAME_ONLY, 0},
+      {"list-games", GLOPT_NO_ARG, OPT_LIST_GAMES, 0},
+      {"deuces-wild", GLOPT_REQUIRED_ARG, OPT_DEUCES_WILD, 0},
       {"disable-publish", GLOPT_NO_ARG, OPT_DISABLE_PUBLISH, 0},
       {"disable-lan-discovery", GLOPT_NO_ARG, OPT_DISABLE_LAN_DISCOVERY, 0},
       {"log-file", GLOPT_REQUIRED_ARG, OPT_LOG_FILE, 0},
@@ -264,6 +303,16 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       cli_args.bots_given = true;
       break;
     }
+    case OPT_LIST_GAMES:
+      list_games(stdout);
+      exit(EXIT_SUCCESS);
+      break;
+    case OPT_GAME_ONLY:
+      cli_args.only_game = parse_game(parser.optarg);
+      break;
+    case OPT_DEUCES_WILD:
+      cli_args.deuces_rule = parse_deuces_rule(parser.optarg);
+      break;
     case OPT_DISABLE_PUBLISH:
       cli_args.disable_publish = true;
       break;
@@ -282,6 +331,11 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
             "  --discovery-port [port]    LAN discovery UDP port (overrides server.conf)\n"
             "  --disable-lan-discovery    Do not answer LAN discovery probes\n"
             "  --bots [n]                 Start with this many bots at the table\n"
+            "  --game-only [n]            Allow only game number n (see --list-games)\n"
+            "  --list-games               Print the games and their numbers\n"
+            "  --deuces-wild [rule]       dealer: the dealer chooses (default)\n"
+            "                             off: never wild\n"
+            "                             on: wild in every game that supports it\n"
             "  --conf [path]              Alternate server config file\n"
             "  --log-game-results [path]\n"
             "  --verbose\n"
@@ -295,6 +349,14 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
             "timeout\n"
             "  --autodeal                 Auto-deal hands (implies --disable-timeout)\n",
             stderr);
+      exit(EXIT_FAILURE);
+    }
+  }
+
+  if (cli_args.only_game != 0 && cli_args.deuces_rule == DEUCES_ON) {
+    const GameChoice_t *choice = find_game_choice_by_type(cli_args.only_game);
+    if (!choice->deuces_wild_compatible) {
+      fprintf(stderr, "--deuces-wild on: %s has no wild cards\n", choice->str);
       exit(EXIT_FAILURE);
     }
   }

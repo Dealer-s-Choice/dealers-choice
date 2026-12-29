@@ -74,7 +74,8 @@ typedef enum {
 /* The pre-game lobby / game-selection screen (game_select.c), driven by
  * client.c's connection loop. */
 EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
-                                       SocketContext_t *socket_context, const int8_t my_id,
+                                       SocketContext_t *socket_context,
+                                       const GameSettings_t *game_settings,
                                        GameState_t *game_state, ClientState_t *client_state,
                                        SdlContext_t *sdl_context, Font_t *font,
                                        SoundContext_t *sound_context, LinkWidget_t **links,
