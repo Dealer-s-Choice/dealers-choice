@@ -28,7 +28,8 @@
     suspended or the sound server had stopped
   * bugfix: a new setting could damage the last line of a player.conf that did
     not end with a newline
-  * bugfix: a late click could count as your answer in the next betting round
+  * bugfix: a late click could count as your answer in the next betting round,
+    or cost you your draw and disconnect you
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,

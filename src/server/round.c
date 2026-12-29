@@ -216,9 +216,16 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
       continue;
     }
 
+    if (opcode == MSG_PLAYER_ACTION || opcode == MSG_GAME_SELECT) {
+      dc_log(DC_LOG_INFO, "Ignored a late %s from player %d",
+             opcode == MSG_PLAYER_ACTION ? "action" : "game choice", id);
+      continue;
+    }
+
     if (opcode != MSG_DRAW_REQUEST) {
       dc_log(DC_LOG_WARN, "[handle_draw] Unrecognised opcode 0x%04X", opcode);
-      return LOOP_ERROR;
+      remove_disconnected_player(args, id);
+      return LOOP_BREAK;
     }
 
     args->player_timeouts[id] = 0;
@@ -486,6 +493,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
           if (msg_type == TURN_MSG_ADMIN) {
             /* Not a game action: keep waiting for one. */
             handle_admin_request(args, turn->id, kb_opcode, kb_target);
+            continue;
+          } else if (msg_type == TURN_MSG_NONE) {
             continue;
           } else if (msg_type == TURN_MSG_ACTION && action.prompt != 0 &&
                      action.prompt != prompt_number) {

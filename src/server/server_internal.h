@@ -53,6 +53,7 @@ typedef enum { LOOP_BREAK, LOOP_CONTINUE, LOOP_OK, LOOP_ERROR } ELoop_t;
 typedef enum {
   TURN_MSG_ACTION,   /* MSG_PLAYER_ACTION — game action from the turn player */
   TURN_MSG_ADMIN,  /* an admin request (see is_admin_opcode) from the player on turn */
+  TURN_MSG_NONE,  /* a ping response or a late message: keep waiting for an action */
   TURN_MSG_DISCONNECT, /* connection closed or unrecognised data */
 } ETurnMsg_t;
 

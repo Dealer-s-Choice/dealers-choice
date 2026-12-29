@@ -560,7 +560,8 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
             result = GAME_SEL_BACK;
             goto cleanup;
           }
-          for (int i = 0; i < MAX_CHOICES; i++) {
+          /* Once a game is chosen, ignore the second half of a double click. */
+          for (int i = 0; dealing && i < MAX_CHOICES; i++) {
             if (SDL_PointInRect(&mouse_pos, &game_choice_button[i]->base.rect) &&
                 game_choice_button[i]->interactive && game_state->dealer_id == my_id) {
               if (send_game_select(sock, game_choices[i].game_type,

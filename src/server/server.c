@@ -552,58 +552,64 @@ void broadcast_turn_id(const ArgsBroadcastGameState_t *args) {
  *   MSG_PLAYER_ACTION                  [action:1][amount:4 BE][prompt:1]
  *   MSG_KICK_PLAYER / MSG_BAN_PLAYER   [target_id:1]
  *   MSG_ADD_BOT                        (none)
+ *   MSG_DRAW_REQUEST                   ignored: the draw has already ended
+ *   MSG_GAME_SELECT                    ignored: the game has already started
  */
 ETurnMsg_t recv_turn_player_msg(tcpme_socket_t sock, PlayerActionMsg_t *out_action,
                                 uint16_t *out_kb_opcode, int8_t *out_target_id) {
-  for (;;) {
-    uint32_t size_net = 0;
-    if (recv_frame_bounded(sock, &size_net, sizeof(size_net)) <= 0)
-      return TURN_MSG_DISCONNECT;
+  uint32_t size_net = 0;
+  if (recv_frame_bounded(sock, &size_net, sizeof(size_net)) <= 0)
+    return TURN_MSG_DISCONNECT;
 
-    uint32_t size = tcpme_get_be32((const uint8_t *)&size_net);
-    if (size < 2 || size > 16) {
-      dc_log(DC_LOG_WARN, "[recv_turn_player_msg] Invalid message size: %u", size);
-      return TURN_MSG_DISCONNECT;
-    }
-
-    uint8_t buf[16];
-    if (recv_frame_bounded(sock, buf, size) <= 0)
-      return TURN_MSG_DISCONNECT;
-
-    uint16_t opcode_be;
-    memcpy(&opcode_be, buf, sizeof(opcode_be));
-    uint16_t opcode = tcpme_get_be16((const uint8_t *)&opcode_be);
-
-    /* Per-frame trace (--debug only; this is the one high-volume site). A
-     * framing desync shows up here as the drift happens -- a plausible size
-     * followed by an opcode that makes no sense for the phase -- instead of
-     * only as its aftermath several frames later (#366, #299 family). */
-    dc_log(DC_LOG_DEBUG, "[recv] size=%u opcode=0x%04X", size, opcode);
-
-    if (opcode == MSG_PING_RESPONSE)
-      continue;
-
-    if (opcode == MSG_PLAYER_ACTION) {
-      if (size < 7)
-        return TURN_MSG_DISCONNECT;
-      out_action->action = buf[2];
-      out_action->amount = ((uint32_t)buf[3] << 24) | ((uint32_t)buf[4] << 16) |
-                           ((uint32_t)buf[5] << 8) | (uint32_t)buf[6];
-      out_action->prompt = size > 7 ? buf[7] : 0;
-      verbose_printf("Received action %u with amount %" PRIu32 "\n", out_action->action,
-                     out_action->amount);
-      return TURN_MSG_ACTION;
-    }
-
-    if (is_admin_opcode(opcode)) {
-      *out_kb_opcode = opcode;
-      *out_target_id = size > OPCODE_SIZE ? (int8_t)buf[OPCODE_SIZE] : NO_TARGET;
-      return TURN_MSG_ADMIN;
-    }
-
-    dc_log(DC_LOG_WARN, "[recv_turn_player_msg] Unrecognised opcode 0x%04X", opcode);
+  uint32_t size = tcpme_get_be32((const uint8_t *)&size_net);
+  if (size < 2 || size > 16) {
+    dc_log(DC_LOG_WARN, "[recv_turn_player_msg] Invalid message size: %u", size);
     return TURN_MSG_DISCONNECT;
   }
+
+  uint8_t buf[16];
+  if (recv_frame_bounded(sock, buf, size) <= 0)
+    return TURN_MSG_DISCONNECT;
+
+  uint16_t opcode_be;
+  memcpy(&opcode_be, buf, sizeof(opcode_be));
+  uint16_t opcode = tcpme_get_be16((const uint8_t *)&opcode_be);
+
+  /* Per-frame trace (--debug only; this is the one high-volume site). A
+   * framing desync shows up here as the drift happens -- a plausible size
+   * followed by an opcode that makes no sense for the phase -- instead of
+   * only as its aftermath several frames later (#366, #299 family). */
+  dc_log(DC_LOG_DEBUG, "[recv] size=%u opcode=0x%04X", size, opcode);
+
+  /* Reading on here would time out, and that looks like a disconnection. */
+  if (opcode == MSG_PING_RESPONSE)
+    return TURN_MSG_NONE;
+  if (opcode == MSG_DRAW_REQUEST || opcode == MSG_GAME_SELECT) {
+    dc_log(DC_LOG_INFO, "Ignored a late %s",
+           opcode == MSG_DRAW_REQUEST ? "discard" : "game choice");
+    return TURN_MSG_NONE;
+  }
+
+  if (opcode == MSG_PLAYER_ACTION) {
+    if (size < 7)
+      return TURN_MSG_DISCONNECT;
+    out_action->action = buf[2];
+    out_action->amount = ((uint32_t)buf[3] << 24) | ((uint32_t)buf[4] << 16) |
+                         ((uint32_t)buf[5] << 8) | (uint32_t)buf[6];
+    out_action->prompt = size > 7 ? buf[7] : 0;
+    verbose_printf("Received action %u with amount %" PRIu32 "\n", out_action->action,
+                   out_action->amount);
+    return TURN_MSG_ACTION;
+  }
+
+  if (is_admin_opcode(opcode)) {
+    *out_kb_opcode = opcode;
+    *out_target_id = size > OPCODE_SIZE ? (int8_t)buf[OPCODE_SIZE] : NO_TARGET;
+    return TURN_MSG_ADMIN;
+  }
+
+  dc_log(DC_LOG_WARN, "[recv_turn_player_msg] Unrecognised opcode 0x%04X", opcode);
+  return TURN_MSG_DISCONNECT;
 }
 
 int send_opcode(tcpme_socket_t sock, const uint16_t opcode) {
