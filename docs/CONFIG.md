@@ -1,10 +1,55 @@
 # Config
 
+## Files
+
+### Your files
+
+The game creates these files when it needs them.
+
+| System | Settings | Session files |
+|---|---|---|
+| Linux | `~/.config/dealers-choice/player.conf` | `$XDG_RUNTIME_DIR/dealers-choice/`, usually `/run/user/1000/dealers-choice/` |
+| macOS, BSD | `~/.config/dealers-choice/player.conf` | `~/.cache/dealers-choice/` |
+| Windows | `%APPDATA%\dealers-choice\player.conf` | `%LOCALAPPDATA%\dealers-choice\Cache\` |
+
+- A session file lets you take back your seat and coins if you lose the
+  connection. The game deletes session files that are more than 30 days old. You
+  can delete them at any time while you are not playing.
+- On Linux, macOS and BSD, the game uses `XDG_RUNTIME_DIR` if it is set, you own
+  that folder, and its mode is 0700. If not, it uses `~/.cache/dealers-choice/`.
+- On the same systems, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` replace
+  `~/.config` and `~/.cache`.
+
+### Game data
+
+The images, fonts, sounds and the default `server.conf` are in one folder. The
+game looks for it in this order:
+
+1. The folder named in the `DEALERSCHOICE_DATADIR` environment variable
+2. `data`, next to the program (Windows)
+3. `../share/dealers-choice`, from the folder of the program. For a program in
+   `/usr/bin`, this is `/usr/share/dealers-choice`.
+4. The folder that was set when the game was built
+
+An update can replace the `server.conf` in this folder. To keep your changes,
+copy the file to another place and start the server with `--conf`.
+
+### Files you ask for
+
+The game writes these only if you use the option:
+
+| Option | Program | Contents |
+|---|---|---|
+| `--log-file [path]` | game and server | Messages for finding problems |
+| `--log-game-results [path]` | server | The result of each hand |
+| `--log-hands [path]` | server | The cards of each hand, for testing |
+| `--json [path]` | [registry](REGISTRY.md) | The current list of servers |
+
 ## Server Config
 
 The server reads
 [data/server.conf](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/data/server.conf)
-on startup (or the file specified via `--conf`).
+on startup (or the file specified via `--conf`). See [Files](#files) for its location.
 
 ### Password
 
@@ -109,7 +154,8 @@ connect.attempts = 6 # Number of connection attempts before giving up
 
 The connect screen can list internet servers. It gets the list from a registry
 (see the [registry guide](REGISTRY.md)). By default none is set, and the list
-stays empty. Set one in the game's Settings, or in your `player.conf`:
+stays empty. Set one in the game's Settings, or in your
+[`player.conf`](#files):
 
 ```
 registry = registry.example.org
@@ -154,5 +200,5 @@ directory](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/po).
 
 ## Game-play hotkeys
 
-In-game keys are set in your `player.conf`; see **[keys.md](keys.md)** for the
+In-game keys are set in your [`player.conf`](#files); see **[keys.md](keys.md)** for the
 full list and how to change them.

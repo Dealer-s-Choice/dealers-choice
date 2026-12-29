@@ -8,7 +8,7 @@ see the same list on screen.
 
 ## Action keys (you can change these)
 
-These keys are set in your `player.conf` file. The defaults are shown
+These keys are set in your [`player.conf`](CONFIG.md#files) file. The defaults are shown
 below. You can also change them from the Settings screen.
 
 | Action | Default key | What it does |

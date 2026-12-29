@@ -80,7 +80,7 @@ static void write_doc(FILE *fp) {
         fp);
 
   fputs("## Action keys (you can change these)\n\n", fp);
-  fputs("These keys are set in your `player.conf` file. The defaults are shown\n"
+  fputs("These keys are set in your [`player.conf`](CONFIG.md#files) file. The defaults are shown\n"
         "below. You can also change them from the Settings screen.\n\n",
         fp);
   fputs("| Action | Default key | What it does |\n", fp);
