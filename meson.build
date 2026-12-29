@@ -143,7 +143,7 @@ if build_gui
     client_only_deps += dependency(pair[0], version: pair[1])
   endforeach
 
-  gui_deps = client_only_deps + [dependency('SDL2'), miniaudio_dep]
+  gui_deps = client_only_deps + [dependency('SDL2', version: '>= 2.0.18'), miniaudio_dep]
 endif
 
 shared_inc = [

@@ -13,7 +13,7 @@ static void dealer_widget_render(UIWidget_t *w) {
     int cy = w->rect.y + w->rect.h / 2;
     int radius = w->rect.w / 3;
     SDL_SetRenderDrawColor(r, 255, 0, 0, 255);
-    gfx_fill_circle(r, cx, cy, radius);
+    gfx_fill_ellipse(r, cx, cy, radius, radius);
   }
 }
 

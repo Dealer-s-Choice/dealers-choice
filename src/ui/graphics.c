@@ -238,6 +238,45 @@ bool confirm_quit(TTF_Font *const *fonts) {
   return result;
 }
 
+/* Everything below that is filled goes to SDL as triangles. Building a shape
+ * from strips 1 logical pixel high fails in a window smaller than the logical
+ * size (#390): the software renderer rounds such a rectangle down to nothing,
+ * and translucent lines that land on the same row are blended twice. */
+
+/* Fill `box`, its corners rounded with the radii rx and ry. Radii of half the
+ * box give an ellipse. */
+static void fill_rounded(SDL_Renderer *r, SDL_FRect box, float rx, float ry, SDL_Color color) {
+  enum { ARC_STEPS = 16, N_RIM = 4 * (ARC_STEPS + 1) };
+  SDL_Vertex v[N_RIM + 1];
+  int idx[N_RIM * 3];
+
+  v[N_RIM].position = (SDL_FPoint){box.x + box.w / 2, box.y + box.h / 2};
+  for (int i = 0; i < N_RIM; i++) {
+    const int corner = i / (ARC_STEPS + 1); /* clockwise from the top right */
+    const int step = i % (ARC_STEPS + 1);
+    const float a = (float)M_PI / 2 * ((float)(corner - 1) + (float)step / ARC_STEPS);
+    const float cx = corner < 2 ? box.x + box.w - rx : box.x + rx;
+    const float cy = corner == 1 || corner == 2 ? box.y + box.h - ry : box.y + ry;
+    v[i].position = (SDL_FPoint){cx + rx * cosf(a), cy + ry * sinf(a)};
+    idx[i * 3] = N_RIM;
+    idx[i * 3 + 1] = i;
+    idx[i * 3 + 2] = (i + 1) % N_RIM;
+  }
+  for (int i = 0; i <= N_RIM; i++) {
+    v[i].color = color;
+    v[i].tex_coord = (SDL_FPoint){0};
+  }
+  SDL_RenderGeometry(r, NULL, v, N_RIM + 1, idx, N_RIM * 3);
+}
+
+void gfx_fill_quad(SDL_Renderer *r, const SDL_FPoint p[4], SDL_Color a, SDL_Color b) {
+  static const int idx[] = {0, 1, 2, 0, 2, 3};
+  SDL_Vertex v[4];
+  for (int i = 0; i < 4; i++)
+    v[i] = (SDL_Vertex){.position = p[i], .color = i < 2 ? a : b};
+  SDL_RenderGeometry(r, NULL, v, 4, idx, 6);
+}
+
 void draw_round_rect(SDL_Renderer *r, SDL_Rect rect, int radius, SDL_Color color) {
   const int maxr = (rect.w < rect.h ? rect.w : rect.h) / 2;
   if (radius > maxr)
@@ -245,25 +284,8 @@ void draw_round_rect(SDL_Renderer *r, SDL_Rect rect, int radius, SDL_Color color
   if (radius < 0)
     radius = 0;
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, color.r, color.g, color.b, color.a);
-
-  // Center horizontal strip + left/right side strips
-  SDL_RenderFillRect(r, &(SDL_Rect){rect.x + radius, rect.y, rect.w - 2 * radius, rect.h});
-  SDL_RenderFillRect(r, &(SDL_Rect){rect.x, rect.y + radius, radius, rect.h - 2 * radius});
-  SDL_RenderFillRect(
-      r, &(SDL_Rect){rect.x + rect.w - radius, rect.y + radius, radius, rect.h - 2 * radius});
-
-  // Rounded corners via scanlines
-  for (int dy = 0; dy < radius; dy++) {
-    int dx = (int)sqrtf((float)(radius * radius - dy * dy) + 0.5f);
-    int top_y = rect.y + radius - 1 - dy;
-    int bot_y = rect.y + rect.h - radius + dy;
-    SDL_RenderFillRect(r, &(SDL_Rect){rect.x + radius - dx, top_y, dx, 1});
-    SDL_RenderFillRect(r, &(SDL_Rect){rect.x + rect.w - radius, top_y, dx, 1});
-    SDL_RenderFillRect(r, &(SDL_Rect){rect.x + radius - dx, bot_y, dx, 1});
-    SDL_RenderFillRect(r, &(SDL_Rect){rect.x + rect.w - radius, bot_y, dx, 1});
-  }
-
+  fill_rounded(r, (SDL_FRect){(float)rect.x, (float)rect.y, (float)rect.w, (float)rect.h},
+               (float)radius, (float)radius, color);
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 }
 
@@ -412,36 +434,58 @@ void draw_rect_border(SDL_Renderer *r, SDL_Rect rect) {
 
 /* Draw a raised 3D border of `thickness` pixels outside `rect`.
  * Top/left edges are highlighted (light), bottom/right are shadowed (dark),
- * with each ring graduating from medium-gray at the outer edge to
- * bright/dark at the inner edge adjacent to the panel. */
+ * each going from medium-gray at the outer edge to bright/dark at the inner
+ * edge adjacent to the panel. */
 void draw_3d_border(SDL_Renderer *r, SDL_Rect rect, int thickness) {
-  for (int i = 0; i < thickness; i++) {
-    int e = thickness - 1 - i; /* 0 at innermost ring */
-    SDL_Rect ring = {rect.x - e - 1, rect.y - e - 1, rect.w + (e + 1) * 2, rect.h + (e + 1) * 2};
+  const float t = (float)thickness;
+  const float x1 = (float)rect.x, y1 = (float)rect.y;
+  const float x2 = x1 + (float)rect.w, y2 = y1 + (float)rect.h;
+  /* outer and inner corners, clockwise from the top left */
+  const SDL_FPoint out[4] = {
+      {x1 - t, y1 - t}, {x2 + t, y1 - t}, {x2 + t, y2 + t}, {x1 - t, y2 + t}};
+  const SDL_FPoint in[4] = {{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}};
 
-    float t = (float)i / (float)(thickness - 1); /* 0=outermost, 1=innermost */
-
-    /* top + left highlight: medium-gray outer → bright inner */
-    uint8_t hi = (uint8_t)(140.0f + t * 80.0f);
-    SDL_SetRenderDrawColor(r, hi, hi, hi, 255);
-    SDL_RenderFillRect(r, &(SDL_Rect){ring.x, ring.y, ring.w, 1});
-    SDL_RenderFillRect(r, &(SDL_Rect){ring.x, ring.y, 1, ring.h});
-
-    /* bottom + right shadow: medium-gray outer → dark gray inner */
-    uint8_t sh = (uint8_t)(110.0f - t * 40.0f);
-    SDL_SetRenderDrawColor(r, sh, sh, sh, 255);
-    SDL_RenderFillRect(r, &(SDL_Rect){ring.x, ring.y + ring.h - 1, ring.w, 1});
-    SDL_RenderFillRect(r, &(SDL_Rect){ring.x + ring.w - 1, ring.y, 1, ring.h});
+  for (int side = 0; side < 4; side++) { /* top, right, bottom, left */
+    const int next = (side + 1) % 4;
+    const bool lit = side == 0 || side == 3;
+    const Uint8 o = lit ? 140 : 110, i = lit ? 220 : 70;
+    gfx_fill_quad(r, (SDL_FPoint[]){out[side], out[next], in[next], in[side]},
+                  (SDL_Color){o, o, o, 255}, (SDL_Color){i, i, i, 255});
   }
 }
 
-void gfx_fill_circle(SDL_Renderer *r, int cx, int cy, int radius) {
-  for (int y = -radius; y <= radius; y++) {
-    float dy = (float)y / (float)radius;
-    float inside = 1.0f - dy * dy;
-    if (inside < 0.0f)
-      continue;
-    int x = (int)(radius * sqrtf(inside) + 0.5f);
-    SDL_RenderDrawLine(r, cx - x, cy + y, cx + x, cy + y);
+void gfx_fill_vgradient(SDL_Renderer *r, SDL_Rect rect, SDL_Color top, SDL_Color bottom) {
+  const float x1 = (float)rect.x, y1 = (float)rect.y;
+  const float x2 = x1 + (float)rect.w, y2 = y1 + (float)rect.h;
+  gfx_fill_quad(r, (SDL_FPoint[]){{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}}, top, bottom);
+}
+
+void gfx_fill_ellipse(SDL_Renderer *r, int cx, int cy, int rx, int ry) {
+  if (rx <= 0 || ry <= 0)
+    return;
+  SDL_Color c;
+  SDL_GetRenderDrawColor(r, &c.r, &c.g, &c.b, &c.a);
+  const SDL_FRect box = {(float)(cx - rx), (float)(cy - ry), (float)(2 * rx + 1),
+                         (float)(2 * ry + 1)};
+  fill_rounded(r, box, box.w / 2, box.h / 2, c);
+}
+
+void gfx_fill_wedge(SDL_Renderer *r, int cx, int cy, int radius, float sweep, SDL_Color color) {
+  enum { STEPS = 64 };
+  SDL_Vertex v[STEPS + 2];
+  int idx[STEPS * 3];
+
+  v[0] = (SDL_Vertex){.position = {(float)cx + 0.5f, (float)cy + 0.5f}, .color = color};
+  for (int i = 0; i <= STEPS; i++) {
+    const float a = sweep * (float)i / STEPS;
+    v[i + 1] = v[0];
+    v[i + 1].position.x += (float)radius * sinf(a);
+    v[i + 1].position.y -= (float)radius * cosf(a);
   }
+  for (int i = 0; i < STEPS; i++) {
+    idx[i * 3] = 0;
+    idx[i * 3 + 1] = i + 1;
+    idx[i * 3 + 2] = i + 2;
+  }
+  SDL_RenderGeometry(r, NULL, v, STEPS + 2, idx, STEPS * 3);
 }

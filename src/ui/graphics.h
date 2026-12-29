@@ -140,7 +140,17 @@ void show_loading_screen(SDL_Renderer *renderer, TTF_Font *font, const char *mes
 void draw_rect_border(SDL_Renderer *r, SDL_Rect rect);
 void draw_3d_border(SDL_Renderer *r, SDL_Rect rect, int thickness);
 
-/* Filled circle in the current draw color, centered at (cx, cy). */
-void gfx_fill_circle(SDL_Renderer *r, int cx, int cy, int radius);
+/* Fill the quadrilateral p, blending from color `a` along the edge p[0]-p[1] to
+ * color `b` along the edge p[2]-p[3]. */
+void gfx_fill_quad(SDL_Renderer *r, const SDL_FPoint p[4], SDL_Color a, SDL_Color b);
+
+/* Pie slice of `sweep` radians, clockwise from 12 o'clock. */
+void gfx_fill_wedge(SDL_Renderer *r, int cx, int cy, int radius, float sweep, SDL_Color color);
+
+/* Fill rect, going from the color `top` to the color `bottom`. */
+void gfx_fill_vgradient(SDL_Renderer *r, SDL_Rect rect, SDL_Color top, SDL_Color bottom);
+
+/* Filled ellipse centered at (cx, cy), in the current draw color and blend mode. */
+void gfx_fill_ellipse(SDL_Renderer *r, int cx, int cy, int rx, int ry);
 
 #endif

@@ -463,7 +463,8 @@ static void draw_card_back_pattern(SDL_Renderer *renderer, SDL_Rect *card_rect) 
         }
 
         SDL_SetRenderDrawColor(renderer, (Uint8)r, (Uint8)g, (Uint8)b, 255);
-        SDL_RenderDrawPoint(renderer, card_rect->x + px, card_rect->y + py);
+        /* 2x2, overlapping: a single point can vanish in a small window (#390) */
+        SDL_RenderFillRect(renderer, &(SDL_Rect){card_rect->x + px, card_rect->y + py, 2, 2});
       }
     }
 

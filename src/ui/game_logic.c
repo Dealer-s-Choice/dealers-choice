@@ -472,21 +472,6 @@ static void draw_dash_divider(SDL_Renderer *r, SDL_Rect d) {
   SDL_RenderDrawLine(r, d.x + d.w - 1, d.y, d.x + d.w - 1, d.y + d.h - 1); /* right  (dark) */
 }
 
-static DC_NOINLINE void draw_filled_circle(SDL_Renderer *r, int cx, int cy, int radius) {
-  if (radius <= 0)
-    return;
-
-  for (int y = -radius; y <= radius; y++) {
-    float dy = (float)y / (float)radius;
-    float inside = 1.0f - dy * dy;
-    if (inside < 0.0f)
-      continue;
-
-    int x = (int)(radius * sqrtf(inside) + 0.5f);
-    SDL_RenderDrawLine(r, cx - x, cy + y, cx + x, cy + y);
-  }
-}
-
 /* Circle timer ------------------------------------------------------------- */
 
 /*
@@ -506,59 +491,37 @@ static void render_circle_timer(SDL_Renderer *renderer, SDL_Point center, float 
   const int inner_r = outer_r - border; /* 40 */
 
   /* --- 3D border ring ---------------------------------------------------- */
-  for (int y = cy - outer_r; y <= cy + outer_r; y++) {
-    int dy = y - cy;
-    float dy_f = (float)dy;
-    int outer_hw = (int)sqrtf((float)(outer_r * outer_r) - dy_f * dy_f);
-    float inner_r2 = (float)(inner_r * inner_r);
-    int inner_hw = (dy_f * dy_f <= inner_r2) ? (int)sqrtf(inner_r2 - dy_f * dy_f) : -1;
-
-    for (int x = cx - outer_hw; x <= cx + outer_hw; x++) {
-      int dx = x - cx;
-      /* skip pixels inside the inner circle */
-      if (inner_hw >= 0 && dx >= -inner_hw && dx <= inner_hw)
-        continue;
-      /* 3D shading: dot with (-1,-1) direction; bright top-left, dark bottom-right */
-      float t = (-(float)dx - dy_f) / ((float)outer_r * 1.414f);
-      if (t > 1.0f)
-        t = 1.0f;
-      if (t < -1.0f)
-        t = -1.0f;
-      t = (t + 1.0f) * 0.5f;                     /* 0..1 */
-      uint8_t c = (uint8_t)(70.0f + t * 185.0f); /* 70 (dark gray) → 255 (white) */
-      SDL_SetRenderDrawColor(renderer, c, c, c, 255);
-      SDL_RenderDrawPoint(renderer, x, y);
-    }
+  enum { SEGMENTS = 64 };
+  SDL_FPoint prev_in = {0}, prev_out = {0};
+  SDL_Color prev_color = {0};
+  for (int i = 0; i <= SEGMENTS; i++) {
+    const float a = 2.0f * (float)M_PI * (float)i / SEGMENTS;
+    const float dx = cosf(a), dy = sinf(a);
+    const SDL_FPoint in = {(float)cx + 0.5f + (float)inner_r * dx,
+                           (float)cy + 0.5f + (float)inner_r * dy};
+    const SDL_FPoint out = {(float)cx + 0.5f + (float)outer_r * dx,
+                            (float)cy + 0.5f + (float)outer_r * dy};
+    /* 3D shading: 255 (white) at the top left, 70 (dark gray) at the bottom right */
+    const float lit = (1.0f - (dx + dy) / 1.41421356f) * 0.5f;
+    const uint8_t c = (uint8_t)(70.0f + lit * 185.0f);
+    const SDL_Color color = {c, c, c, 255};
+    if (i > 0)
+      gfx_fill_quad(renderer, (SDL_FPoint[]){prev_in, prev_out, out, in}, prev_color, color);
+    prev_in = in;
+    prev_out = out;
+    prev_color = color;
   }
 
   /* --- inner circle background ------------------------------------------- */
   SDL_Color tbg = DC_TIMER_BG;
   SDL_SetRenderDrawColor(renderer, tbg.r, tbg.g, tbg.b, tbg.a);
-  for (int y = cy - inner_r; y <= cy + inner_r; y++) {
-    int dy = y - cy;
-    int hw = (int)sqrtf((float)(inner_r * inner_r - dy * dy));
-    SDL_RenderDrawLine(renderer, cx - hw, y, cx + hw, y);
-  }
+  gfx_fill_ellipse(renderer, cx, cy, inner_r, inner_r);
 
   /* --- pie wedge (elapsed time, clockwise from 12 o'clock) --------------- */
-  float sweep = (1.0f - fill_ratio) * 2.0f * (float)M_PI;
-  if (sweep > 0.001f) {
-    SDL_Color te = my_turn ? DC_TIMER_ELAPSED : (SDL_Color){128, 0, 0, 255};
-    SDL_SetRenderDrawColor(renderer, te.r, te.g, te.b, te.a);
-    for (int y = cy - inner_r; y <= cy + inner_r; y++) {
-      int dy = y - cy;
-      int hw = (int)sqrtf((float)(inner_r * inner_r - dy * dy));
-      for (int x = cx - hw; x <= cx + hw; x++) {
-        int dx = x - cx;
-        /* angle from 12 o'clock, increasing clockwise */
-        float a = atan2f((float)dx, -(float)dy);
-        if (a < 0.0f)
-          a += 2.0f * (float)M_PI;
-        if (a <= sweep)
-          SDL_RenderDrawPoint(renderer, x, y);
-      }
-    }
-  }
+  const float sweep = (1.0f - fill_ratio) * 2.0f * (float)M_PI;
+  if (sweep > 0.001f)
+    gfx_fill_wedge(renderer, cx, cy, inner_r, sweep,
+                   my_turn ? DC_TIMER_ELAPSED : (SDL_Color){128, 0, 0, 255});
 }
 /* end circle timer --------------------------------------------------------- */
 
@@ -695,7 +658,7 @@ static void render_text_pot(PotText_t *cache, uint32_t pot, const SDL_Point cent
 
   SDL_SetRenderDrawBlendMode(g_sdl_context->renderer, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(renderer, 255, 255, 255, 64);
-  draw_filled_circle(renderer, center.x, center.y, radius);
+  gfx_fill_ellipse(renderer, center.x, center.y, radius, radius);
 
   /* Text rect centered */
   SDL_Rect text_rect = {center.x - cache->w / 2, center.y - cache->h / 2, cache->w, cache->h};
@@ -1373,15 +1336,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     draw_3d_border(sdl_context->renderer, g_layout.msg_panel, 10);
 
-    /* Vertical gradient: white at top → light gray at bottom */
-    for (int row = 0; row < g_layout.msg_panel.h; row++) {
-      float t = (float)row / (float)(g_layout.msg_panel.h - 1);
-      uint8_t c = (uint8_t)(255.0f - t * 30.0f);
-      SDL_SetRenderDrawColor(sdl_context->renderer, c, c, c, 255);
-      SDL_RenderFillRect(
-          sdl_context->renderer,
-          &(SDL_Rect){g_layout.msg_panel.x, g_layout.msg_panel.y + row, g_layout.msg_panel.w, 1});
-    }
+    gfx_fill_vgradient(sdl_context->renderer, g_layout.msg_panel, (SDL_Color){255, 255, 255, 255},
+                       (SDL_Color){225, 225, 225, 255});
 
     SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 255);
     draw_rect_border(sdl_context->renderer, g_layout.msg_panel);

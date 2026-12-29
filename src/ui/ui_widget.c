@@ -1,4 +1,5 @@
 #include "ui_widget.h"
+#include "graphics.h"
 
 void ui_widget_render(UIWidget_t *w) {
   if (!w)
@@ -171,11 +172,11 @@ void ui_table_draw_styled_backdrop(const UITable_t *t, SDL_Renderer *r) {
   int sep_x = t->x;
   for (int c = 0; c < t->cols - 1; c++) {
     sep_x += t->col_width[c] + t->col_spacing;
-    SDL_RenderFillRect(r, &(SDL_Rect){sep_x - t->col_spacing / 2, panel.y, 1, panel.h});
+    SDL_RenderFillRect(r, &(SDL_Rect){sep_x - t->col_spacing / 2, panel.y, 2, panel.h});
   }
 
   SDL_SetRenderDrawColor(r, 0, 0, 0, 200); /* border */
-  SDL_RenderDrawRect(r, &panel);
+  draw_rect_border(r, panel);
 }
 
 void ui_table_layout(UITable_t *t) {

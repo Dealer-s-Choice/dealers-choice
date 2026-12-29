@@ -1489,7 +1489,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
         SDL_SetRenderDrawColor(sdl_context->renderer, 200, 200, 200, 255);
       else
         SDL_SetRenderDrawColor(sdl_context->renderer, 110, 110, 110, 255);
-      SDL_RenderDrawRect(sdl_context->renderer, &b);
+      draw_rect_border(sdl_context->renderer, b);
     }
 
     ui_render_all(&reg);

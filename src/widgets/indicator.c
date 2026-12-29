@@ -28,27 +28,10 @@
 
 #include <math.h>
 
+#include "graphics.h"
 #include "indicator.h"
 #include "text.h"
 #include "ui_widget.h"
-
-static void draw_filled_ellipse(SDL_Renderer *r, int cx, int cy, int rx, int ry) {
-  if (rx <= 0 || ry <= 0)
-    return;
-
-  for (int y = -ry; y <= ry; y++) {
-    float dy = (float)y / (float)ry;
-
-    float inside = 1.0f - dy * dy;
-    if (inside < 0.0f)
-      continue;
-
-    float dx = rx * sqrtf(inside);
-    int x = (int)(dx + 0.5f); // round safely
-
-    SDL_RenderDrawLine(r, cx - x, cy + y, cx + x, cy + y);
-  }
-}
 
 // render function (non-static so we can assign pointer)
 void indicator_render(UIWidget_t *w) {
@@ -58,7 +41,7 @@ void indicator_render(UIWidget_t *w) {
   // Drop shadow (drawn before clip is set so it appears behind the oval)
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
   SDL_SetRenderDrawColor(r, 0, 0, 0, 90);
-  draw_filled_ellipse(r, ind->cx + 5, ind->cy + 6, ind->rx + 2, ind->ry + 2);
+  gfx_fill_ellipse(r, ind->cx + 5, ind->cy + 6, ind->rx + 2, ind->ry + 2);
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 
   // Clip all drawing to the indicator's bounding box
@@ -67,7 +50,7 @@ void indicator_render(UIWidget_t *w) {
 
   // White base fill
   SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
-  draw_filled_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
+  gfx_fill_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
 
   // Swirling mist layers tinted by bg_color
   static const struct {
@@ -89,12 +72,12 @@ void indicator_render(UIWidget_t *w) {
       int ox = (int)(sinf(a) * ind->rx * layers[i].fx);
       int oy = (int)(cosf(a * 0.7f) * ind->ry * layers[i].fy);
       SDL_SetRenderDrawColor(r, base.r, base.g, base.b, layers[i].alpha);
-      draw_filled_ellipse(r, ind->cx + ox, ind->cy + oy, ind->rx, ind->ry);
+      gfx_fill_ellipse(r, ind->cx + ox, ind->cy + oy, ind->rx, ind->ry);
     }
   } else {
     /* inactive: a single static tint, no motion */
     SDL_SetRenderDrawColor(r, base.r, base.g, base.b, 175);
-    draw_filled_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
+    gfx_fill_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
   }
   SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 

@@ -96,7 +96,7 @@ static void diamond_button_render(UIWidget_t *w) {
                        clampb(b->color.b + boost), 255};
 
   /* Gem body: lighter top facet -> deeper bottom facet (the gradient sells the
-   * "cut stone" look without needing per-vertex SDL_RenderGeometry). */
+   * "cut stone" look). */
   const SDL_Color gem_top = {clampb(c.r + 70), clampb(c.g + 70), clampb(c.b + 70), 255};
   const SDL_Color gem_bot = {clampb(c.r - 35), clampb(c.g - 35), clampb(c.b - 35), 255};
 

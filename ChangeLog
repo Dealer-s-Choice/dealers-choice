@@ -77,6 +77,8 @@
     you canceled the connection
   * bugfix: an empty or too large number in Settings could close the game
   * bugfix: IPv6 servers on the LAN were not found on a custom discovery port
+  * bugfix: without a hardware renderer, a window smaller than 1920x1080 lost
+    the message panel's background, the turn timer and rounded corners
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 

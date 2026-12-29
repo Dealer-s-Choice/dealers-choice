@@ -45,9 +45,7 @@
  * base.hovered brightens the gem (set it from the hit-test for true diamond-
  * shaped hover, not the bounding rect).
  *
- * Rendered without SDL_RenderGeometry (which needs SDL >= 2.0.18) — the gem fill
- * is horizontal scanlines with a top-to-bottom gradient, so it works on any
- * SDL 2.0.x the rest of the project targets. */
+ * The gem fill is opaque horizontal scanlines with a top-to-bottom gradient. */
 typedef struct {
   UIWidget_t base; /* base.rect = bounding box the diamond is inscribed in */
   SDL_Color color; /* base gem fill; shaded lighter at the top, darker at bottom */
