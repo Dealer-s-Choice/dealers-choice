@@ -57,12 +57,19 @@ int main(void) {
    * socket accepts IPv4 connections. Try both loopback addresses so the test
    * passes on both configurations. */
   tcpme_socket_t c2 = tcpme_connect("127.0.0.1", all_port);
-  if (!tcpme_socket_valid(c2))
+  const bool over_ipv4 = tcpme_socket_valid(c2);
+  if (!over_ipv4)
     c2 = tcpme_connect("::1", all_port);
   assert(tcpme_socket_valid(c2));
 
   tcpme_socket_t p2 = tc_accept_retry(all_server);
   assert(tcpme_socket_valid(p2));
+
+  /* The dual-stack socket must not report the IPv4 peer as "::ffff:127.0.0.1". */
+  char ip[TCPME_ADDRSTRLEN];
+  assert(tcpme_get_peer_ip(p2, ip, sizeof(ip)));
+  printf("all-interfaces server sees peer IP: %s\n", ip);
+  assert(strcmp(ip, over_ipv4 ? "127.0.0.1" : "::1") == 0);
 
   tcpme_close(p2);
   tcpme_close(c2);

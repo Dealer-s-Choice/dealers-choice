@@ -195,16 +195,25 @@ static bool format_sockaddr(const struct sockaddr *sa, socklen_t salen, bool wit
     set_error(gai_strerror(rc));
     return false;
   }
+  /* A dual-stack listener sees an IPv4 peer as "::ffff:1.2.3.4". Report it as
+   * IPv4, so that callers can compare addresses as text. */
+  const char *ip = host;
+  bool is_ipv6 = sa->sa_family == AF_INET6;
+  if (is_ipv6 && IN6_IS_ADDR_V4MAPPED(&((const struct sockaddr_in6 *)sa)->sin6_addr) &&
+      strncmp(host, "::ffff:", 7) == 0) {
+    ip = host + 7;
+    is_ipv6 = false;
+  }
   if (!with_port) {
     /* snprintf (not strncpy) so buflen == 0 is safe — strncpy's buflen-1 would
      * underflow to SIZE_MAX. Matches the bounded with_port branch below. */
-    snprintf(buf, buflen, "%s", host);
+    snprintf(buf, buflen, "%s", ip);
     return true;
   }
-  if (sa->sa_family == AF_INET6)
-    snprintf(buf, buflen, "[%s]:%s", host, port);
+  if (is_ipv6)
+    snprintf(buf, buflen, "[%s]:%s", ip, port);
   else
-    snprintf(buf, buflen, "%s:%s", host, port);
+    snprintf(buf, buflen, "%s:%s", ip, port);
   return true;
 }
 

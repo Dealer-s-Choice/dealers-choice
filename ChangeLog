@@ -60,6 +60,8 @@
   * bugfix: an admin who kicked or banned someone on their own draw lost the
     draw, and the player stayed
   * bugfix: betting round could end before everyone had a turn
+  * bugfix: connection limits also applied to players on the server's own
+    computer
   * bugfix: server accepted bets and games not on its own lists
   * bugfix: a hostile server could corrupt memory in the client and bots
   * bugfix: client did not start without a hardware renderer (classic SDL2)
