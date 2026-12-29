@@ -64,11 +64,15 @@ static void test_empty_bet_amounts(void) {
 
 #ifndef _WIN32
 /* POSIX only: on Windows the config dir is the user's real profile. */
+static char player_conf[PATH_MAX + 32];
+
 static void test_player_config_roundtrip(void) {
   const char *root = getenv("MESON_BUILD_TEST_ROOT");
   char dir[PATH_MAX];
   snprintf(dir, sizeof(dir), "%s/config_commas_home", root ? root : "/tmp");
   assert(setenv("XDG_CONFIG_HOME", dir, 1) == 0);
+  snprintf(player_conf, sizeof(player_conf), "%s/dealers-choice/player.conf", dir);
+  remove(player_conf); /* a failed run can leave a broken one */
 
   PlayerConfig_t config = get_player_config();
   assert(config.loaded);
@@ -85,6 +89,18 @@ static void test_player_config_roundtrip(void) {
   assert(strcmp(config.registry, "a.example, 22071") == 0);
   assert(config.lan_discovery_port == 22799); /* the command line's port is not saved */
 }
+
+/* Adding missing keys must not glue them onto a last line without a newline. */
+static void test_player_config_no_final_newline(void) {
+  write_file(player_conf, "nick = Bob\nlan_discovery_port = 22799");
+
+  for (int i = 0; i < 2; i++) { /* the first load adds the keys, the second reads them */
+    PlayerConfig_t config = get_player_config();
+    assert(strcmp(config.nick, "Bob") == 0);
+    assert(config.lan_discovery_port == 22799);
+    assert(strcmp(config.hotkey_mute, "m") == 0);
+  }
+}
 #endif
 
 _MAIN_HEAD_
@@ -92,6 +108,7 @@ _MAIN_HEAD_
 #ifndef _WIN32
 unsetenv("DC_PASSWORD"); /* it overrides server.conf */
 test_player_config_roundtrip();
+test_player_config_no_final_newline();
 #endif
 test_server_password();
 test_server_registries();

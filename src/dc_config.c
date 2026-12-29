@@ -581,12 +581,19 @@ PlayerConfig_t get_player_config(void) {
     }
 
     // Append missing keys with default values
-    FILE *fp = fopen(cfg_pathname, "a");
+    FILE *fp = fopen(cfg_pathname, "a+");
     if (!fp) {
       dc_log(DC_LOG_ERROR, "fopen (appending missing keys): %s", strerror(errno));
     } else {
+      /* A hand-edited file may lack the final newline; without it the first new
+       * key would become part of the last value. */
+      bool needs_newline = fseek(fp, -1, SEEK_END) == 0 && fgetc(fp) != '\n';
+      fseek(fp, 0, SEEK_END); /* C requires a seek between reading and writing */
       for (size_t i = 0; i < player_config_entry_count; i++) {
         if (!found_keys[i]) {
+          if (needs_newline)
+            fputc('\n', fp);
+          needs_newline = false;
           printf("Appending config: %s = %s\n", player_config_entries[i].key,
                  player_config_entries[i].default_value);
           fprintf(fp, "%s = %s\n", player_config_entries[i].key,
