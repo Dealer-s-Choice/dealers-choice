@@ -658,14 +658,14 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
   ButtonWidget_t *action_bw[MAX_ACTIONS];
   for (int i = 0; i < MAX_ACTIONS; i++) {
-    action_bw[i] = button_widget_create_styled(action_button_attrs[i].text, &ROLE_PRIMARY,
+    action_bw[i] = button_widget_create_styled(_(action_button_attrs[i].text), &ROLE_PRIMARY,
                                                font->fonts, action_hotkey(i));
   }
   layout_action_buttons(action_bw);
 
-  TextWidget_t *discard_hint_tw = text_widget_create("You may only discard a maximum of 3 cards",
-                                                     font->fonts[FONT_BOLD], DC_DISCARD_TEXT);
-  uint8_t last_max_allowed = 3;
+  TextWidget_t *discard_hint_tw =
+      text_widget_create(" ", font->fonts[FONT_BOLD], DC_DISCARD_TEXT);
+  uint8_t last_max_allowed = 0; /* the text is set the first time it is needed */
 
   /* Per-seat glyph marking who opens the current betting round; sits in the
    * nameplate's left padding, just left of the nick. */
@@ -754,7 +754,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
   TextWidget_t *open_seat_tw[MAX_PLAYERS] = {0};
   for (int i = 0; i < MAX_PLAYERS; i++)
-    open_seat_tw[i] = text_widget_create("Open", font->fonts[FONT_DEFAULT], DC_TEXT_MUTED);
+    open_seat_tw[i] = text_widget_create(_("Open"), font->fonts[FONT_DEFAULT], DC_TEXT_MUTED);
 
   CoinInPot_t coin_in_pot[MAX_POT_COINS] = {0};
 
@@ -1482,8 +1482,9 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         if (!action_bw[DISCARD]->interactive) {
           show_discard_overlay = true;
           if (max_allowed != last_max_allowed) {
-            char tmp[50];
-            snprintf(tmp, sizeof(tmp), "You may only discard a maximum of %d cards", max_allowed);
+            char tmp[160];
+            snprintf(tmp, sizeof(tmp), _("You may only discard a maximum of %d cards"),
+                     max_allowed);
             text_widget_set_text(discard_hint_tw, tmp);
             last_max_allowed = max_allowed;
           }
