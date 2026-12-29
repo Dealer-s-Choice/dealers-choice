@@ -296,11 +296,10 @@ like failures (see the netem section).
 
 When running binaries by hand (not via `meson test` / `game_logic.py`):
 
-- **Data dir:** non-Windows resolution is `../data` relative to the **cwd**
-  (`util.c:get_data_dir`), not the binary. So `cd _build_asan && ./dealers-choice`
-  finds `data/`; running `./_build_asan/dealers-choice` from the repo root fails
-  with "Unable to find data". Either `cd` into the build dir or set
-  `DEALERSCHOICE_DATADIR=$PWD/data`. (The `../data` lookup is a pre-release hack.)
+- **Data dir:** `get_data_dir()` in `util.c` looks next to the program, so a
+  binary in a build directory inside the repo finds `data/` from any current
+  directory. OpenBSD cannot tell where the program is, and a build directory
+  outside the repo has no `data/` nearby: set `DEALERSCHOICE_DATADIR=$PWD/data`.
 - **Bots:** only the server can start them (`--bots N`, or an admin's Add bot
   button). They are its child processes and write to its log.
 - **`gen_protobuf` is a manual target:** `-Dgen_protobuf=true` only adds a

@@ -55,6 +55,16 @@ lan_discovery_exe = executable(
 )
 test('test_lan_discovery', lan_discovery_exe, env: environment(base_env))
 
+test(
+  'test_exe_path',
+  executable(
+    'test_exe_path',
+    'exe_path.c',
+    dependencies: dc_core_dep,
+    override_options: no_lto,
+  ),
+)
+
 # All tests that bind a TCP socket get a unique port derived from base_port so
 # they can run in parallel without colliding.  Add new entries to game_logic
 # below and they will receive the next port automatically.

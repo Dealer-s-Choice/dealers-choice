@@ -56,6 +56,8 @@
   * Registries are now set in the Settings menu or player.conf, and in
     server.conf; common.conf is no longer used
   * Names and passwords in the config files may now contain commas
+  * The game finds its data when started from any directory, and after its
+    install folder is moved
   * bugfix: server hung if a player left just as a hand started
   * bugfix: one lost connection could disconnect another player
   * bugfix: out-of-bounds read in the server on a malformed lobby message

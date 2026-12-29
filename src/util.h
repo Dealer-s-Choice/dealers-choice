@@ -57,6 +57,13 @@ typedef enum {
   PATH_ERROR = -1,
 } EPathState;
 
+/* The absolute path of the running program. Returns false if it does not fit or
+ * the system cannot tell (OpenBSD). */
+bool get_exe_path(char *buf, size_t size);
+
+/* Find the game data: DEALERSCHOICE_DATADIR in the environment, then places
+ * relative to the program, then the path set at build time. Exits if there is
+ * none. */
 void get_data_dir(Path_t *path);
 
 EPathState check_pathname_state(const char *pathname);

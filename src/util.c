@@ -46,6 +46,14 @@
 #else
 #include <fcntl.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__)
+/* needed by sysctl.h; the blank line keeps clang-format from sorting them */
+#include <sys/types.h>
+
+#include <sys/sysctl.h>
+#endif
 #define PATH_SEP '/'
 #define mkdir(path, mode) mkdir(path, mode)
 #endif
@@ -58,6 +66,75 @@ bool verbose = false;
 bool dc_debug = false;
 bool dc_test_mode = false;
 
+bool get_exe_path(char *buf, size_t size) {
+#if defined(_WIN32)
+  const DWORD len = GetModuleFileNameA(NULL, buf, (DWORD)size);
+  return len != 0 && len < size;
+#elif defined(__APPLE__)
+  char raw[PATH_MAX], real[PATH_MAX];
+  uint32_t raw_size = sizeof raw;
+  /* The raw path can be a symlink, such as the one Homebrew puts in bin. */
+  if (_NSGetExecutablePath(raw, &raw_size) != 0 || !realpath(raw, real))
+    return false;
+  return (size_t)snprintf(buf, size, "%s", real) < size;
+#elif defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__)
+#if defined(__NetBSD__)
+  const int mib[] = {CTL_KERN, KERN_PROC_ARGS, -1, KERN_PROC_PATHNAME};
+#else
+  const int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1};
+#endif
+  return sysctl(mib, 4, buf, &size, NULL, 0) == 0;
+#elif defined(__linux__)
+  const ssize_t len = readlink("/proc/self/exe", buf, size);
+  if (len <= 0 || (size_t)len >= size)
+    return false;
+  buf[len] = '\0';
+  return true;
+#else
+  /* OpenBSD has no way to ask. */
+  (void)buf;
+  (void)size;
+  return false;
+#endif
+}
+
+/* Look for the data in places relative to the program. */
+static bool find_data_near_exe(Path_t *path) {
+  static const struct {
+    const char *dir;
+    bool generic_name; /* could be anyone's: also look for a file of ours in it */
+  } places[] = {
+      {"data", true},                          /* unpacked next to the program (Windows) */
+      {"../data", true},                       /* a build directory inside the source tree */
+      {"../share/" DEALERSCHOICE_NAME, false}, /* installed */
+  };
+
+  char exe[sizeof path->data];
+  if (!get_exe_path(exe, sizeof exe))
+    return false;
+  char *last_sep = strrchr(exe, PATH_SEP);
+  if (!last_sep)
+    return false;
+  *last_sep = '\0';
+
+  for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+    char file[sizeof path->data + 16];
+    if ((size_t)snprintf(path->data, sizeof path->data, "%s%c%s", exe, PATH_SEP, places[i].dir) >=
+            sizeof path->data ||
+        check_pathname_state(path->data) != PATH_EXISTS)
+      continue;
+    if (!places[i].generic_name)
+      return true;
+    snprintf(file, sizeof file, "%s/server.conf", path->data);
+    FILE *fp = fopen(file, "r");
+    if (fp) {
+      fclose(fp);
+      return true;
+    }
+  }
+  return false;
+}
+
 void get_data_dir(Path_t *path) {
   // TODO: Maybe we need a different name for this. It's also defined
   // as a macro during compilation
@@ -67,25 +144,8 @@ void get_data_dir(Path_t *path) {
     return;
   }
 
-#ifdef _WIN32
-  // Look for data/ next to the executable — correct for installed builds.
-  char exe_path[MAX_PATH];
-  if (GetModuleFileNameA(NULL, exe_path, sizeof exe_path) != 0) {
-    char *last_sep = strrchr(exe_path, '\\');
-    if (last_sep) {
-      *last_sep = '\0';
-      snprintf(path->data, sizeof path->data, "%s\\data", exe_path);
-      if (check_pathname_state(path->data) == PATH_EXISTS)
-        return;
-    }
-  }
-#endif
-
-  // This will be changed before the first release. We'll look here and
-  if (check_pathname_state("../data") == PATH_EXISTS) {
-    strcpy(path->data, "../data");
+  if (find_data_near_exe(path))
     return;
-  }
 
   if (check_pathname_state(DEALERSCHOICE_DATADIR) == PATH_EXISTS) {
     snprintf(path->data, sizeof(path->data), "%s", DEALERSCHOICE_DATADIR);

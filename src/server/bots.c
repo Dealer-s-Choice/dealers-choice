@@ -76,8 +76,7 @@ static int count_joining(const Bots_t *bots) {
 static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, const char *nick) {
   const Bots_t *bots = args->bots;
   char program[MAX_PATH];
-  DWORD len = GetModuleFileNameA(NULL, program, sizeof(program));
-  if (len == 0 || len >= sizeof(program)) {
+  if (!get_exe_path(program, sizeof(program))) {
     dc_log(DC_LOG_ERROR, "Cannot start a bot: the path of this program is not known");
     return false;
   }

@@ -11,10 +11,14 @@ project(
 
 cc = meson.get_compiler('c')
 
-# Sets the localedir to the location of the po files in the repo after using
-# 'meson devenv' so they can be tested without installing
+# Sets the localedir to the location of the po files in the repo, and the data
+# directory to data/, after using 'meson devenv' so they can be tested without
+# installing
 meson.add_devenv(
-  {'DEALERSCHOICE_LOCALEDIR': join_paths(meson.project_build_root(), 'po')},
+  {
+    'DEALERSCHOICE_LOCALEDIR': join_paths(meson.project_build_root(), 'po'),
+    'DEALERSCHOICE_DATADIR': meson.project_source_root() / 'data',
+  },
 )
 
 host_sys = host_machine.system()

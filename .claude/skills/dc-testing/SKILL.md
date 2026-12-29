@@ -219,7 +219,9 @@ the token length, so a protocol bump needs the constants updated here too.
 
 ## Running the binaries
 
-Run from inside the build directory, which resolves `../data` for you:
+A binary in a build directory inside the repo finds `data/` by itself, from any
+current directory. On OpenBSD, which cannot tell where the program is, set
+`DEALERSCHOICE_DATADIR` to the repo's `data/`. From inside the build directory:
 
 ```sh
 cd <builddir>

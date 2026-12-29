@@ -53,7 +53,7 @@ for them in this order (see `get_data_dir()` in `src/util.c` and the locale
 lookup in `src/main.c`):
 
 1. The `DEALERSCHOICE_DATADIR` environment variable.
-2. A relative `../data` directory.
+2. Next to the program: `data`, `../data`, then `../share/dealers-choice`.
 3. The path compiled in at build time, for example
    `/usr/share/dealers-choice`.
 
@@ -74,10 +74,10 @@ is how `quick-sharun` handles hardcoded paths:
 
 DC bakes `DEALERSCHOICE_DATADIR` and `DEALERSCHOICE_LOCALEDIR` in as
 `/usr/share/dealers-choice` and `/usr/share/locale` (`meson.build`), and
-`get_data_dir()` only `stat()`s that compiled-in path. Because `quick-sharun`
+`get_data_dir()` `stat()`s that compiled-in path in step 3. Because `quick-sharun`
 makes the patched path resolve, lookup step 3 succeeds with no help from us.
-(Step 1's env var is unset and step 2's `../data` does not exist at runtime, so
-step 3 is the one that fires.)
+(Step 1's env var is unset. Whether step 2 also finds the bundled data depends on
+how `sharun` starts the program, and does not matter.)
 
 If DC were installed with `--destdir=$APPDIR` instead, the host `/usr/share`
 scan would find nothing and the data would not be bundled — that was the cause
