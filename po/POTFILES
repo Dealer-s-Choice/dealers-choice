@@ -1,6 +1,7 @@
 # Package source files
 
 src/main.c
+src/pokeval/pokeval.c
 src/server/round.c
 src/server/server.c
 src/server/variants.c

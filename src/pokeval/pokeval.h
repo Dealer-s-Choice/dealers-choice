@@ -115,6 +115,18 @@ short POKEVAL_evaluate_hand_wild(POKEVAL_Hand_5 hand, int32_t wild_face);
 POKEVAL_Hand_5 POKEVAL_hand5_from_hand7_wild(const POKEVAL_Hand_9 *src, int32_t wild_face);
 uint8_t POKEVAL_compare_hands_wild(POKEVAL_NeedComparing *hands, uint8_t count, int32_t wild_face);
 
+/* Rank the cards a player can see so far, for a hand that may be incomplete.
+ *
+ * Null, card-back and zeroed slots are ignored wherever they sit. The selectors above
+ * need at least five real cards: given fewer, they leave identical empty cards
+ * in the result, which POKEVAL_evaluate_hand() counts as a pair or better.
+ *
+ * `omaha` applies the two-hole, three-community rule to slots 0-3 and 4-8;
+ * `wild_face` is then ignored. Pass 0 as `wild_face` for no wild card.
+ *
+ * Returns a hand_rank_t value, or -1 if there are no known cards. */
+short POKEVAL_rank_known_cards(const POKEVAL_Hand_9 *hand, bool omaha, int32_t wild_face);
+
 // Bring-in ordering for stud games.
 // Suit rank: clubs=0 (lowest, forced to bring in) < diamonds=1 < hearts=2 < spades=3 (highest).
 int POKEVAL_suit_bringin_rank(int32_t suit);

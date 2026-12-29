@@ -16,6 +16,7 @@ cases = [
   'flush',
   'score_stud_upcards',
   'no_peek_visible',
+  'rank_known_cards',
 ]
 
 foreach t : cases

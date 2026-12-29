@@ -31,17 +31,22 @@
 
 #include "pokeval.h"
 
-const char *POKEVAL_rank[NUM_HAND_RANKS] = {[POKEVAL_HIGH_CARD] = "High Card",
-                                            [POKEVAL_PAIR] = "Pair",
-                                            [POKEVAL_TWO_PAIR] = "Two Pair",
-                                            [POKEVAL_THREE_OF_A_KIND] = "Three-of-a-Kind",
-                                            [POKEVAL_STRAIGHT] = "Straight",
-                                            [POKEVAL_FLUSH] = "Flush",
-                                            [POKEVAL_FULL_HOUSE] = "Full House",
-                                            [POKEVAL_FOUR_OF_A_KIND] = "Four-of-a-Kind",
-                                            [POKEVAL_STRAIGHT_FLUSH] = "Straight Flush",
-                                            [POKEVAL_FIVE_OF_A_KIND] = "Five-of-a-Kind",
-                                            [POKEVAL_ROYAL_FLUSH] = "Royal Flush"};
+// Marks a string for translation; callers that display it use _(). This file
+// is in po/POTFILES.
+#define N_(s) s
+
+// TRANSLATORS: "High Card" to "Royal Flush" are the names of poker hands.
+const char *POKEVAL_rank[NUM_HAND_RANKS] = {[POKEVAL_HIGH_CARD] = N_("High Card"),
+                                            [POKEVAL_PAIR] = N_("Pair"),
+                                            [POKEVAL_TWO_PAIR] = N_("Two Pair"),
+                                            [POKEVAL_THREE_OF_A_KIND] = N_("Three-of-a-Kind"),
+                                            [POKEVAL_STRAIGHT] = N_("Straight"),
+                                            [POKEVAL_FLUSH] = N_("Flush"),
+                                            [POKEVAL_FULL_HOUSE] = N_("Full House"),
+                                            [POKEVAL_FOUR_OF_A_KIND] = N_("Four-of-a-Kind"),
+                                            [POKEVAL_STRAIGHT_FLUSH] = N_("Straight Flush"),
+                                            [POKEVAL_FIVE_OF_A_KIND] = N_("Five-of-a-Kind"),
+                                            [POKEVAL_ROYAL_FLUSH] = N_("Royal Flush")};
 
 static inline int face_rank(int val) { return (val == DH_CARD_ACE) ? 14 : val; }
 
@@ -1257,6 +1262,44 @@ static int compare_flush_tiebreak_wild(const POKEVAL_Hand_5 *a, const POKEVAL_Ha
     POKEVAL_sort_hand_for_eval(h);
   }
   return compare_high_cards(&as, &bs);
+}
+
+/* A stand-in for a card not held. No two slots share a face or a suit, and no
+ * two faces are consecutive, so a filler never adds to a pair, straight or
+ * flush. */
+static DH_Card filler_card(int slot) {
+  return (DH_Card){.face_val = 100 * (slot + 1), .suit = -100 - slot};
+}
+
+short POKEVAL_rank_known_cards(const POKEVAL_Hand_9 *hand, bool omaha, int32_t wild_face) {
+  POKEVAL_Hand_9 in_place; /* Omaha: slot position matters */
+  POKEVAL_Hand_9 compact;  /* the others: real cards first, then nulls */
+  int n = 0;
+  for (int i = 0; i < 9; i++) {
+    const DH_Card c = hand->card[i];
+    /* Card backs, nulls, and a zeroed slot: none has a face of 1 or more. */
+    if (c.face_val < DH_CARD_ACE) {
+      in_place.card[i] = filler_card(i);
+    } else {
+      in_place.card[i] = c;
+      compact.card[n++] = c;
+    }
+  }
+  if (n == 0)
+    return -1;
+
+  if (omaha)
+    return POKEVAL_evaluate_hand(POKEVAL_hand5_omaha(&in_place));
+
+  for (; n < POKEVAL_HAND_SIZE; n++)
+    compact.card[n] = filler_card(n);
+  for (; n < 9; n++)
+    compact.card[n] = DH_card_null;
+
+  if (wild_face != 0)
+    return POKEVAL_evaluate_hand_wild(POKEVAL_hand5_from_hand7_wild(&compact, wild_face),
+                                      wild_face);
+  return POKEVAL_evaluate_hand(POKEVAL_hand5_from_hand7(&compact));
 }
 
 // Bring-in helpers -----------------------------------------------------------

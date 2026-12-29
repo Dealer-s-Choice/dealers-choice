@@ -333,51 +333,6 @@ static int action_button_for_verb(int verb) {
   }
 }
 
-/* Best 5-card rank name for the local player's current hand, or NULL if fewer
- * than 5 cards are dealt yet. Drives the CTRL-H rank readout (#61). */
-static const char *local_hand_rank_name(const POKEVAL_Hand_9 *hand, const GameChoice_t *choice,
-                                        bool deuces_wild) {
-  short r;
-  if (choice && choice->g == OMAHA) {
-    /* Omaha uses exactly 2 hole + 3 board; POKEVAL_hand5_omaha iterates all 5
-     * community slots, so only evaluate once the full board (4 hole + 5
-     * community = 9 cards) is dealt — otherwise it would fold null slots in.
-     * Omaha is a peek game, so the local player knows every one of these cards;
-     * no card-backs appear in its own hand. */
-    size_t n = 0;
-    while (n < 9 && !DH_is_card_null(hand->card[n]))
-      n++;
-    if (n < 9)
-      return NULL;
-    r = POKEVAL_evaluate_hand(POKEVAL_hand5_omaha(hand));
-  } else {
-    /* Evaluate only the cards the local player actually knows. In no-peek stud
-     * the player's own un-flipped cards arrive as DH_card_back sentinels (a real,
-     * non-null face value of -1); feeding those to pokeval read as a bogus rank
-     * (several identical backs look like four of a kind) that "corrected" itself
-     * as the player flipped real cards. Compact the known cards into the leading
-     * slots — the layout POKEVAL_hand5_from_hand7 expects (real cards first, then
-     * nulls) — so backs are excluded and only real cards count toward the 5. */
-    POKEVAL_Hand_9 known;
-    size_t n = 0;
-    for (size_t k = 0; k < 9; k++) {
-      if (!DH_is_card_null(hand->card[k]) && !DH_is_card_back(hand->card[k]))
-        known.card[n++] = hand->card[k];
-    }
-    for (size_t k = n; k < 9; k++)
-      known.card[k] = DH_card_null;
-    if (n < POKEVAL_HAND_SIZE)
-      return NULL;
-    if (deuces_wild)
-      r = POKEVAL_evaluate_hand_wild(POKEVAL_hand5_from_hand7_wild(&known, DH_CARD_TWO), DH_CARD_TWO);
-    else
-      r = POKEVAL_evaluate_hand(POKEVAL_hand5_from_hand7(&known));
-  }
-  if (r < 0 || r >= NUM_HAND_RANKS)
-    return NULL;
-  return POKEVAL_rank[r];
-}
-
 /* Does this event trigger `bw`? Each half is gated on the event type, and that
  * gating is the whole point.
  *
@@ -1630,38 +1585,26 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     render_text_pot(&pot_text, game_state->pot, g_layout.table_center, font);
 
-    /* CTRL-H: show the best rank of your own hand, lower-right corner (#61). */
+    /* H (configurable): the best rank of your own hand, lower-right corner (#61). */
     if (g_show_hand_rank && hand_rank_tw) {
-      const char *rank = local_hand_rank_name(&game_state->player[my_id].hand,
-                                              client_state.game_choice, client_state.deuces_wild);
-      /* The overlay draws nothing when local_hand_rank_name returns NULL, which
-       * it does whenever fewer than five cards are *known* (nine for Omaha) --
-       * card backs and empty slots do not count. That is the likely reason the
-       * rank vanishes and returns mid-hand without the toggle being touched
-       * (#367). Log only the transitions, not every frame, so a play session
-       * shows whether the gaps line up with the known-card count. */
-      static bool prev_rank_shown = false;
-      const bool rank_shown = (rank != NULL);
-      if (rank_shown != prev_rank_shown) {
-        int known = 0;
-        for (size_t k = 0; k < 9; k++) {
-          const DH_Card c = game_state->player[my_id].hand.card[k];
-          if (!DH_is_card_null(c) && !DH_is_card_back(c))
-            known++;
-        }
-        dc_log(DC_LOG_DEBUG, "[hand-rank] %s (known cards: %d)",
-               rank_shown ? "shown" : "hidden", known);
-        prev_rank_shown = rank_shown;
-      }
-      if (rank) {
-        text_widget_set_text(hand_rank_tw, _(rank));
-        ui_widget_place(&hand_rank_tw->base,
-                        g_viewport.x + g_viewport.w - hand_rank_tw->base.rect.w -
-                            g_layout_cfg.margin,
-                        g_viewport.y + g_viewport.h - hand_rank_tw->base.rect.h -
-                            g_layout_cfg.margin);
-        ui_widget_render(&hand_rank_tw->base);
-      }
+      /* Always draw something while the toggle is on (#367): a partial hand is
+       * ranked on the cards it has, and -1 means none are known (nothing flipped
+       * yet in no-peek). `in` is checked because the server puts the board cards
+       * in the hand of every connected player, folded or not. */
+      const bool omaha = client_state.game_choice && client_state.game_choice->g == OMAHA;
+      const Player_t *me = &game_state->player[my_id];
+      const short rank = me->in ? POKEVAL_rank_known_cards(
+                                      &me->hand, omaha, client_state.deuces_wild ? DH_CARD_TWO : 0)
+                                : -1;
+      // TRANSLATORS: Shown in place of a poker hand name ("Pair", "Flush") when
+      // the player has folded or has not seen any of their cards yet.
+      const char *no_hand = _("No hand");
+      text_widget_set_text(hand_rank_tw, rank < 0 ? no_hand : _(POKEVAL_rank[rank]));
+      ui_widget_place(&hand_rank_tw->base,
+                      g_viewport.x + g_viewport.w - hand_rank_tw->base.rect.w - g_layout_cfg.margin,
+                      g_viewport.y + g_viewport.h - hand_rank_tw->base.rect.h -
+                          g_layout_cfg.margin);
+      ui_widget_render(&hand_rank_tw->base);
     }
 
     /* F1 reference overlay: drawn last so it sits on top of everything.  It is a
