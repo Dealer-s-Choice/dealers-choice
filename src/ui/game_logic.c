@@ -1338,11 +1338,19 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     for (int8_t id = 0; id < MAX_PLAYERS; id++) {
       if (!game_state->player[id].is_connected || game_state->player[id].in)
         continue;
-      SDL_Rect card_area = {seat_pos[id].x, seat_pos[id].y,
-                            MAX_HAND_SIZE * (g_layout_cfg.card_w + g_layout_cfg.card_padding) -
-                                g_layout_cfg.card_padding,
-                            g_layout_cfg.card_h};
-      SDL_RenderFillRect(sdl_context->renderer, &card_area);
+      /* Only the player's own cards: a wider strip reaches the cards on the board. */
+      const int own_slots = community_start >= 0 ? community_start : MAX_HAND_SIZE;
+      int n_cards = 0;
+      for (int k = 0; k < own_slots; k++)
+        if (!DH_is_card_null(game_state->player[id].hand.card[k]))
+          n_cards = k + 1;
+      if (n_cards > 0) {
+        SDL_Rect card_area = {seat_pos[id].x, seat_pos[id].y,
+                              n_cards * (g_layout_cfg.card_w + g_layout_cfg.card_padding) -
+                                  g_layout_cfg.card_padding,
+                              g_layout_cfg.card_h};
+        SDL_RenderFillRect(sdl_context->renderer, &card_area);
+      }
       if (nameplate_rects[id].w > 0)
         SDL_RenderFillRect(sdl_context->renderer, &nameplate_rects[id]);
     }
