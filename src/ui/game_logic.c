@@ -772,6 +772,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       button_widget_create_styled(_("Kick"), &ROLE_ALT, font->fonts, (SDL_Keycode)0);
   ButtonWidget_t *game_btn_ban =
       button_widget_create_styled(_("Ban"), &ROLE_ALT, font->fonts, (SDL_Keycode)0);
+  ButtonWidget_t *game_btn_add_bot =
+      button_widget_create_styled(_("Add bot"), &ROLE_ALT, font->fonts, (SDL_Keycode)0);
   ButtonWidget_t *game_btn_quit =
       button_widget_create_styled("X", &ROLE_DANGER, font->fonts, (SDL_Keycode)0);
   game_btn_kick->base.rect.x = g_viewport.w / 10;
@@ -781,11 +783,15 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   game_btn_ban->base.rect.x =
       game_btn_kick->base.rect.x + game_btn_kick->base.rect.w + g_layout_cfg.kick_ban_btn_gap;
   game_btn_ban->base.rect.y = game_btn_kick->base.rect.y;
+  game_btn_add_bot->base.rect.x =
+      game_btn_ban->base.rect.x + game_btn_ban->base.rect.w + g_layout_cfg.kick_ban_btn_gap;
+  game_btn_add_bot->base.rect.y = game_btn_kick->base.rect.y;
   game_btn_quit->base.rect.x =
       g_viewport.x + g_viewport.w - game_btn_quit->base.rect.w - g_layout_cfg.margin;
   game_btn_quit->base.rect.y = g_viewport.y + g_layout_cfg.margin;
   ui_register(&registry, &game_btn_kick->base);
   ui_register(&registry, &game_btn_ban->base);
+  ui_register(&registry, &game_btn_add_bot->base);
   ui_register(&registry, &game_btn_quit->base);
 
   Indicator_t *indicator_deuces_wild = create_indicator_colored(
@@ -889,6 +895,9 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
           preserved_hands[i] = prev_hands[i];
           folded_showing[i] = true;
         }
+        /* The next player in this seat must not be shown with these cards. */
+        if (!game_state->player[i].is_connected)
+          folded_showing[i] = false;
         if (folded_showing[i] && game_state->player[i].is_connected &&
             !game_state->player[i].in)
           game_state->player[i].hand = preserved_hands[i];
@@ -1117,6 +1126,15 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     game_btn_ban->interactive = game_admin && selected_nick >= 0;
     game_btn_ban->base.hovered =
         game_btn_ban->interactive && SDL_PointInRect(&mouse_pos, &game_btn_ban->base.rect);
+    int n_connected = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++)
+      if (game_state->player[i].is_connected)
+        n_connected++;
+    game_btn_add_bot->base.enabled = game_admin && n_connected < MAX_PLAYERS;
+    game_btn_add_bot->interactive = game_btn_add_bot->base.enabled;
+    game_btn_add_bot->base.hovered =
+        game_btn_add_bot->interactive &&
+        SDL_PointInRect(&mouse_pos, &game_btn_add_bot->base.rect);
     game_btn_quit->base.hovered = SDL_PointInRect(&mouse_pos, &game_btn_quit->base.rect);
 
     bool new_coin = false;
@@ -1786,7 +1804,11 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
             break; /* exits the nick-scan for loop, NOT the SDL_PollEvent drain */
           }
         }
-        if (selected_nick >= 0) {
+        if (game_btn_add_bot->interactive &&
+            SDL_PointInRect(&mouse_pos, &game_btn_add_bot->base.rect)) {
+          game_btn_add_bot->click.start_time = SDL_GetTicks();
+          send_add_bot(sock);
+        } else if (selected_nick >= 0) {
           if (game_btn_kick->interactive &&
               SDL_PointInRect(&mouse_pos, &game_btn_kick->base.rect)) {
             send_kick_player(sock, selected_nick);

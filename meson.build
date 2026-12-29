@@ -102,7 +102,7 @@ dep_names = [
   'libprotobuf-c',
 ]
 
-# SDL2_ttf and SDL2_image are only used by the client (rendering); the bot
+# SDL2_ttf and SDL2_image are only used by the client (rendering); the server
 # must not link against them or namcap/lintian will flag them as unused.
 # SDL2_image >= 2.0.5 is needed for IMG_LoadSVG_RW (used by the suit-symbol
 # atlas in src/widgets/card_text_atlas.c).  2.0.5 is what Ubuntu Jammy ships,
@@ -200,7 +200,7 @@ subdir('src')
 configure_file(output: 'config.h', configuration: conf)
 
 # Headless core: game rules, protocol/serialization, server engine. No SDL,
-# no audio. Linked by the GUI binary, the bot, and (later) a headless server.
+# no audio. Linked by the GUI binary and the headless server.
 libdc_core = static_library(
   'dc_core',
   common_src,
@@ -245,13 +245,6 @@ if build_gui
     install: true,
   )
 endif
-
-bot_target = executable(
-  meson.project_name() + '-bot',
-  ['src/bot.c'],
-  dependencies: dc_core_dep,
-  install: true,
-)
 
 # Headless server: the same server engine, linking only libdc_core (no
 # SDL/audio).  Closes #310/#34.

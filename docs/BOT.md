@@ -1,25 +1,39 @@
-# Bot
+# Bots
 
-`dealers-choice-bot` is a headless, rules-based CLI bot that connects to a
-running Dealer's Choice server as a regular player. No display or audio is
-required.
+A bot is a computer player that follows simple rules. The server runs the bots.
+There is no separate program to install, and a bot does not need a password.
 
-## Usage
+## Add a bot during a game
 
-The server must have a password set for the bot to join it.
+An admin sees an **Add bot** button next to the Kick and Ban buttons. The button
+is there in the lobby and during a game, while there is an empty seat at the
+table. A player who joins with the [server password](CONFIG.md#password) is an
+admin.
 
-```
-dealers-choice-bot [options]
+To remove a bot, select it in the player list and use **Kick**. Ban does the
+same thing for a bot.
 
-  --host <host>      Server host (default: 127.0.0.1)
-  --port <port>      Server port (default: 22777)
-  --nick <nick>      Bot nickname (default: Bot)
-```
+## Start the server with bots
 
-## Example
-
-Launch a bot on the same machine that the server is running on:
+Use the `--bots` option:
 
 ```sh
-DC_PASSWORD=... ./dealers-choice-bot --nick Bot1
+./dealers-choice-server --bots 2
 ```
+
+Or set the number in [server.conf](CONFIG.md):
+
+```
+bots = 2
+```
+
+The server adds bots only when it starts. After that, only an admin can add one.
+
+## When the table is full
+
+- A bot gives up its seat when a person wants to join. During a hand, the bot
+  folds and the new player watches until the next hand. The bot does not come
+  back by itself.
+- The server keeps the seat of a player who loses the connection. When an admin
+  adds a bot and no other seat is empty, the bot takes that seat. The player can
+  still join again, but starts with new coins.

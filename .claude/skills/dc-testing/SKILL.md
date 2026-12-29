@@ -223,8 +223,7 @@ Run from inside the build directory, which resolves `../data` for you:
 
 ```sh
 cd <builddir>
-./dealers-choice-server --port 22999 --verbose
-./dealers-choice-bot --host 127.0.0.1 --port 22999
+./dealers-choice-server --port 22999 --verbose --bots 2
 ```
 
 Server flags worth knowing: `--debug` (per-opcode trace), `--log-file PATH`,
@@ -320,10 +319,9 @@ Two things it needs on this machine:
   `grep -c 'Received action' "$SRVLOG"`. Bots act slowly, so expect tens of
   actions in 5 minutes, not thousands (38 in one such run); zero means the soak
   tested nothing.
-- **A static binary leaves the bot logs almost empty.** `stdbuf` works through
-  `LD_PRELOAD`, which a static binary ignores, so stdout stays block-buffered and
-  is lost when the bot is killed. To watch play, give it a terminal:
-  `script -qefc "./dealers-choice-bot ..." bot.log`.
+- **Bots are child processes of the server** and write to its log. List them with
+  `pgrep -P <server pid>`; the server log has each one's pid (`Started Bot1
+  (process N)`). With `--debug` they explain each decision.
 
 ## A server built with another compiler (Fil-C)
 

@@ -214,8 +214,14 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
   btn_ban->base.rect.x =
       btn_kick->base.rect.x + btn_kick->base.rect.w + g_layout_cfg.kick_ban_btn_gap;
   btn_ban->base.rect.y = g_layout.lobby.kick_y;
+  ButtonWidget_t *btn_add_bot =
+      button_widget_create_styled(_("Add bot"), &ROLE_ALT, font->fonts, (SDL_Keycode)0);
+  btn_add_bot->base.rect.x =
+      btn_ban->base.rect.x + btn_ban->base.rect.w + g_layout_cfg.kick_ban_btn_gap;
+  btn_add_bot->base.rect.y = g_layout.lobby.kick_y;
   ui_register(&registry, &btn_kick->base);
   ui_register(&registry, &btn_ban->base);
+  ui_register(&registry, &btn_add_bot->base);
 
   ButtonWidget_t *btn_quit_lobby =
       button_widget_create_styled("X", &ROLE_DANGER, font->fonts, (SDL_Keycode)0);
@@ -414,6 +420,10 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       btn_quit_lobby->base.hovered = SDL_PointInRect(&mouse_pos, &btn_quit_lobby->base.rect);
     btn_ban->base.hovered =
         btn_ban->interactive && SDL_PointInRect(&mouse_pos, &btn_ban->base.rect);
+    btn_add_bot->base.enabled = admin && n_clients < MAX_CLIENTS;
+    btn_add_bot->interactive = btn_add_bot->base.enabled;
+    btn_add_bot->base.hovered =
+        btn_add_bot->interactive && SDL_PointInRect(&mouse_pos, &btn_add_bot->base.rect);
 
     bool dealing_enabled = game_state->dealer_id == my_id && n_clients > 1;
     /* The server calls the deal off if too few players are left; without this
@@ -549,7 +559,11 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                 break;
               }
             }
-            if (selected_nick >= 0) {
+            if (btn_add_bot->interactive &&
+                SDL_PointInRect(&mouse_pos, &btn_add_bot->base.rect)) {
+              btn_add_bot->click.start_time = SDL_GetTicks();
+              send_add_bot(sock);
+            } else if (selected_nick >= 0) {
               if (btn_kick->interactive && SDL_PointInRect(&mouse_pos, &btn_kick->base.rect)) {
                 send_kick_player(sock, selected_nick);
                 selected_nick = -1;

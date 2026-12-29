@@ -53,8 +53,7 @@ enabled.
 
 ## Computer Opponents
 
-A headless rules-based bot (`dealers-choice-bot`) is available. See
-[docs/BOT.md](docs/BOT.md) for usage.
+The server can add bots to the table. See [docs/BOT.md](docs/BOT.md).
 
 ## Server
 

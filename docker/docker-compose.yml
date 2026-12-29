@@ -37,12 +37,8 @@ services:
     volumes:
       - "${DC_CONFIG_DIR:-dc_config}:/dc_config"
       - "${DC_OUTPUT_DIR:-dc_output}:/dc_output"
-    # No network_mode: the server joins the Compose PROJECT network, so the bot
-    # reaches it by service name (dealers-choice-server).
-    # Do NOT set `network_mode: bridge` here — that attaches the container to the
-    # default docker0 bridge, OFF the project network, where service-name DNS does
-    # not work, and the bot can no longer resolve the server. For a direct-IP VPS
-    # that needs host networking (so the server sees real client addresses, not
+    # No network_mode: the server joins the Compose PROJECT network. For a
+    # direct-IP VPS that needs host networking (so the server sees real client addresses, not
     # the docker gateway), layer the override file:
     #   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml ...
     # Publish the same port inside and out so the advertised port (= listen port,
@@ -52,7 +48,7 @@ services:
     # Long-lived daemon: restart on crash and after reboot, but honor a manual
     # `compose stop`. (For local dev you may prefer `no`.)
     restart: unless-stopped
-    # Opt-in, like the bot, so a bare `up` never auto-starts a server. Start it
+    # Opt-in, so a bare `up` never auto-starts a server. Start it
     # explicitly:
     #   docker compose --profile server up -d
     # Run unprivileged with no extra capabilities, so a compromised parser is an
@@ -66,38 +62,6 @@ services:
     logging: *dc_logging
     profiles:
       - server
-
-  # Optional bot(s) — not started by default.
-  #   docker compose --profile bot up
-  #   docker compose --profile bot up --scale dealers-choice-bot=3
-  # Connects to DC_BOT_HOST:DC_BOT_PORT (default: the server service on 22777).
-  # No dependency on the server service: start a server yourself (--profile
-  # server) or point DC_BOT_HOST/DC_BOT_PORT at an external one. If no server is
-  # reachable the bot just errors out and (per restart: on-failure) retries.
-  dealers-choice-bot:
-    image: ${DC_IMAGE:-ghcr.io/dealer-s-choice/dealers_choice:latest}
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    command: sh -c 'exec dealers-choice-bot --host "$$DC_BOT_HOST" --port "$$DC_BOT_PORT" $$DC_BOT_ARGS'
-    environment:
-      - DC_BOT_HOST=${DC_BOT_HOST:-dealers-choice-server}
-      # Defaults to DC_PORT, so reusing a per-instance env file (e.g. one with
-      # DC_PORT=22778) points the bot at that instance's server with no extra
-      # var. Set DC_BOT_PORT explicitly to target an external/off-instance server.
-      - DC_BOT_PORT=${DC_BOT_PORT:-${DC_PORT:-22777}}
-      - DC_BOT_ARGS=${DC_BOT_ARGS:-}
-      - DC_PASSWORD=${DC_PASSWORD}
-    user: "${DC_UID:-1000}:${DC_GID:-1000}"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    logging: *dc_logging
-    profiles:
-      - bot
-    # Restart only if the bot crashes — not when it exits cleanly (done/quit).
-    restart: on-failure
 
 # Named volumes used when DC_*_DIR is left unset (the default). Each Compose
 # project gets its own, so separate server instances don't share storage. The

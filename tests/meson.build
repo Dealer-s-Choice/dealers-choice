@@ -74,8 +74,8 @@ sodium_compat_env = environment(base_env)
 sodium_compat_env.set('DC_PORT', base_port.to_string())
 test('test_sodium_compat', sodium_compat_exe, env: sodium_compat_env)
 
-# The server and bot programs themselves, with no test client: two bots must log
-# in and be dealt a hand. The only test that runs them when gui=false.
+# The server with two bots and no test client: both must join and be dealt a
+# hand. The bots run in the server program itself.
 server_bot_env = environment(base_env)
 server_bot_env.set('DC_PORT', (base_port + 1).to_string())
 test(
@@ -83,7 +83,7 @@ test(
   files('server_bot.py'),
   env: server_bot_env,
   timeout: 180,
-  depends: [server_target, bot_target],
+  depends: [server_target],
 )
 
 # A player who leaves between the dealer's choice of game and the deal.
@@ -97,7 +97,7 @@ foreach who : ['dealer', 'other']
     args: [who],
     env: env,
     timeout: 180,
-    depends: [server_target, bot_target],
+    depends: [server_target],
   )
   port += 1
 endforeach
@@ -199,6 +199,7 @@ game_logic = [
   'betting_round',
   'texas_holdem',
   'raises',
+  'bots',
 ]
 
 foreach name : game_logic

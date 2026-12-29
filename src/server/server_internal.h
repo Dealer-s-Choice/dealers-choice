@@ -37,6 +37,7 @@
 
 #include <deckhandler.h>
 
+#include "game.h"
 #include "types.h"
 
 /* Outcome of a betting round: the winner id(s) the showdown awarded. */
@@ -51,9 +52,17 @@ typedef enum { LOOP_BREAK, LOOP_CONTINUE, LOOP_OK, LOOP_ERROR } ELoop_t;
 /* Classification of a message read from the turn player's socket. */
 typedef enum {
   TURN_MSG_ACTION,   /* MSG_PLAYER_ACTION — game action from the turn player */
-  TURN_MSG_KICK_BAN, /* MSG_KICK_PLAYER / MSG_BAN_PLAYER from the player on turn */
+  TURN_MSG_ADMIN,  /* an admin request (see is_admin_opcode) from the player on turn */
   TURN_MSG_DISCONNECT, /* connection closed or unrecognised data */
 } ETurnMsg_t;
+
+/* Connections that have been sent a close reason (see close_with_reason). */
+#define MAX_CLOSING_CLIENTS 16
+typedef struct ClosingList_t {
+  PendingClient_t conn[MAX_CLOSING_CLIENTS]; /* oldest first */
+  int count;
+  tcpme_set_t *set;
+} ClosingList_t;
 
 /* Outbound messaging (broadcast.c lives in server.c for now). */
 void broadcast_game_state(ArgsBroadcastGameState_t *args);
@@ -95,8 +104,12 @@ void remove_disconnected_player(ArgsBroadcastGameState_t *args, const int8_t id)
 /* The same, but tell the client why first. */
 void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const ECloseReason_t reason);
 void release_held_seat(ArgsBroadcastGameState_t *args, int8_t id);
-/* Every kick and ban goes through this, which checks that the sender is an admin
- * and that the target is seated. Removing the target broadcasts the game state. */
+bool is_admin_opcode(uint16_t opcode);
+/* target_id of an admin request that names no player, such as MSG_ADD_BOT. */
+#define NO_TARGET -1
+/* Every kick, ban and added bot goes through this, which checks that the sender
+ * is an admin and that the target, if there is one, is seated. Removing the
+ * target broadcasts the game state. */
 void handle_admin_request(ArgsBroadcastGameState_t *args, int8_t sender, uint16_t opcode,
                           int8_t target_id);
 bool handle_disconnections(ArgsBroadcastGameState_t *args);

@@ -31,10 +31,11 @@
 #include <string.h>
 
 #include <pokeval.h>
+#include <sodium.h>
 
+#include "bot.h"
 #include "dc_time.h"
 #include "game.h"
-#include "getlongopt.h"
 #include "globals.h"
 #include "net.h"
 #include "types.h"
@@ -233,9 +234,6 @@ static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size
   return n_discard;
 }
 
-#define BOT_DEFAULT_NICK "Bot"
-#define BOT_DEFAULT_HOST "127.0.0.1"
-#define BOT_DEFAULT_PORT 22777
 #define BOT_POLL_MS 10
 
 /*
@@ -375,75 +373,19 @@ static int compute_lowball_strength(const DH_Card *cards, int n) {
   return 2;
 }
 
-static void print_usage(const char *argv0) {
-  fprintf(stderr,
-          "Usage: %s [options]\n"
-          "  --host <host>   Server host (default: " BOT_DEFAULT_HOST ")\n"
-          "  --port <port>   Server port (default: %d)\n"
-          "  --nick <nick>   Bot nickname (default: " BOT_DEFAULT_NICK ")\n"
-          "  --verbose       Enable verbose debug output\n"
-          "\n"
-          "Set DC_PASSWORD in the environment to authenticate with a\n"
-          "password-protected server.\n",
-          argv0, BOT_DEFAULT_PORT);
-}
-
-int main(int argc, char *argv[]) {
-  const char *host = BOT_DEFAULT_HOST;
-  uint16_t port = BOT_DEFAULT_PORT;
-  const char *nick = BOT_DEFAULT_NICK;
-
-  enum { OPT_HOST = 1, OPT_PORT, OPT_NICK, OPT_HELP, OPT_VERBOSE };
-  static const glopt_option_t options[] = {
-      {"host", GLOPT_REQUIRED_ARG, OPT_HOST, 0}, {"port", GLOPT_REQUIRED_ARG, OPT_PORT, 0},
-      {"nick", GLOPT_REQUIRED_ARG, OPT_NICK, 0}, {"help", GLOPT_NO_ARG, OPT_HELP, 'h'},
-      {"verbose", GLOPT_NO_ARG, OPT_VERBOSE, 0}, {NULL, 0, 0, 0},
-  };
-  glopt_parser_t parser;
-  glopt_init(&parser, options);
-  int opt;
-  while ((opt = glopt_next(&parser, argc, argv)) != -1) {
-    switch (opt) {
-    case OPT_HOST:
-      host = parser.optarg;
-      break;
-    case OPT_PORT: {
-      unsigned long pv;
-      parse_unsigned(parser.optarg, UINT16_MAX, &pv);
-      port = (uint16_t)pv;
-      break;
-    }
-    case OPT_NICK:
-      nick = parser.optarg;
-      break;
-    case OPT_HELP:
-      print_usage(argv[0]);
-      return 0;
-    case OPT_VERBOSE:
-      verbose = true;
-      break;
-    default:
-      print_usage(argv[0]);
-      return 1;
-    }
-  }
-
-  pcg_srand_auto();
-
-  if (tcpme_init() != 0) {
-    dc_log(DC_LOG_ERROR, "tcpme_init failed: %s", tcpme_get_error());
-    return 1;
-  }
+int bot_run(const char *host, uint16_t port, const char *nick,
+            unsigned char token[RECONNECT_TOKEN_LEN]) {
+  /* Not pcg_srand_auto(): it goes by the clock, and bots started in the same
+   * second would all make the same choices. */
+  uint64_t seed[2];
+  randombytes_buf(seed, sizeof(seed));
+  pcg32_srandom_r(&rng, seed[0], seed[1]);
 
   SocketContext_t socket_ctx = {0};
-  const char *password = getenv("DC_PASSWORD");
-  if (!bot_connect(host, port, nick, password ? password : "", &socket_ctx)) {
-    dc_log(DC_LOG_ERROR, "Failed to connect to %s:%d", host, port);
-    tcpme_quit();
+  if (!bot_connect(host, port, nick, token, &socket_ctx)) {
+    dc_log(DC_LOG_ERROR, "%s: failed to join %s:%d", nick, host, port);
     return 1;
   }
-
-  printf("Connected to %s:%d as \"%s\"\n", host, port, nick);
 
   GameSettings_t game_settings = {0};
   {
@@ -456,7 +398,6 @@ int main(int argc, char *argv[]) {
     if (s != RECV_SUCCESS) {
       dc_log(DC_LOG_ERROR, "Failed to receive game settings");
       socket_cleanup(&socket_ctx);
-      tcpme_quit();
       return 1;
     }
   }
@@ -477,8 +418,7 @@ int main(int argc, char *argv[]) {
 
     ERecvStatus_t status = recv_game_state(&socket_ctx, &game_state, &client_state, my_id);
     if (status == RECV_ERROR) {
-      fputs("Connection lost\n", stderr);
-      break;
+      break; /* the server removed this bot, or stopped */
     }
 
     /* ---- Action delay timer (3–15 s) ---- */
@@ -980,6 +920,5 @@ int main(int argc, char *argv[]) {
   }
 
   socket_cleanup(&socket_ctx);
-  tcpme_quit();
   return 0;
 }

@@ -165,6 +165,10 @@ bool tcpme_get_peer_addr(tcpme_socket_t sock, char *buf, size_t buflen);
 // buf must be at least TCPME_ADDRPORTSTRLEN bytes. Returns false on failure.
 bool tcpme_get_local_addr(tcpme_socket_t sock, char *buf, size_t buflen);
 
+// Write only the IP address (no port) that sock is bound to into buf.
+// buf must be at least TCPME_ADDRSTRLEN bytes. Returns false on failure.
+bool tcpme_get_local_ip(tcpme_socket_t sock, char *buf, size_t buflen);
+
 // Write only the IP address (no port) of the peer into buf.
 // buf must be at least TCPME_ADDRSTRLEN bytes. Returns false on failure.
 bool tcpme_get_peer_ip(tcpme_socket_t sock, char *buf, size_t buflen);

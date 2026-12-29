@@ -45,7 +45,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 ; Executables
 Source: "..\..\_staging\{#AppExe}";              DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\_staging\dealers-choice-bot.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; Headless server. No Start Menu shortcut: it is a console program that takes
 ; flags (--conf, --port), so a bare double-click would only flash a window.
 Source: "..\..\_staging\dealers-choice-server.exe"; DestDir: "{app}"; Flags: ignoreversion

@@ -46,6 +46,8 @@
 #define GAME_PROTOCOL_VERSION 11
 
 /* Flags sent in GameProtocolHeader_t.flags */
+/* A bot started by the server. It sends the token it was given (see bots.h) as
+ * its reconnect claim, and after the token exchange only its nick. */
 #define PROTO_FLAG_BOT 0x01
 /* A registry health-check: the connector only verifies the server speaks the
  * DC protocol, then disconnects. The server completes the handshake without
@@ -107,6 +109,7 @@ typedef enum {
   MSG_COMPLETE_CHECK_FOLD = 0x0012, // Bring-in player's second turn: complete or check
   MSG_ACTION_ANNOUNCE = 0x0013,     // A player's action, as a code the client translates (#74)
   MSG_CLOSE_REASON = 0x0014,        // Why the server is about to close: one ECloseReason_t byte
+  MSG_ADD_BOT = 0x0015,             // Admin asks for another bot
 } EMsgOpcode_t;
 
 /* Why a connection ended or could not be made. */
@@ -243,8 +246,8 @@ int authenticate_with_server(tcpme_socket_t sock, const char *password);
 bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONNECT_TOKEN_LEN],
                   SocketContext_t *out);
 
-bool bot_connect(const char *host_str, uint16_t port, const char *nick, const char *password,
-                 SocketContext_t *out);
+bool bot_connect(const char *host_str, uint16_t port, const char *nick,
+                 unsigned char token[RECONNECT_TOKEN_LEN], SocketContext_t *out);
 
 int send_player_action(ClientState_t *client_state, tcpme_socket_t sock, uint8_t action,
                        uint32_t amount);

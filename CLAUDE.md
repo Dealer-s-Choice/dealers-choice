@@ -70,9 +70,10 @@ competitive**. This steers which features are worth building:
 
 ## Architecture
 
-**Client-server** networked game, split across three binaries that talk over
-TCP: the GUI client (`dealers-choice`), a headless server
-(`dealers-choice-server`), and a headless bot (`dealers-choice-bot`). The GUI is
+**Client-server** networked game, split across two binaries that talk over
+TCP: the GUI client (`dealers-choice`) and a headless server
+(`dealers-choice-server`). Bots are child processes of the server
+(`src/server/bots.c`) that join over TCP with a one-time token. The GUI is
 a **client only** — it no longer hosts a server (the old `--server` mode is a
 deprecation stub; see "headless server binary name" below). Sources live under
 `src/{game,net,server,ui}/` by area, with the SDL-free logic in `libdc_core`.
@@ -83,12 +84,12 @@ Meson builds the local libs bottom-up:
 
 1. **tcpme_lib** (`src/tcpme/`) — cross-platform TCP socket abstraction (POSIX + Winsock). Exposed as `tcpme_dep` and merged into `shared_dep`. Note: tcpme was written almost entirely by an LLM, which is a potential concern for correctness and security.
    - **Working on tcpme? See the `tcpme` skill** (`.claude/skills/tcpme/`): the design contract (keep it generic — *mechanism*, not *policy*; expose a knob and let DC own the value, e.g. `tcpme_set_timeout(ms)` with DC's `SOCKET_IO_TIMEOUT_MS`), the POSIX↔Winsock traps, and an audit checklist for the LLM-written, internet-facing code.
-2. **`libdc_core`** (`dc_core_dep`) — the **SDL-free** core: game rules, protocol/serialization, and the server engine (`common_src` = `src/{game,net,server}` + core root files). No SDL, ttf, image, or audio. Linked by all three binaries.
+2. **`libdc_core`** (`dc_core_dep`) — the **SDL-free** core: game rules, protocol/serialization, and the server engine (`common_src` = `src/{game,net,server}` + core root files). No SDL, ttf, image, or audio. Linked by both binaries.
 3. **`_lib` ("game")** (`game_dep`) — the GUI library: rendering, widgets, menus (`gui_src` = `src/ui/` + `widgets_src`), adding SDL2/ttf/image + miniaudio on top of `dc_core_dep`.
 
-Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-bot` = `bot.c` + `dc_core_dep`; `dealers-choice-server` = `src/server/server_main.c` + `dc_core_dep`.
+Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-server` = `src/server/server_main.c` + `dc_core_dep`.
 
-**Why the split:** the bot and server binaries must link **no SDL at all**, so anything pulling in SDL/ttf/image/audio belongs in `src/ui/` (the GUI lib), never in `libdc_core`. When adding a source file, decide: shared game/protocol/server logic → an area dir under `src/{game,net,server}`; GUI-only → `src/ui/` (`ui_src`) or `src/widgets/`.
+**Why the split:** the server binary must link **no SDL at all**, so anything pulling in SDL/ttf/image/audio belongs in `src/ui/` (the GUI lib), never in `libdc_core`. When adding a source file, decide: shared game/protocol/server logic → an area dir under `src/{game,net,server}`; GUI-only → `src/ui/` (`ui_src`) or `src/widgets/`.
 
 ### Key source files
 
@@ -106,7 +107,8 @@ Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-bot` = `bot.
 | `src/server/server_main.c` | Headless `dealers-choice-server` entry point |
 | `src/net/net.c` | Protobuf-c serialization/deserialization, magic-byte framing |
 | `src/game/game.c` | Poker variant definitions + shared game model |
-| `src/bot.c` | Headless bot (links `libdc_core` only) |
+| `src/server/bots.c` | Starts, replaces and removes bot processes |
+| `src/bot.c` | What a bot process does: join, then play by rules |
 | `src/dc_config.c` | canfigger-based config file handling |
 | `src/types.h` | Canonical type definitions (`Player_t`, `GameState_t`, `EPlayerAction_t`, etc.) |
 

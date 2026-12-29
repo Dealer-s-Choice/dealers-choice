@@ -126,6 +126,7 @@ const ConfigEntry server_config_entries[] = {
      offsetof(ServerConfig_t, max_connections_per_minute), sizeof(uint32_t)},
     {"max_connections_per_ip", CFG_TYPE_UINT32, "0",
      offsetof(ServerConfig_t, max_connections_per_ip), sizeof(uint32_t)},
+    {"bots", CFG_TYPE_UINT8, "0", offsetof(ServerConfig_t, bots), sizeof(uint8_t)},
     {0}};
 
 const size_t player_config_entry_count = ARRAY_SIZE(player_config_entries) - 1;
@@ -479,6 +480,13 @@ ServerConfig_t get_server_config(Path_t *path, const CliArgs_t *cli_args) {
   config.end_of_game_timeout_ms *= 1000;
   config.action_timeout_ms *= 1000;
   config.dealer_timeout_ms *= 1000;
+
+  if (cli_args->bots_given)
+    config.bots = cli_args->bots;
+  if (config.bots > MAX_CLIENTS) {
+    dc_log(DC_LOG_WARN, "bots = %u: there are only %d seats", config.bots, MAX_CLIENTS);
+    config.bots = MAX_CLIENTS;
+  }
 
   // DC_PASSWORD env var takes precedence over server.conf
   const char *env_pw = getenv("DC_PASSWORD");

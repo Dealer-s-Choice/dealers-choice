@@ -101,16 +101,15 @@ chmod +x "$WORKDIR/get-debloated-pkgs"
 wget --retry-connrefused --retry-on-http-error=429,500,502,503,504 --tries=30 "$SHARUN" -O "$WORKDIR/quick-sharun"
 chmod +x "$WORKDIR/quick-sharun"
 
-# Deploy the three installed binaries -- the GUI client plus the headless
-# server and bot -- so one AppImage can host/join/bot a game. (The registry is
+# Deploy both installed binaries -- the GUI client and the headless server -- so
+# one AppImage can host and join a game. (The registry is
 # not among them: this build passes no -Dregistry, so it is never built.)
 # The GUI stays the default launch (the bundled .desktop's Exec=dealers-choice);
-# the others run via sharun's argv0 dispatch. quick-sharun auto-bundles the
+# the server runs via sharun's argv0 dispatch. quick-sharun auto-bundles the
 # data and locale and patches the hardcoded /usr paths. Then turn the AppDir
 # into a DwarFS AppImage.
 ./quick-sharun /usr/bin/dealers-choice \
-  /usr/bin/dealers-choice-server \
-  /usr/bin/dealers-choice-bot
+  /usr/bin/dealers-choice-server
 ./quick-sharun --make-appimage
 
 ls -lh "$OUTPATH"

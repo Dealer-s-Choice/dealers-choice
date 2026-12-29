@@ -776,8 +776,8 @@ fail:
   return false;
 }
 
-bool bot_connect(const char *host_str, uint16_t port, const char *nick, const char *password,
-                 SocketContext_t *out) {
+bool bot_connect(const char *host_str, uint16_t port, const char *nick,
+                 unsigned char token[RECONNECT_TOKEN_LEN], SocketContext_t *out) {
   tcpme_socket_t sock = tcpme_connect(host_str, port);
   if (!tcpme_socket_valid(sock)) {
     dc_log(DC_LOG_ERROR, "Failed to connect: %s", tcpme_get_error());
@@ -785,18 +785,12 @@ bool bot_connect(const char *host_str, uint16_t port, const char *nick, const ch
   }
   tcpme_set_timeout(sock, SOCKET_IO_TIMEOUT_MS);
 
-  /* Bots never reclaim a seat, so they claim nothing and forget the token. */
-  unsigned char token[RECONNECT_TOKEN_LEN] = {0};
+  /* Bots never reclaim a seat, so the token that comes back is forgotten. */
   SocketContext_t session = {0};
   const bool opened = open_session(sock, PROTO_FLAG_BOT, token, &session);
-  sodium_memzero(token, sizeof token);
+  sodium_memzero(token, RECONNECT_TOKEN_LEN);
   if (!opened)
     return false;
-
-  if (authenticate_with_server(sock, password ? password : "") < 0) {
-    dc_log(DC_LOG_ERROR, "Authentication failed");
-    goto fail;
-  }
 
   {
     uint16_t len = (uint16_t)strlen(nick);

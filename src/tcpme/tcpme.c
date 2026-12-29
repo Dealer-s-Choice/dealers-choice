@@ -638,6 +638,10 @@ bool tcpme_get_local_addr(tcpme_socket_t sock, char *buf, size_t buflen) {
   return query_addr(sock, true, true, buf, buflen);
 }
 
+bool tcpme_get_local_ip(tcpme_socket_t sock, char *buf, size_t buflen) {
+  return query_addr(sock, true, false, buf, buflen);
+}
+
 bool tcpme_get_peer_ip(tcpme_socket_t sock, char *buf, size_t buflen) {
   return query_addr(sock, false, false, buf, buflen);
 }

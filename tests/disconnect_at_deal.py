@@ -10,7 +10,8 @@ if that player was the dealer, neither did collecting the ante.
 """
 
 import os
-import subprocess
+import re
+import signal
 import sys
 import tempfile
 import time
@@ -39,37 +40,26 @@ def main():
     port = int(os.environ["DC_PORT"])
     # The first bot to join is the first dealer.
     victim = {"dealer": 0, "other": 1}[sys.argv[1]]
-    # The server only accepts bots when it has a password.
-    password = {"DC_PASSWORD": "smoke-test"}
 
     with tempfile.TemporaryDirectory() as tmp:
         log = os.path.join(tmp, "server.log")
-        procs = [start_server(build_root, port, ["--debug", "--log-file", log], password)]
+        server = start_server(build_root, port, ["--bots", "3", "--debug", "--log-file", log])
         try:
-            bots = []
-            for i in range(3):
-                bots.append(
-                    subprocess.Popen(
-                        [os.path.join(build_root, "dealers-choice-bot"),
-                         "--port", str(port), "--nick", f"Bot{i}"],
-                        stdout=sys.stderr,
-                        stderr=sys.stderr,
-                        env=dict(os.environ, **password),
-                    )
-                )
-                procs.append(bots[-1])
-                wait_for(log, f"slot {i} taken", JOIN_TIMEOUT_S)
+            wait_for(log, "slot 2 taken", JOIN_TIMEOUT_S)
+            # Bots start one after the other, so they are in the order of their seats.
+            with open(log, encoding="utf-8", errors="replace") as f:
+                pids = re.findall(r"Started Bot\d+ \(process (\d+)\)", f.read())
 
             chosen = wait_for(log, "Dealer selected game", CHOOSE_TIMEOUT_S)
-            bots[victim].kill()
+            # Windows has no SIGKILL; os.kill ends the process there with SIGTERM.
+            os.kill(int(pids[victim]), getattr(signal, "SIGKILL", signal.SIGTERM))
             # The first prompt comes after the ante and the deal.
             prompt = wait_for(log, "sent action-prompt", DEAL_TIMEOUT_S, chosen)
             gone = wait_for(log, f"Client {victim} disconnected", DEAL_TIMEOUT_S, chosen)
             if gone > prompt:
                 sys.exit("FAIL: the player left after the deal, so this run tested nothing")
         finally:
-            for proc in reversed(procs):
-                cleanup(proc)
+            cleanup(server)
 
     print("the hand started without the player who left")
 

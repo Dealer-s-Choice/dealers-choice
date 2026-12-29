@@ -40,6 +40,7 @@
 
 #include <sodium.h>
 
+#include "bots.h"
 #include "cli.h"
 #include "config.h"
 #include "game.h"
@@ -47,6 +48,12 @@
 #include "util.h"
 
 int main(int argc, char *argv[]) {
+#ifdef _WIN32
+  int exit_code;
+  if (bots_run_child(argc, argv, &exit_code))
+    return exit_code;
+#endif
+
 #ifdef ENABLE_NLS
   char *locale_dir = getenv("DEALERSCHOICE_LOCALEDIR");
   if (!locale_dir)

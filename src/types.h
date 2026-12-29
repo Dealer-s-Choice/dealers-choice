@@ -150,8 +150,14 @@ typedef struct {
   uint32_t held_since; /* dc_get_ticks() when the hold began; orders evictions */
 } HeldSeat_t;
 
+struct BotProc_t;
+struct Bots_t;
+
 typedef struct PendingClient_t {
   tcpme_socket_t sock;
+  bool ready_to_join; /* the header and the claim below have been read */
+  unsigned char claim[RECONNECT_TOKEN_LEN];
+  const struct BotProc_t *bot; /* the bot whose token this was, or NULL */
   uint32_t deadline; /* dc_get_ticks() value past which the connection is closed */
 } PendingClient_t;
 
@@ -203,6 +209,7 @@ typedef struct {
    * must present to reclaim it. */
   HeldSeat_t *held;
   unsigned char (*session_token)[RECONNECT_TOKEN_LEN];
+  struct Bots_t *bots; /* see bots.h */
 } ArgsBroadcastGameState_t;
 
 struct GameChoice_t;

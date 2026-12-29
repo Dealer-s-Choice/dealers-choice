@@ -4,22 +4,13 @@
 # -f:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml \
-#     --profile server [--profile bot] up -d
+#     --profile server up -d
 #
 # Notes:
 #  - Under host mode the published `ports:` from the base file are ignored (a
 #    harmless compose warning); the server binds the host's ports directly.
-#  - Service-name DNS does NOT span the host network stack, so the bot reaches
-#    the server on localhost here, not "dealers-choice-server".
 #  - Do NOT use this where the cloud NATs the public IP externally (Oracle/OCI):
 #    the base project-network setup works there and keeps container isolation.
 services:
   dealers-choice-server:
     network_mode: host
-
-  dealers-choice-bot:
-    network_mode: host
-    environment:
-      # On the host stack the bot can't resolve the service name; reach the
-      # co-located server on localhost (still overridable via DC_BOT_HOST).
-      - DC_BOT_HOST=${DC_BOT_HOST:-127.0.0.1}

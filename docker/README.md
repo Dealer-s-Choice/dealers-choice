@@ -13,15 +13,14 @@ systemd service.
 
 You need Docker and the Compose plugin.
 
-Each service (server, bot) is opt-in. A plain `docker compose up`
-starts nothing. You choose what to run with `--profile`.
+The server is opt-in. A plain `docker compose up` starts nothing.
 
 1. Copy the example settings file and edit it:
 
        cp env.example .env
 
-   At a minimum, set `DC_PASSWORD`. The server needs a password before any
-   client (or bot) can join.
+   Set `DC_PASSWORD` if you want to be an admin on your server. Players do not
+   need the password to join.
 
 2. Start the server in this directory:
 
@@ -33,19 +32,16 @@ starts nothing. You choose what to run with `--profile`.
 
 ### Settings (`.env`)
 
-All settings are optional except `DC_PASSWORD`. See `env.example`.
+All settings are optional. See `env.example`.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `DC_PASSWORD` | Password clients must use to join. **Required.** | (none) |
+| `DC_PASSWORD` | A player who joins with this password is an admin. | (none) |
 | `DC_PORT` | Host port the server is published on. | `22777` |
 | `DC_IMAGE` | Container image to run. | `ghcr.io/dealer-s-choice/dealers_choice:latest` |
 | `DC_CONFIG_DIR` | Host folder mounted at `/dc_config` (put `server.conf` here). | (none) |
 | `DC_OUTPUT_DIR` | Host folder mounted at `/dc_output` where the server writes its logs. | (none) |
 | `DC_EXTRA_ARGS` | Extra command-line options for the server. | (none) |
-| `DC_BOT_HOST` | Server the bot connects to. Only used by the `bot` profile. | `dealers-choice-server` |
-| `DC_BOT_PORT` | Port the bot connects to. Only used by the `bot` profile. | `DC_PORT` |
-| `DC_BOT_ARGS` | Extra command-line options for the bot. Only used by the `bot` profile. | (none) |
 
 The server writes a hand log and a results log automatically. They are named by
 `DC_PORT` and placed under the `/dc_output` mount:
@@ -71,23 +67,10 @@ version tag (replace `vX.Y.Z` with a real version from the releases page):
 
 ### Bots (optional)
 
-The Compose file can also run one or more bots. Bots are not started by
-default, and they do not start a server for you.
+To start the server with [bots](../docs/BOT.md) at the table, add `--bots` to
+the server options:
 
-To start a server and a bot together, give both profiles:
-
-    docker compose --profile server --profile bot up -d
-
-To run several bots at once:
-
-    docker compose --profile bot up -d --scale dealers-choice-bot=3
-
-By default a bot connects to the `dealers-choice-server` service on `DC_PORT`
-(so reusing a per-instance env file points the bot at that instance's server).
-To point it at a different server (for example one already running, or an
-external host), set `DC_BOT_HOST` and `DC_BOT_PORT`. The bot has no built-in
-dependency on the server. If no server is reachable, the bot exits with an error
-and is restarted, so start a server first or point the bot at a running one.
+    DC_EXTRA_ARGS=--bots 2
 
 ## systemd (without Docker)
 

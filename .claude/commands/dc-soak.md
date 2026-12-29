@@ -9,8 +9,8 @@ Run a short sanitized soak of the server (sustained play + bot churn + the
 Run it backgrounded (the phases take minutes):
 
 ```sh
-DC_BUILD=$PWD/_build_asan DC_PORT=24905 DC_PASSWORD=soak \
-  P1_BOTS=2 P1_MIN=3 P2_BOTS=3 P2_MIN=2 P3_ROUNDS=3 \
+DC_BUILD=$PWD/_build_asan DC_PORT=24905 \
+  BOTS=3 P1_MIN=2 P2_MIN=2 P3_ROUNDS=3 \
   LOG=/tmp/dc_soak.log SRVLOG=/tmp/dc_soak_srv.log \
   bash scripts/soak.sh
 ```

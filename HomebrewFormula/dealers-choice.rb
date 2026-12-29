@@ -43,7 +43,6 @@ class DealersChoice < Formula
   # The client is a GUI program; --version is handled before SDL starts, so it
   # is the one thing that runs on a headless runner.
   test do
-    assert_path_exists bin/"dealers-choice-bot"
     output = shell_output("#{bin}/dealers-choice --version")
     assert_match "Dealer's Choice", output
     assert_match version.to_s, output

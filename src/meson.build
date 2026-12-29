@@ -18,6 +18,7 @@ endif
 
 # Core sources kept at src/ root (each area subdir defines its own *_src below).
 core_root_src = files(
+  'bot.c',
   'cli.c',
   'dc_config.c',
   'reconnect_store.c',
@@ -34,11 +35,11 @@ subdir('game')
 subdir('server')
 subdir('ui')
 
-# Sources shared by the GUI client and the bot (the headless core).
+# Sources shared by the GUI client and the server (the headless core).
 common_src = core_root_src + net_src + game_src + server_src
 
 # GUI-only sources: everything that pulls in SDL2_ttf or SDL2_image, kept out
-# of the bot so its binary stays free of those libraries.
+# of the server so its binary stays free of those libraries.
 gui_src = ui_src
 
 subdir('deckhandler')

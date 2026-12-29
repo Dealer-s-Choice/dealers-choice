@@ -210,9 +210,9 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
     if (opcode == MSG_PING_RESPONSE)
       continue;
 
-    if (opcode == MSG_KICK_PLAYER || opcode == MSG_BAN_PLAYER) {
-      if (msg_size > OPCODE_SIZE)
-        handle_admin_request(args, id, opcode, (int8_t)buffer[OPCODE_SIZE]);
+    if (is_admin_opcode(opcode)) {
+      handle_admin_request(args, id, opcode,
+                           msg_size > OPCODE_SIZE ? (int8_t)buffer[OPCODE_SIZE] : NO_TARGET);
       continue;
     }
 
@@ -470,8 +470,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
           int8_t kb_target = -1;
           ETurnMsg_t msg_type =
               recv_turn_player_msg(args->clients[turn->id], &action, &kb_opcode, &kb_target);
-          if (msg_type == TURN_MSG_KICK_BAN) {
-            /* A kick/ban instead of a game action: keep waiting for the action. */
+          if (msg_type == TURN_MSG_ADMIN) {
+            /* Not a game action: keep waiting for one. */
             handle_admin_request(args, turn->id, kb_opcode, kb_target);
             continue;
           } else if (msg_type == TURN_MSG_ACTION) {

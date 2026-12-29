@@ -90,6 +90,7 @@ int send_game_select(tcpme_socket_t sock, uint8_t game_type, bool deuces_wild);
 
 int send_kick_player(tcpme_socket_t sock, int8_t target_id);
 int send_ban_player(tcpme_socket_t sock, int8_t target_id);
+int send_add_bot(tcpme_socket_t sock);
 
 bool get_game_select_payload(uint8_t *buffer, const uint32_t size, const int client_id,
                              GameSelectPayload_t *out);

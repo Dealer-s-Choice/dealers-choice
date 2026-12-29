@@ -2,10 +2,8 @@
  * card back is legal on the wire, so a hostile server can deal them to the bot
  * in a draw game; they must not be counted. */
 
-/* bot.c is a program, so take its static function by including it. */
-#define main bot_main
+/* For its static function. */
 #include "../src/bot.c"
-#undef main
 
 #include "00_test.h"
 

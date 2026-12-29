@@ -60,6 +60,7 @@ typedef struct ServerConfig_t {
   char password[256];
   uint32_t max_connections_per_minute;
   uint32_t max_connections_per_ip;
+  uint8_t bots; /* bots to start with */
 } ServerConfig_t;
 
 #define SIZEOF_HOTKEY_NAME 16

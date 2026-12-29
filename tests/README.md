@@ -249,7 +249,7 @@ registry listed in `data/server.conf`; it is the only opt-out — the old
 `DC_DISABLE_PUBLISH` env variable was removed. The flag is undocumented in
 `--help` but still implemented for exactly this use.)
 
-For a fully-automated repro, run **two bots** (they auto-deal/play) instead of a
+For a fully-automated repro, add `--bots 2` (they auto-deal/play) instead of a
 manual GUI client.
 
 ### gcc -Werror before calling a branch CI-ready
@@ -269,8 +269,8 @@ churn, and the 0-player showdown path, with ASan/UBSan armed to abort on the
 first violation. `DC_REPO` defaults to the repo root, so it works from any
 clone/worktree. Override the phase lengths for a ~5-minute run:
 
-    DC_BUILD=$PWD/_build_asan DC_PORT=24770 DC_PASSWORD=x \
-      P1_BOTS=2 P1_MIN=3 P2_BOTS=3 P2_MIN=2 P3_ROUNDS=3 \
+    DC_BUILD=$PWD/_build_asan DC_PORT=24770 \
+      BOTS=3 P1_MIN=2 P2_MIN=2 P3_ROUNDS=3 \
       LOG=/tmp/soak.log bash scripts/soak.sh
 
 **Verify by reading the log, not the exit code.** A real pass ends with
@@ -301,12 +301,8 @@ When running binaries by hand (not via `meson test` / `game_logic.py`):
   finds `data/`; running `./_build_asan/dealers-choice` from the repo root fails
   with "Unable to find data". Either `cd` into the build dir or set
   `DEALERSCHOICE_DATADIR=$PWD/data`. (The `../data` lookup is a pre-release hack.)
-- **Bots need a password, not `---test`:** `dealers-choice-bot` only joins a
-  server that has a password set — export `DC_PASSWORD` for the server *and* each
-  bot. Do **not** use `---test` (it skips the server's auth handshake while the
-  bot still performs it, desyncing the connection; the server logs "Invalid
-  message size"). `---test` is for the C test-client in `game_logic.py`, not the
-  bot binary.
+- **Bots:** only the server can start them (`--bots N`, or an admin's Add bot
+  button). They are its child processes and write to its log.
 - **`gen_protobuf` is a manual target:** `-Dgen_protobuf=true` only adds a
   `gen-proto` run-target; it does not regenerate on a `.proto` change. After
   editing `dc_protocol.proto`, run `meson compile -C _build_… gen-proto` first.

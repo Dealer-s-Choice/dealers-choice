@@ -31,6 +31,7 @@
 #include <errno.h>
 #include <time.h>
 
+#include "bots.h"
 #include "dc_config.h"
 #include "dc_time.h"
 #include "game.h"
@@ -548,6 +549,7 @@ void broadcast_turn_id(const ArgsBroadcastGameState_t *args) {
  * where size = 2 + len(payload). The opcode tells the payloads apart:
  *   MSG_PLAYER_ACTION                  [action:1][amount:4 BE]
  *   MSG_KICK_PLAYER / MSG_BAN_PLAYER   [target_id:1]
+ *   MSG_ADD_BOT                        (none)
  */
 ETurnMsg_t recv_turn_player_msg(tcpme_socket_t sock, PlayerActionMsg_t *out_action,
                                 uint16_t *out_kb_opcode, int8_t *out_target_id) {
@@ -590,12 +592,10 @@ ETurnMsg_t recv_turn_player_msg(tcpme_socket_t sock, PlayerActionMsg_t *out_acti
       return TURN_MSG_ACTION;
     }
 
-    if (opcode == MSG_KICK_PLAYER || opcode == MSG_BAN_PLAYER) {
-      if (size < 3)
-        return TURN_MSG_DISCONNECT;
+    if (is_admin_opcode(opcode)) {
       *out_kb_opcode = opcode;
-      *out_target_id = (int8_t)buf[2];
-      return TURN_MSG_KICK_BAN;
+      *out_target_id = size > OPCODE_SIZE ? (int8_t)buf[OPCODE_SIZE] : NO_TARGET;
+      return TURN_MSG_ADMIN;
     }
 
     dc_log(DC_LOG_WARN, "[recv_turn_player_msg] Unrecognised opcode 0x%04X", opcode);
@@ -668,13 +668,6 @@ static void reset_players(GameState_t *game_state) {
 
 /* A connection gets this long to read its close reason and hang up. */
 #define CLOSING_DEADLINE_MS 2000
-#define MAX_CLOSING_CLIENTS 16
-
-typedef struct ClosingList_t {
-  PendingClient_t conn[MAX_CLOSING_CLIENTS]; /* oldest first */
-  int count;
-  tcpme_set_t *set;
-} ClosingList_t;
 
 static void closing_remove(ClosingList_t *closing, int idx) {
   tcpme_del_socket(closing->set, closing->conn[idx].sock);
@@ -750,7 +743,11 @@ void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const EClose
     return;
   }
 
-  dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s", id, id, p->nick);
+  const bool is_bot = args->bots->seated[id];
+  if (is_bot)
+    dc_log(DC_LOG_INFO, "Client %d disconnected (%s)", id, p->nick);
+  else
+    dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s", id, id, p->nick);
   if (reason == CLOSE_REASON_NONE)
     tcpme_close(args->clients[id]);
   else
@@ -771,8 +768,11 @@ void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const EClose
      This runs only for an established client: join-time rejections go through
      do_socket_cleanup instead, so there is no need to test for a completed
      join here. kick/ban release the hold right after this returns, since a
-     removed player must not be able to reclaim the seat. */
-  {
+     removed player must not be able to reclaim the seat. A bot never comes
+     back, so nothing is held for one. */
+  if (is_bot) {
+    args->bots->seated[id] = false;
+  } else {
     HeldSeat_t *h = &args->held[id];
     h->active = true;
     memcpy(h->token, args->session_token[id], RECONNECT_TOKEN_LEN);
@@ -838,8 +838,7 @@ static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   if (args->ban_count < (int)(sizeof(args->ban_list) / sizeof(args->ban_list[0]))) {
     char ip_str[TCPME_ADDRSTRLEN];
     if (tcpme_get_peer_ip(args->clients[id], ip_str, sizeof(ip_str))) {
-      strncpy(args->ban_list[args->ban_count], ip_str, TCPME_ADDRSTRLEN - 1);
-      args->ban_list[args->ban_count][TCPME_ADDRSTRLEN - 1] = '\0';
+      snprintf(args->ban_list[args->ban_count], TCPME_ADDRSTRLEN, "%s", ip_str);
       args->ban_count++;
       dc_log(DC_LOG_WARN, "Banned IP: %s", ip_str);
     }
@@ -852,16 +851,27 @@ static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
   dc_log(DC_LOG_INFO, "Seat %d released: player was banned", id);
 }
 
+bool is_admin_opcode(uint16_t opcode) {
+  return opcode == MSG_KICK_PLAYER || opcode == MSG_BAN_PLAYER || opcode == MSG_ADD_BOT;
+}
+
 void handle_admin_request(ArgsBroadcastGameState_t *args, int8_t sender, uint16_t opcode,
                           int8_t target_id) {
   if (!args->game_state->player[sender].is_admin)
     return;
+  if (opcode == MSG_ADD_BOT) {
+    bots_add(args);
+    return;
+  }
   if (target_id < 0 || target_id >= MAX_CLIENTS || !args->slot_taken[target_id])
     return;
   if (target_id == sender) /* admin can't kick/ban themselves */
     return;
 
-  if (opcode == MSG_KICK_PLAYER)
+  /* A ban goes by address, and a bot has the address of the server's computer,
+   * so banning one would shut out the players there. */
+  const bool is_bot = args->bots->seated[target_id];
+  if (opcode == MSG_KICK_PLAYER || (is_bot && opcode == MSG_BAN_PLAYER))
     kick_player(args, target_id);
   else if (opcode == MSG_BAN_PLAYER)
     ban_player(args, target_id);
@@ -924,8 +934,7 @@ bool handle_disconnections(ArgsBroadcastGameState_t *args) {
       }
     }
 
-    if (payload_len >= 1)
-      handle_admin_request(args, i, opcode, (int8_t)payload[0]);
+    handle_admin_request(args, i, opcode, payload_len >= 1 ? (int8_t)payload[0] : NO_TARGET);
   }
   return someone_disconnected;
 }
@@ -1308,20 +1317,109 @@ static void service_registry_publish(ArgsBroadcastGameState_t *args) {
   }
 }
 
-static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_socket_t new_client);
+static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
+                                       const PendingClient_t *client);
 
-/* Close the connection and return true if its IP is on the ban list. */
-static bool reject_if_banned(ArgsBroadcastGameState_t *args, tcpme_socket_t sock) {
+/* Return true, and say so in the log, if its IP is on the ban list. */
+static bool is_banned(const ArgsBroadcastGameState_t *args, tcpme_socket_t sock) {
   char ip_str[TCPME_ADDRSTRLEN] = "";
   tcpme_get_peer_ip(sock, ip_str, sizeof(ip_str));
   for (int b = 0; b < args->ban_count; b++) {
     if (strcmp(args->ban_list[b], ip_str) == 0) {
       dc_log(DC_LOG_WARN, "Rejected connection: banned (from %s)", ip_str);
-      close_with_reason(args, sock, CLOSE_REASON_BANNED, true);
       return true;
     }
   }
   return false;
+}
+
+/* A seat for someone who is joining: one that is neither taken nor held, or else
+ * the one that has been held the longest. Returns -1 if there is none. */
+static int8_t find_seat(const ArgsBroadcastGameState_t *args) {
+  for (int8_t i = 0; i < MAX_CLIENTS; i++)
+    if (!args->slot_taken[i] && !args->held[i].active)
+      return i;
+
+  /* Every seat is taken or held, and someone is here now wanting to play. A hold
+     reserves a seat, it does not owe it: turning away a player who is present
+     to keep a seat warm for one who is not is the wrong way round, and on a
+     five-seat table two holds would otherwise show the table as full. Absent
+     the longest is the best guess at least likely to return. */
+  const uint32_t now = dc_get_ticks();
+  int8_t oldest = -1;
+  for (int8_t i = 0; i < MAX_CLIENTS; i++) {
+    /* Ages, not times: dc_get_ticks() wraps about every 49 days. */
+    if (args->slot_taken[i])
+      continue;
+    if (oldest == -1 || now - args->held[i].held_since > now - args->held[oldest].held_since)
+      oldest = i;
+  }
+  return oldest;
+}
+
+/* Read the protocol header and the claim of a parked connection. Returns false
+ * if it is not to be seated. */
+static bool read_join_request(ArgsBroadcastGameState_t *args, PendingClient_t *client) {
+  /* A registry verify probe (PROTO_FLAG_PROBE) completes the handshake and
+   * disconnects without taking a slot or logging connect/nickname noise -- so it
+   * succeeds even when the server is full (#33). */
+  uint8_t proto_flags = 0;
+  if (recv_and_validate_protocol_header(client->sock, &proto_flags) != 0 ||
+      (proto_flags & PROTO_FLAG_PROBE))
+    return false;
+
+  /* The reconnect claim comes before the seat is chosen, because it decides
+     WHICH seat: a returning player must get their own back, not the next free
+     one. A bot sends its token here. */
+  if (recv_reconnect_token(client->sock, client->claim) != 0) {
+    dc_log(DC_LOG_WARN, "Failed to receive reconnect token");
+    return false;
+  }
+
+  if (proto_flags & PROTO_FLAG_BOT) {
+    client->bot = bots_take_token(args->bots, client->claim);
+    if (!client->bot) {
+      char ip_str[TCPME_ADDRSTRLEN] = "";
+      tcpme_get_peer_ip(client->sock, ip_str, sizeof(ip_str));
+      dc_log(DC_LOG_WARN, "Rejected a bot that this server did not start (from %s)", ip_str);
+      return false;
+    }
+  }
+  client->ready_to_join = true;
+  return true;
+}
+
+/* The held seat that this claim is for, or -1. */
+static int8_t find_claimed_seat(const ArgsBroadcastGameState_t *args,
+                                const unsigned char claim[RECONNECT_TOKEN_LEN]) {
+  if (reconnect_token_is_zero(claim))
+    return -1;
+  for (int8_t i = 0; i < MAX_CLIENTS; i++)
+    /* sodium_memcmp, not memcmp: the comparison is against a secret and must
+       not leak how much of it matched via timing. */
+    if (args->held[i].active &&
+        sodium_memcmp(args->held[i].token, claim, RECONNECT_TOKEN_LEN) == 0)
+      return i;
+  return -1;
+}
+
+/* If the table is full, have a bot leave it for this player. Returns true if one
+ * did; the player is then seated on the next pass, not now. The callers in
+ * round.c hold on to the player whose turn it is, and must get to see that they
+ * left before someone else is in that seat. */
+static bool bot_made_room(ArgsBroadcastGameState_t *args, const PendingClient_t *client) {
+  /* No claim to check: with a seat held for the client, find_seat() finds one. */
+  if (client->bot || find_seat(args) != -1)
+    return false;
+  const int8_t seat = bots_seat_to_give_up(args);
+  if (seat == -1)
+    return false;
+  char status_str[LEN_STATUS_STR] = {0};
+  snprintf(status_str, sizeof status_str, _("%s makes room for a player"),
+           args->game_state->player[seat].nick);
+  broadcast_status_message(args, status_str);
+  remove_disconnected_player(args, seat);
+  return true;
 }
 
 /* Drop a parked connection and forget it. */
@@ -1347,11 +1445,28 @@ static ELoop_t service_pending_handshakes(ArgsBroadcastGameState_t *args) {
   /* Backwards: pending_remove compacts the array, so a forward walk would skip
    * the entry shifted into a removed slot. */
   for (int i = *args->pending_count - 1; i >= 0; i--) {
-    const tcpme_socket_t sock = args->pending[i].sock;
+    PendingClient_t *client = &args->pending[i];
+    const tcpme_socket_t sock = client->sock;
 
-    if (any_ready && tcpme_socket_ready(args->pending_set, sock)) {
+    if (!client->ready_to_join && any_ready && tcpme_socket_ready(args->pending_set, sock) &&
+        !read_join_request(args, client)) {
+      pending_remove(args, i, true);
+      continue;
+    }
+
+    if (client->ready_to_join) {
+      /* The ban may have been made while this connection was parked. */
+      if (!client->bot && is_banned(args, sock)) {
+        pending_remove(args, i, false);
+        close_with_reason(args, sock, CLOSE_REASON_BANNED, true);
+        continue;
+      }
+      if (bot_made_room(args, client))
+        return LOOP_OK; /* nobody else may have the seat in this pass either */
+      PendingClient_t joining = *client;
       pending_remove(args, i, false); /* ownership passes to the handshake */
-      ELoop_t rc = complete_join_handshake(args, sock);
+      ELoop_t rc = complete_join_handshake(args, &joining);
+      sodium_memzero(joining.claim, sizeof(joining.claim));
       if (rc == LOOP_CONTINUE)
         continue; /* handshake closed it itself */
       if (rc != LOOP_OK)
@@ -1359,7 +1474,7 @@ static ELoop_t service_pending_handshakes(ArgsBroadcastGameState_t *args) {
       continue;
     }
 
-    if (dc_ticks_reached(now, args->pending[i].deadline)) {
+    if (dc_ticks_reached(now, client->deadline)) {
       dc_log(DC_LOG_INFO, "Dropping a connection that sent nothing within %d ms",
              HANDSHAKE_DEADLINE_MS);
       pending_remove(args, i, true);
@@ -1372,6 +1487,7 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
   service_lan_discovery(args, true);
   service_registry_publish(args);
   service_closing_connections(args->closing);
+  bots_service(args);
   // checks for and accepts incoming connections
   tcpme_socket_t new_client = tcpme_accept(*args->server_sock);
   if (tcpme_socket_valid(new_client)) {
@@ -1380,12 +1496,15 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
     char peer_ip_str[TCPME_ADDRSTRLEN] = "";
     tcpme_get_peer_ip(new_client, peer_ip_str, sizeof(peer_ip_str));
 
-    if (reject_if_banned(args, new_client))
+    const bool may_be_bot = bots_expected_from(args->bots, peer_ip_str);
+    if (!may_be_bot && is_banned(args, new_client)) {
+      close_with_reason(args, new_client, CLOSE_REASON_BANNED, true);
       return LOOP_CONTINUE;
+    }
 
     // Loopback addresses are exempt from rate/connection limits.
     bool is_loopback = (strcmp(peer_ip_str, "127.0.0.1") == 0 || strcmp(peer_ip_str, "::1") == 0);
-    if (!is_loopback) {
+    if (!is_loopback && !may_be_bot) {
       if (args->config->max_connections_per_minute > 0) {
         if (!rate_limit_check(peer_ip_str, args->config->max_connections_per_minute)) {
           dc_log(DC_LOG_WARN, "Rejected connection: rate limit exceeded (from %s)",
@@ -1397,7 +1516,8 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
       if (args->config->max_connections_per_ip > 0) {
         uint32_t count = 0;
         for (int i = 0; i < MAX_CLIENTS; i++) {
-          if (!args->slot_taken[i] || !tcpme_socket_valid(args->clients[i]))
+          if (!args->slot_taken[i] || args->bots->seated[i] ||
+              !tcpme_socket_valid(args->clients[i]))
             continue;
           char existing_ip[TCPME_ADDRSTRLEN] = "";
           tcpme_get_peer_ip(args->clients[i], existing_ip, sizeof(existing_ip));
@@ -1422,8 +1542,10 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
     } else {
       tcpme_set_timeout(new_client, HANDSHAKE_IO_TIMEOUT_MS);
       tcpme_add_socket(args->pending_set, new_client);
-      args->pending[*args->pending_count].sock = new_client;
-      args->pending[*args->pending_count].deadline = dc_get_ticks() + HANDSHAKE_DEADLINE_MS;
+      args->pending[*args->pending_count] = (PendingClient_t){
+          .sock = new_client,
+          .deadline = dc_get_ticks() + HANDSHAKE_DEADLINE_MS,
+      };
       (*args->pending_count)++;
     }
   }
@@ -1431,94 +1553,32 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
   return service_pending_handshakes(args);
 }
 
-/* The join handshake, from the protocol header onward. Called only once select
+/* The rest of the join, after read_join_request(). That is called only once select
  * reports data waiting on the socket, so the first read cannot block on a client
  * that connected and went quiet -- that stalled the whole single-threaded loop
  * for SOCKET_IO_TIMEOUT_MS and froze every other player (#363). The reads within
  * the sequence are still blocking, but the socket carries
  * HANDSHAKE_IO_TIMEOUT_MS, so a peer that sends a partial frame costs seconds
  * rather than half a minute. */
-static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_socket_t new_client) {
-  /* The ban may have been made while this connection was parked. */
-  if (reject_if_banned(args, new_client))
-    return LOOP_CONTINUE;
-
-  /* Validate the protocol header BEFORE allocating a slot. A registry verify
-   * probe (PROTO_FLAG_PROBE) then completes the handshake and disconnects
-   * without taking a slot or logging connect/nickname noise — so it succeeds
-   * even when the server is full (#33). */
-  uint8_t proto_flags = 0;
-  if (recv_and_validate_protocol_header(new_client, &proto_flags) != 0) {
-    tcpme_close(new_client);
-    return LOOP_CONTINUE;
-  }
-  if (proto_flags & PROTO_FLAG_PROBE) {
-    tcpme_close(new_client);
-    return LOOP_CONTINUE;
-  }
-
-  /* The reconnect claim comes before the seat is chosen, because it decides
-     WHICH seat: a returning player must get their own back, not the next free
-     one. Read outside the dc_test_mode gate below so the byte order on the wire
-     is the same in both modes (the client sends it unconditionally too). */
-  unsigned char claim[RECONNECT_TOKEN_LEN];
-  if (recv_reconnect_token(new_client, claim) != 0) {
-    dc_log(DC_LOG_WARN, "Failed to receive reconnect token");
-    tcpme_close(new_client);
-    return LOOP_CONTINUE;
-  }
-
-  int8_t slot = -1;
-  bool reclaimed = false;
-  if (!reconnect_token_is_zero(claim)) {
-    for (int8_t i = 0; i < MAX_CLIENTS; i++) {
-      /* sodium_memcmp, not memcmp: the comparison is against a secret and must
-         not leak how much of it matched via timing. */
-      if (args->held[i].active &&
-          sodium_memcmp(args->held[i].token, claim, RECONNECT_TOKEN_LEN) == 0) {
-        slot = i;
-        reclaimed = true;
-        break;
-      }
-    }
-  }
-  sodium_memzero(claim, sizeof claim);
+static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
+                                       const PendingClient_t *client) {
+  const tcpme_socket_t new_client = client->sock;
+  const bool is_bot = client->bot != NULL;
 
   /* An unknown or expired claim is NOT an error -- the server forgets holds on
-     expiry and on restart, so a client presenting a stale token must simply
-     join normally rather than be turned away. Held seats are skipped: they are
-     occupied as far as allocation is concerned, just not by anyone present. */
-  if (slot == -1) {
-    for (int8_t i = 0; i < MAX_CLIENTS; i++) {
-      if (!args->slot_taken[i] && !args->held[i].active) {
-        slot = i;
-        break;
-      }
-    }
-  }
-
-  /* Every seat taken or held, and someone is here now wanting to play. A hold
-     reserves a seat, it does not owe it: turning away a player who is present
-     to keep a seat warm for one who is not is the wrong way round, and on a
-     five-seat table two holds would otherwise show the table as full. Give up
-     whichever hold has been waiting longest -- absent the longest is the best
-     guess at least likely to return. This is the only thing that frees a seat
-     besides the player coming back, since holds do not expire on a timer. */
-  if (slot == -1) {
-    int8_t oldest = -1;
-    for (int8_t i = 0; i < MAX_CLIENTS; i++) {
-      if (args->slot_taken[i] || !args->held[i].active)
-        continue;
-      /* Difference, not absolute values: dc_get_ticks() wraps about every 49
-         days and two holds can straddle the wrap. */
-      if (oldest == -1 || (int32_t)(args->held[i].held_since - args->held[oldest].held_since) < 0)
-        oldest = i;
-    }
-    if (oldest != -1) {
-      dc_log(DC_LOG_INFO, "Seat %d given up early: %s's hold made way for a waiting player", oldest,
-             args->held[oldest].nick);
-      release_held_seat(args, oldest);
-      slot = oldest;
+     restart, and gives them up when the table is full, so a client presenting a
+     stale token must simply join normally rather than be turned away. */
+  int8_t slot = is_bot ? -1 : find_claimed_seat(args, client->claim);
+  const bool reclaimed = slot != -1;
+  if (!reclaimed) {
+    slot = find_seat(args);
+    /* Apart from the player coming back, this is the only thing that frees a held
+       seat, since holds do not expire on a timer. */
+    if (slot != -1 && args->held[slot].active) {
+      dc_log(DC_LOG_INFO,
+             "Seat %d given up early: %s's hold made way for someone who is joining", slot,
+             args->held[slot].nick);
+      release_held_seat(args, slot);
     }
   }
 
@@ -1573,24 +1633,13 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_soc
       return LOOP_CONTINUE;
     }
 
-    if (!dc_test_mode) {
-      Player_t *player = &(args->game_state->player)[slot];
+    Player_t *player = &(args->game_state->player)[slot];
+    /* In test mode all clients are granted admin so that kick/ban
+     * functionality can be exercised from any position in the test suite. */
+    player->is_admin = dc_test_mode && !is_bot;
 
-      /* Rejections below name the peer so a log scanner (fail2ban) has an
-         address to act on; the address alone, not the ip:port above. */
-      char join_ip_str[TCPME_ADDRSTRLEN] = "";
-      tcpme_get_peer_ip(new_client, join_ip_str, sizeof(join_ip_str));
-
-      bool is_bot = (proto_flags & PROTO_FLAG_BOT) != 0;
+    if (!dc_test_mode && !is_bot) {
       const char *password = args->config->password;
-
-      if (is_bot && !*password) {
-        dc_log(DC_LOG_WARN, "Rejected bot connection: server has no password set (from %s)",
-               join_ip_str);
-        do_socket_cleanup(new_client, args->socket_set, args->slot_taken, slot, player,
-                          &args->clients[slot]);
-        return LOOP_CONTINUE;
-      }
 
       unsigned char nonce[NONCE_SIZE];
       if (send_nonce(new_client, nonce) < 0) {
@@ -1600,21 +1649,13 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_soc
 
       int auth_ok = (verify_client_password(new_client, password, nonce) == 0 && *password);
 
-      if (is_bot && !auth_ok) {
-        dc_log(DC_LOG_WARN, "Rejected bot connection: authentication failed (from %s)",
-               join_ip_str);
-        do_socket_cleanup(new_client, args->socket_set, args->slot_taken, slot, player,
-                          &args->clients[slot]);
-        return LOOP_CONTINUE;
-      }
-
       if (auth_ok) {
         puts("Client authenticated!");
         player->is_admin = true;
-      } else {
-        player->is_admin = false;
       }
+    }
 
+    if (!dc_test_mode || is_bot) {
       int16_t net_len;
 
       // Step 1: Recv the size first (must happen before interpreting it)
@@ -1652,11 +1693,9 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args, tcpme_soc
       player->nick[len] = '\0';
       verbose_printf("received nick: %s\n", player->nick);
       ensure_unique_nick(args->game_state, player, slot);
-    } else {
-      /* In test mode all clients are granted admin so that kick/ban
-       * functionality can be exercised from any position in the test suite. */
-      slot_id->is_admin = true;
     }
+
+    args->bots->seated[slot] = is_bot;
 
     /* The handshake timeout was deliberately short; in-game reads get the normal
      * one back, or a slow-but-legitimate client would be dropped mid-game. */
@@ -1709,6 +1748,12 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
     tcpme_quit();
     return 1;
   }
+
+  /* bind_address can be a name, and bots_expected_from() compares addresses. */
+  char bound_ip[TCPME_ADDRSTRLEN];
+  Bots_t bots;
+  bots_init(&bots, host && tcpme_get_local_ip(server, bound_ip, sizeof(bound_ip)) ? bound_ip : NULL,
+            port, config.bots);
 
   printf("Server listening on ");
   print_socket_addr(server);
@@ -1828,6 +1873,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
         .closing = &closing,
         .held = held,
         .session_token = session_token,
+        .bots = &bots,
     };
     memcpy(args_broadcast_game_state.ban_list, session_ban_list, sizeof(session_ban_list));
     memcpy(args_broadcast_game_state.player_timeouts, session_player_timeouts,
@@ -1983,11 +2029,10 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
           }
 
           case MSG_KICK_PLAYER:
-          case MSG_BAN_PLAYER: {
-            if (size <= OPCODE_SIZE)
-              break;
+          case MSG_BAN_PLAYER:
+          case MSG_ADD_BOT: {
             handle_admin_request(&args_broadcast_game_state, i, opcode,
-                                 (int8_t)buffer[OPCODE_SIZE]);
+                                 size > OPCODE_SIZE ? (int8_t)buffer[OPCODE_SIZE] : NO_TARGET);
             /* Persist any bans added in the lobby. */
             session_ban_count = args_broadcast_game_state.ban_count;
             memcpy(session_ban_list, args_broadcast_game_state.ban_list, sizeof(session_ban_list));

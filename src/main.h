@@ -44,6 +44,8 @@ typedef struct {
   bool autodeal;
   bool auto_connect;
   bool card_preview;
+  bool bots_given; /* server: --bots N; overrides server.conf */
+  uint8_t bots;
   bool disable_publish; /* server: don't announce to any registry (#33) */
   bool disable_lan_discovery; /* server: don't answer LAN discovery probes
                                * (--disable-lan-discovery / DC_DISABLE_LAN_DISCOVERY;
