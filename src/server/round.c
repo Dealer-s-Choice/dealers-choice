@@ -411,6 +411,13 @@ void award_last_player_in_game(ArgsBroadcastGameState_t *args, Player_t *turn,
   return;
 }
 
+/* No peek: the only face-up cards left with their player, so end the round and
+ * let the next player turn one over. Once somebody has bet, the round goes on, so
+ * that everyone pays the same. */
+static bool nothing_to_bet_on(const ArgsBroadcastGameState_t *args, uint32_t total_bets) {
+  return total_bets == 0 && no_peek_table_is_bare(args);
+}
+
 RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_bet,
                                int8_t initial_paid_id) {
   args->game_state->raises_remaining = args->config->max_raises;
@@ -458,7 +465,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
 
     /* The turn player can also be removed by a kick, a ban or a failed send. */
     while (turn->is_connected && args->game_state->player_count > 1 &&
-           dc_get_ticks() - start < wait_ms) {
+           !nothing_to_bet_on(args, total_bets_plus_raises) && dc_get_ticks() - start < wait_ms) {
       register_new_client(args);
       // fprintf(stderr, "Waiting for action from %d\n", args->turn_id);
       int n_ready = tcpme_check_sockets(args->socket_set, 100); // wait up to 100ms
@@ -578,6 +585,8 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
 
     if (action.action != 0)
       warn_if_input_late(start, wait_ms, turn->id, "action");
+    else if (args->game_state->player_count > 1 && nothing_to_bet_on(args, total_bets_plus_raises))
+      break;
 
     char status_str[LEN_STATUS_STR] = {0};
     if (args->game_state->player_count > 1) {
@@ -620,6 +629,9 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
         award_last_player_in_game(args, turn, &results);
         break;
       }
+
+      if (nothing_to_bet_on(args, total_bets_plus_raises))
+        break;
 
       /* Tracked per player: a count of turns would include players who have
        * since folded or left, and end the round before everyone had a turn. */

@@ -295,6 +295,33 @@ done:
   determine_winner(args, &results);
 }
 
+/* What a player's face-up cards are worth; 0 with none up, or if out of the hand. */
+static uint64_t no_peek_score(const ArgsBroadcastGameState_t *args, const Player_t *p) {
+  const int n = args->no_peek_n_flipped[p->id];
+  return p->in && n > 0 ? POKEVAL_score_visible_cards(args->real_hand[p->id].card, n) : 0;
+}
+
+/* Only players still in the hand count, so a hand that was folded, or whose
+ * player was kicked or left, is no longer the one to beat. */
+static bool no_peek_shows_best(const ArgsBroadcastGameState_t *args, const Player_t *p) {
+  const uint64_t score = no_peek_score(args, p);
+  for (int i = 0; i < MAX_PLAYERS; i++) {
+    const Player_t *other = &args->game_state->player[i];
+    if (other != p && no_peek_score(args, other) >= score)
+      return false;
+  }
+  return score > 0;
+}
+
+bool no_peek_table_is_bare(const ArgsBroadcastGameState_t *args) {
+  if (args->game_type != game_choices[SEVEN_CARD_NO_PEEK].game_type)
+    return false;
+  for (int i = 0; i < MAX_PLAYERS; i++)
+    if (no_peek_score(args, &args->game_state->player[i]) > 0)
+      return false;
+  return true;
+}
+
 void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck *deck,
                              const GameChoice_t *choice) {
   (void)deck;
@@ -310,51 +337,31 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
   args->no_peek_n_flipped[first->id] = 1;
   broadcast_game_state(args);
 
-  uint64_t best_score = POKEVAL_score_visible_cards(&args->real_hand[first->id].card[0], 1);
-
   results = handle_round_real(args, 0, -1);
   if (results.n_winners > 0) {
     determine_winner(args, &results);
     return;
   }
 
-  Player_t *current_best = first;
   Player_t *next_turn = get_next_player(players_array, first->id);
 
   // Each active player in clockwise order must flip cards until their visible
-  // hand beats the current best showing, or they run out of cards and drop out.
+  // hand beats the best one showing, or they run out of cards and drop out.
   // This continues around the table (multiple passes) until only one player
-  // remains or all active players have all 7 cards face up.
+  // remains. If the player with the best hand leaves, the next best is the one
+  // to beat; with no card showing at all, any first card is enough.
   while (args->game_state->player_count > 1) {
-    if (!next_turn->in || !next_turn->is_connected) {
+    if (!next_turn->in || !next_turn->is_connected || no_peek_shows_best(args, next_turn)) {
       next_turn = get_next_player(players_array, next_turn->id);
       continue;
     }
 
     bool beat = false;
     int *nf = &args->no_peek_n_flipped[next_turn->id];
-
-    if (*nf >= 7) {
-      // All cards already face up from a prior pass; compare current score.
-      uint64_t score = POKEVAL_score_visible_cards(args->real_hand[next_turn->id].card, 7);
-      if (score > best_score) {
-        best_score = score;
-        beat = true;
-      }
-    } else {
-      // Flip cards one at a time until beating best_score or running out.
-      while (*nf < 7) {
-        (*nf)++;
-        broadcast_game_state(args);
-
-        uint64_t score = POKEVAL_score_visible_cards(args->real_hand[next_turn->id].card, *nf);
-
-        if (score > best_score) {
-          best_score = score;
-          beat = true;
-          break;
-        }
-      }
+    while (!beat && *nf < 7 && next_turn->in) {
+      (*nf)++;
+      broadcast_game_state(args);
+      beat = no_peek_shows_best(args, next_turn);
     }
 
     /* Removed by one of the broadcasts above, and already counted out. */
@@ -362,12 +369,12 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
       continue;
 
     if (beat) {
-      current_best = next_turn;
-      *args->starting_turn = current_best;
+      Player_t *opener = next_turn;
+      *args->starting_turn = opener;
       results = handle_round_real(args, 0, -1);
       if (results.n_winners > 0)
         break;
-      next_turn = get_next_player(players_array, current_best->id);
+      next_turn = get_next_player(players_array, opener->id);
     } else {
       // Ran out of cards without beating the current best — forced drop out.
       Player_t *out = next_turn;
@@ -388,7 +395,7 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
       broadcast_status_message(args, status_str);
 
       if (args->game_state->player_count == 1) {
-        award_last_player_in_game(args, current_best, &results);
+        award_last_player_in_game(args, next_turn, &results);
         break;
       }
     }

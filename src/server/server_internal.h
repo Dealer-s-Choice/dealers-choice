@@ -82,6 +82,9 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
 void determine_winner(ArgsBroadcastGameState_t *args, RoundResults *results);
 void award_last_player_in_game(ArgsBroadcastGameState_t *args, Player_t *turn,
                                RoundResults *results);
+/* True in 7-card no peek when nobody still in the hand has a card face up. */
+bool no_peek_table_is_bare(const ArgsBroadcastGameState_t *args);
+
 RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_bet,
                                int8_t initial_paid_id);
 
