@@ -324,7 +324,7 @@ Capture only the DC window via a before/after window-list diff:
 
 For a throwaway run that won't touch your real config, set
 `XDG_CONFIG_HOME=/tmp/somedir` (fresh `player.conf`) and
-`DEALERSCHOICE_DATADIR=$PWD/data`; `--disable-audio` skips the audio threads.
+`DEALERSCHOICE_DATADIR=$PWD/data`; `--disable-audio` runs without a sound device.
 
 ## Troubleshooting
 

@@ -66,8 +66,6 @@ else
       # protobuf-c.h defaults to __declspec(dllimport) on MSVC; override to
       # nothing so the static lib symbol is resolved as a regular extern
       '-DPROTOBUF_C__API=',
-      # Required for <stdatomic.h> under /std:c11
-      '/experimental:c11atomics',
     ],
     language: 'c',
   )

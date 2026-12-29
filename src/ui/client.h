@@ -53,9 +53,7 @@ typedef struct {
 } Sound_t;
 
 typedef struct {
-  ma_result result;
   ma_engine engine;
-  ma_engine_config engineConfig;
   Sound_t *sounds;
   Sound_t *coin_hit_sounds;
   uint32_t coin_array_size;

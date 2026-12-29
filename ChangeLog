@@ -23,6 +23,8 @@
   + Show your current hand's rank in the lower-right corner during a game,
     toggled by a configurable hotkey (default "h")
   + A key to turn the sound off and on during a game (default "m")
+  * bugfix: client froze on leaving a game if the sound output had been
+    suspended or the sound server had stopped
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,

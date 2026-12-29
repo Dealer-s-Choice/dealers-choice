@@ -97,7 +97,7 @@ Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-server` = `s
 |---|---|
 | `src/main.c` | GUI entry point: SDL init, top-level menu, connection loop |
 | `src/cli.c` | Shared CLI parsing — `parse_cli_args` (client) + `parse_server_args` (server) |
-| `src/ui/client.c` | GUI client: connection lifecycle, audio threads, SDL setup/teardown |
+| `src/ui/client.c` | GUI client: connection lifecycle, audio start-up and shutdown, SDL setup/teardown |
 | `src/ui/game_logic.c` | Gameplay-screen render + input loop (`handle_game_logic`) |
 | `src/ui/game_select.c` | Pre-game lobby / game-selection screen |
 | `src/ui/menus.c` | Connect / settings / hotkeys menu screens |
@@ -175,31 +175,15 @@ whoever wants to run their own; don't add a project URL back into the docs.
 
 ### Audio
 
-miniaudio is used for sound effects. Both `ma_engine_init` and `ma_engine_uninit` can block for several seconds when a sound server (e.g. PulseAudio) is slow or a USB audio device is involved. Both run on background SDL threads (`audio_init_thread_fn` / `audio_uninit_thread_fn` in `src/ui/client.c`) while the main thread pumps events to keep the window responsive. Do not move either call back to the main thread.
+miniaudio is used for sound effects, all from `src/ui/client.c`. Measured against a private PulseAudio server, directly and through ALSA, miniaudio 0.11.26, 2026-12-29:
 
-#### Audio device-change handling — in-progress work
+- **Start-up needs its thread.** `ma_engine_init` takes about 5 ms normally, but 10 s when the server cannot be reached, before miniaudio falls back to its silent Null backend. `audio_init_thread_fn` keeps the window responsive meanwhile. Do not move it to the main thread.
+- **Shutdown needs `ma_engine_stop` first.** Without it `ma_engine_uninit` hangs forever if the output was suspended or the server died; with it both took under 10 ms. `audio_uninit()` does this for the backends that have a wakeup: PulseAudio, ALSA and WASAPI (Windows, by reading miniaudio only). Do not revert it.
+- **Shutdown also stays off the main thread** (`audio_uninit_thread_fn`). A server that does not answer would freeze the window, and on Windows miniaudio calls `CoUninitialize()` on the calling thread, which on the main thread would release SDL's use of COM (from reading both sources, not run).
+- **Device changes need almost no code here.** Sound follows a moved or unplugged output, and comes back by itself after a suspend. `audio_restart_if_stopped()` tries `ma_engine_start` on each return to the lobby, for a device that a driver error stopped. That never brought sound back with PulseAudio or ALSA; it is kept because Windows and macOS were not measured. If the server dies, sound stays off until the player joins again.
+- **Not solved:** with a server that is running but frozen, start-up and shutdown wait until it answers again. The window still answers the desktop meanwhile, but does not redraw.
 
-**Confirmed fixed:** When the user switches audio devices mid-session, `ma_device_uninit` used to block forever because the PA device worker thread was stuck in `pa_mainloop_iterate(block=1)`. Fix: `audio_uninit_thread_fn` calls `ma_engine_stop` before `ma_engine_uninit`; this routes through `ma_device_data_loop_wakeup__pulse` → `pa_mainloop_wakeup`, breaking the blocked iterate. Do not revert this.
-
-**Unresolved: no sound after device switch / on startup.**
-
-**Update (2026-06-21): likely hardware, not DC.** Since switching to a new
-Logitech USB wired headset (~2 weeks prior), the no-sound problem has **not
-reproduced**. This strengthens root cause #1 (the old C-Media chip on a marginal
-USB port) over any DC software bug. The restart machinery below has not been
-needed since; it remains a candidate to strip back to the freeze-fix-only state.
-
-Two possible root causes had been identified — they may both have been in play:
-
-1. **Marginal USB port putting the C-Media sink in a bad state.** The C-Media USB audio chip (0d8c:0012) was enumerating cleanly (`dmesg` showed no errors, `power/control = on`) but PA's sink was going `SUSPENDED` and not resuming correctly, causing DC and browser video to stall when trying to open audio streams. Switching the headset to a different USB port fixed it immediately; switching back to the original port continued to work. The port had a marginal connection that was good enough to enumerate but caused intermittent PA sink state corruption.
-
-   **System config in place** (good hygiene regardless of root cause):
-   - `restore_device=false` in `~/.config/pulse/default.pa` — prevents module-stream-restore from pinning streams to a remembered sink
-   - `module-suspend-on-idle` commented out in `~/.config/pulse/default.pa` — prevents PA from auto-suspending idle sinks (note: `timeout=0` means "suspend immediately", not "never suspend"; commenting out the module entirely is the correct way to disable auto-suspend)
-
-2. **`module-stream-restore` sink routing** — ruled out. `restore_device=false` is confirmed active (`pactl list modules short | grep stream-restore` shows `restore_device=false`). The config is in `~/.config/pulse/default.pa` and is being picked up. This is no longer a suspect.
-
-**Current state of the restart code in `src/ui/client.c`:** There is substantial `audio_restart_thread_fn` / `maybe_restart_audio` / `g_audio_missed_notification` machinery that attempts a full engine+sounds uninit/reinit when PA sends `rerouted` or `stopped` notifications. This code is unreliable against active `module-stream-restore` (PA moves the new stream again immediately after reinit) and has introduced its own bugs (cleanup hang when `ma_engine_init` blocks in the restart thread). Consider stripping this back to the freeze-fix-only state once the root cause is better understood.
+Windows and macOS were not measured. The no-sound trouble of spring 2026 was put down to a headset on a bad USB port.
 
 ### Subprojects
 

@@ -33,7 +33,6 @@
 #include <dirent.h>
 #endif
 #include <math.h>
-#include <stdatomic.h>
 
 #include <deckhandler.h>
 #include <stdio.h>
@@ -98,19 +97,6 @@ void sound_handle_mute_key(const SDL_Event *event, SoundContext_t *sound_context
     return;
   g_sound_muted = !g_sound_muted;
   apply_volume(sound_context);
-}
-
-static SoundContext_t *g_sound_context = NULL;
-static atomic_bool g_audio_needs_restart;
-static atomic_bool g_audio_shutting_down;
-
-static void on_audio_device_notification(const ma_device_notification *pNotification) {
-  if (!g_sound_context || atomic_load(&g_audio_shutting_down))
-    return;
-  if (pNotification->type == ma_device_notification_type_stopped) {
-    verbose_puts("Audio device stopped; will attempt restart");
-    atomic_store(&g_audio_needs_restart, true);
-  }
 }
 
 void detect_player_changes(const GameState_t *gs, bool was_connected[MAX_PLAYERS],
@@ -222,7 +208,6 @@ static int connect_thread_fn(void *data) {
 }
 
 typedef struct {
-  ma_engine_config engineConfig;
   ma_engine *engine;
   ma_result result;
   SDL_atomic_t done;
@@ -231,12 +216,24 @@ typedef struct {
 static int audio_init_thread_fn(void *data) {
   AudioInitAttempt_t *aa = data;
   uint32_t t0 = SDL_GetTicks();
-  aa->result = ma_engine_init(&aa->engineConfig, aa->engine);
+  aa->result = ma_engine_init(NULL, aa->engine);
   uint32_t took = SDL_GetTicks() - t0;
   if (took >= AUDIO_SLOW_WARN_MS)
     dc_log(DC_LOG_WARN, "audio engine init took %ums (slow audio backend)", took);
   SDL_AtomicSet(&aa->done, 1);
   return 0;
+}
+
+/* ma_engine_uninit() never returns if the sound output was suspended or the
+ * sound server went away: miniaudio's thread is waiting for it, and only
+ * ma_engine_stop() wakes it. miniaudio's docs say it stops the device itself, but
+ * that code is disabled because it could deadlock after the computer sleeps, so
+ * this is limited to the backends that have a wakeup (PulseAudio, ALSA, WASAPI). */
+static void audio_uninit(ma_engine *engine) {
+  ma_device *device = ma_engine_get_device(engine);
+  if (device && ma_device_get_context(device)->callbacks.onDeviceDataLoopWakeup)
+    ma_engine_stop(engine);
+  ma_engine_uninit(engine);
 }
 
 typedef struct {
@@ -247,12 +244,34 @@ typedef struct {
 static int audio_uninit_thread_fn(void *data) {
   AudioUninitAttempt_t *au = data;
   uint32_t t0 = SDL_GetTicks();
-  ma_engine_uninit(au->engine);
+  audio_uninit(au->engine);
   uint32_t took = SDL_GetTicks() - t0;
   if (took >= AUDIO_SLOW_WARN_MS)
     dc_log(DC_LOG_WARN, "audio engine uninit took %ums (slow audio backend)", took);
   SDL_AtomicSet(&au->done, 1);
   return 0;
+}
+
+/* miniaudio follows a changed or replugged output itself, but leaves the device
+ * stopped after a driver error. Starting it again never helped with PulseAudio or
+ * ALSA; Windows and macOS have not been tried. */
+static void audio_restart_if_stopped(ma_engine *engine) {
+  ma_device *device = ma_engine_get_device(engine);
+  if (!device || ma_device_get_state(device) != ma_device_state_stopped)
+    return;
+  ma_result result = ma_engine_start(engine);
+  dc_log(DC_LOG_WARN, "audio device had stopped; restart %s",
+         result == MA_SUCCESS ? "succeeded" : "failed");
+}
+
+/* An engine that plays to nothing, so that the rest of the client needn't care
+ * whether there is sound. */
+static ma_result audio_init_silent(ma_engine *engine) {
+  ma_engine_config config = ma_engine_config_init();
+  config.noDevice = MA_TRUE;
+  config.channels = 2;
+  config.sampleRate = 48000;
+  return ma_engine_init(&config, engine);
 }
 
 bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliArgs_t *cli_args,
@@ -505,28 +524,19 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     size_t n_coin_sounds_init = 0;
     size_t n_coin_images = 0;
     SDL_Texture *coin_textures[MAX_COIN_IMAGES] = {NULL};
-    atomic_store(&g_audio_needs_restart, false);
-    atomic_store(&g_audio_shutting_down, false);
     SoundContext_t sound_context = {0};
-    sound_context.engineConfig = ma_engine_config_init();
+    ma_result audio_result;
     if (player_config->volume == 0 || cli_args->disable_audio) {
-      sound_context.engineConfig.noDevice = MA_TRUE;
-      sound_context.engineConfig.channels = 2;
-      sound_context.engineConfig.sampleRate = 48000;
-      sound_context.result = ma_engine_init(&sound_context.engineConfig, &sound_context.engine);
+      audio_result = audio_init_silent(&sound_context.engine);
     } else {
-      // ma_engine_init can block for seconds when a sound server (e.g. PulseAudio)
-      // is unreachable. Run it on a background thread so the window stays responsive.
+      // ma_engine_init blocks for about 10 seconds when the sound server can't be
+      // reached. Run it on a background thread so the window stays responsive.
       verbose_puts("Initializing audio engine (powered by miniaudio: https://miniaud.io/)");
-      sound_context.engineConfig.notificationCallback = on_audio_device_notification;
-      AudioInitAttempt_t aa = {.engineConfig = sound_context.engineConfig,
-                               .engine = &sound_context.engine};
+      AudioInitAttempt_t aa = {.engine = &sound_context.engine};
       SDL_AtomicSet(&aa.done, 0);
       SDL_Thread *audio_thread = SDL_CreateThread(audio_init_thread_fn, "audio_init", &aa);
-      if (!audio_thread) {
-        aa.result = ma_engine_init(&aa.engineConfig, aa.engine);
-        SDL_AtomicSet(&aa.done, 1);
-      }
+      if (!audio_thread)
+        audio_init_thread_fn(&aa);
       while (!SDL_AtomicGet(&aa.done)) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -537,28 +547,21 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       }
       if (audio_thread)
         SDL_WaitThread(audio_thread, NULL);
-      sound_context.result = aa.result;
-      if (sound_context.result != MA_SUCCESS) {
+      audio_result = aa.result;
+      if (audio_result != MA_SUCCESS) {
         fprintf(
             stderr,
             "Warning: Failed to initialize audio engine (code: %d), continuing without audio.\n",
-            sound_context.result);
-        sound_context.engineConfig.noDevice = MA_TRUE;
-        sound_context.engineConfig.channels = 2;
-        sound_context.engineConfig.sampleRate = 48000;
-        sound_context.engineConfig.notificationCallback = NULL;
-        sound_context.result = ma_engine_init(&sound_context.engineConfig, &sound_context.engine);
+            audio_result);
+        audio_result = audio_init_silent(&sound_context.engine);
       }
     }
-    if (sound_context.result != MA_SUCCESS) {
-      dc_log(DC_LOG_ERROR, "Error: Failed to initialize audio engine (code: %d).",
-              sound_context.result);
+    if (audio_result != MA_SUCCESS) {
+      dc_log(DC_LOG_ERROR, "Error: Failed to initialize audio engine (code: %d).", audio_result);
       exit(EXIT_FAILURE);
     }
     if (audio_sdl_quit)
       goto cleanup_audio;
-    if (!sound_context.engineConfig.noDevice)
-      g_sound_context = &sound_context;
     sound_context.volume = player_config->volume * .1f;
     apply_volume(&sound_context);
 
@@ -624,12 +627,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       bool went_back = false;
       bool connection_lost = false;
       do {
-        if (atomic_exchange(&g_audio_needs_restart, false)) {
-          if (ma_engine_start(&sound_context.engine) != MA_SUCCESS)
-            fputs("Warning: failed to restart audio engine after device change\n", stderr);
-          else
-            verbose_puts("Audio engine restarted after device change");
-        }
+        audio_restart_if_stopped(&sound_context.engine);
         EGameSelResult_t sel = handle_game_selection(
             player_config, &socket_context, game_settings.client_id, &game_state, &client_state,
             sdl_context, font, &sound_context, links, path);
@@ -659,22 +657,21 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       ma_sound_uninit(&coin_hit_sounds[i].sound);
     for (i = 0; i < n_coin_images; i++)
       SDL_DestroyTexture(coin_textures[i]);
-    atomic_store(&g_audio_shutting_down, true);
-    g_sound_context = NULL;
     {
-      AudioUninitAttempt_t au;
-      au.engine = &sound_context.engine;
+      /* Off the main thread for two reasons: a sound server that doesn't answer
+       * would freeze the window, and on Windows miniaudio calls CoUninitialize()
+       * here, which on the main thread would release SDL's use of COM. */
+      AudioUninitAttempt_t au = {.engine = &sound_context.engine};
       SDL_AtomicSet(&au.done, 0);
       SDL_Thread *uninit_thread = SDL_CreateThread(audio_uninit_thread_fn, "audio_uninit", &au);
-      if (!uninit_thread) {
-        ma_engine_uninit(&sound_context.engine);
-      } else {
-        while (!SDL_AtomicGet(&au.done)) {
-          SDL_PumpEvents();
-          SDL_Delay(16);
-        }
-        SDL_WaitThread(uninit_thread, NULL);
+      if (!uninit_thread)
+        audio_uninit_thread_fn(&au);
+      while (!SDL_AtomicGet(&au.done)) {
+        SDL_PumpEvents();
+        SDL_Delay(16);
       }
+      if (uninit_thread)
+        SDL_WaitThread(uninit_thread, NULL);
     }
     socket_cleanup(&socket_context);
 
