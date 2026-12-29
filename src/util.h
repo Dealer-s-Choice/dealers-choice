@@ -72,6 +72,11 @@ EPathState check_pathname_state(const char *pathname);
 
 int make_directory_recursive(const char *path);
 
+/* Calls fn with the name (no path) of each file in dir that ends in suffix, until fn
+ * returns false. Does nothing if dir cannot be read. */
+void for_each_file(const char *dir, const char *suffix, bool (*fn)(const char *name, void *data),
+                   void *data);
+
 void *real_calloc_wrap(const size_t n, const size_t size, const char *func, int line);
 void *real_malloc_wrap(const size_t size, const char *func, int line);
 

@@ -12,7 +12,12 @@
 #include "reconnect_store.h"
 
 #ifndef _WIN32
+#include <errno.h>
 #include <sodium.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+#include <utime.h>
 
 static bool is_zero(const unsigned char t[RECONNECT_TOKEN_LEN]) {
   return sodium_is_zero(t, RECONNECT_TOKEN_LEN) == 1;
@@ -82,6 +87,42 @@ static void test_saving_twice_replaces(void) {
   reconnect_store_load("replace.test", 22777, "andy", got);
   assert(memcmp(second, got, RECONNECT_TOKEN_LEN) == 0);
 }
+
+static const char *in_store(const char *dir, const char *name) {
+  static char path[1100];
+  snprintf(path, sizeof path, "%s/" DEALERSCHOICE_NAME "/%s", dir, name);
+  return path;
+}
+
+static void make_file(const char *dir, const char *name, time_t age_s) {
+  const char *path = in_store(dir, name);
+  FILE *fp = fopen(path, "w");
+  assert(fp);
+  fclose(fp);
+  const struct utimbuf when = {time(NULL) - age_s, time(NULL) - age_s};
+  assert(utime(path, &when) == 0);
+}
+
+static bool file_exists(const char *dir, const char *name) {
+  return access(in_store(dir, name), F_OK) == 0;
+}
+
+static void test_old_tokens_are_removed(const char *dir) {
+  unsigned char token[RECONNECT_TOKEN_LEN];
+  fill(token, 0x33);
+  reconnect_store_save("old.test", 22777, "andy", token); /* makes the directory */
+
+  const time_t day = 24 * 60 * 60;
+  make_file(dir, "old.session", 40 * day);
+  make_file(dir, "old.session.123.tmp", 40 * day);
+  make_file(dir, "two-days.session", 2 * day);
+  make_file(dir, "old.other", 40 * day);
+  reconnect_store_save("old.test", 22777, "andy", token);
+  assert(!file_exists(dir, "old.session"));
+  assert(!file_exists(dir, "old.session.123.tmp"));
+  assert(file_exists(dir, "two-days.session"));
+  assert(file_exists(dir, "old.other"));
+}
 #endif /* !_WIN32 */
 
 _MAIN_HEAD_(void) argc;
@@ -90,13 +131,16 @@ _MAIN_HEAD_(void) argc;
 fprintf(stderr, "reconnect-store tests: skipped (no redirectable config dir)\n");
 #else
 {
-  /* Redirect the store away from the real one. XDG_RUNTIME_DIR is what
-     token_dir() prefers, so setting it covers the path actually taken;
+  /* Redirect the store away from the real one. canfigger accepts XDG_RUNTIME_DIR
+     only if it exists with mode 0700, and token_dir() otherwise uses the cache.
      MESON_BUILD_TEST_ROOT is set for every test by tests/meson.build. */
   const char *root = getenv("MESON_BUILD_TEST_ROOT");
   char dir[1024];
   snprintf(dir, sizeof dir, "%s/reconnect_store_state", root ? root : ".");
+  assert(mkdir(dir, 0700) == 0 || errno == EEXIST);
   assert(setenv("XDG_RUNTIME_DIR", dir, 1) == 0);
+  assert(setenv("XDG_CACHE_HOME", dir, 1) == 0);
+  test_old_tokens_are_removed(dir);
 }
 test_roundtrip_and_scoping();
 test_zero_token_clears();

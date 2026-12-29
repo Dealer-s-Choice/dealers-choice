@@ -27,11 +27,6 @@
 */
 
 #include <canfigger.h>
-#ifdef _WIN32
-#include "dc_windows.h"
-#else
-#include <dirent.h>
-#endif
 #include <math.h>
 
 #include <deckhandler.h>
@@ -121,6 +116,26 @@ SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_path, co
   return tex;
 }
 
+typedef struct {
+  SDL_Renderer *renderer;
+  const char *base_path;
+  SDL_Texture **out;
+  size_t count, max_count;
+} CoinLoad_t;
+
+static bool load_one_coin(const char *name, void *data) {
+  CoinLoad_t *load = data;
+  if (load->count >= load->max_count) {
+    dc_log(DC_LOG_ERROR, "Warning: more than %zu coin images found; increase MAX_COIN_IMAGES",
+           load->max_count);
+    return false;
+  }
+  char rel[512];
+  snprintf(rel, sizeof rel, "coins/%s", name);
+  load->out[load->count++] = load_coin_texture(load->renderer, load->base_path, rel);
+  return true;
+}
+
 /* Reads {base_path}/images/coins/, loads up to max_count .png files as
  * textures into out[]. Returns the number loaded. Warns if capped. */
 static size_t load_coin_textures(SDL_Renderer *renderer, const char *base_path, SDL_Texture **out,
@@ -129,52 +144,11 @@ static size_t load_coin_textures(SDL_Renderer *renderer, const char *base_path, 
   char *dirpath = calloc_wrap(strlen(base_path) + strlen(suffix) + 1, 1);
   snprintf(dirpath, strlen(base_path) + strlen(suffix) + 1, "%s%s", base_path, suffix);
 
-  size_t i = 0;
-
-#ifdef _WIN32
-  char pattern[512];
-  snprintf(pattern, sizeof pattern, "%s\\*.png", dirpath);
+  CoinLoad_t load = {.renderer = renderer, .base_path = base_path, .out = out,
+                     .max_count = max_count};
+  for_each_file(dirpath, ".png", load_one_coin, &load);
   free(dirpath);
-  WIN32_FIND_DATAA fd;
-  HANDLE h = FindFirstFileA(pattern, &fd);
-  if (h == INVALID_HANDLE_VALUE)
-    return 0;
-  do {
-    if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-      continue;
-    if (i >= max_count) {
-      dc_log(DC_LOG_ERROR, "Warning: more than %zu coin images found; increase MAX_COIN_IMAGES",
-              max_count);
-      break;
-    }
-    char rel[512];
-    snprintf(rel, sizeof rel, "coins/%s", fd.cFileName);
-    out[i++] = load_coin_texture(renderer, base_path, rel);
-  } while (FindNextFileA(h, &fd));
-  FindClose(h);
-#else
-  DIR *d = opendir(dirpath);
-  free(dirpath);
-  if (!d)
-    return 0;
-  struct dirent *ent;
-  while ((ent = readdir(d)) != NULL) {
-    size_t nlen = strlen(ent->d_name);
-    if (nlen <= 4 || strcmp(ent->d_name + nlen - 4, ".png") != 0)
-      continue;
-    if (i >= max_count) {
-      dc_log(DC_LOG_ERROR, "Warning: more than %zu coin images found; increase MAX_COIN_IMAGES",
-              max_count);
-      break;
-    }
-    char rel[512];
-    snprintf(rel, sizeof rel, "coins/%s", ent->d_name);
-    out[i++] = load_coin_texture(renderer, base_path, rel);
-  }
-  closedir(d);
-#endif
-
-  return i;
+  return load.count;
 }
 
 typedef struct {

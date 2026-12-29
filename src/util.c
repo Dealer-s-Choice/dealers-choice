@@ -44,6 +44,7 @@
 #define mkdir(path, mode) _mkdir(path)
 // clang-format on
 #else
+#include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
 #if defined(__APPLE__)
@@ -221,6 +222,42 @@ int make_directory_recursive(const char *path) {
   }
 
   return 0;
+}
+
+void for_each_file(const char *dir, const char *suffix, bool (*fn)(const char *name, void *data),
+                   void *data) {
+#ifdef _WIN32
+  char pattern[512];
+  snprintf(pattern, sizeof pattern, "%s\\*%s", dir, suffix);
+  WIN32_FIND_DATAA fd;
+  HANDLE h = FindFirstFileA(pattern, &fd);
+  if (h == INVALID_HANDLE_VALUE)
+    return;
+  do {
+    if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !fn(fd.cFileName, data))
+      break;
+  } while (FindNextFileA(h, &fd));
+  FindClose(h);
+#else
+  DIR *d = opendir(dir);
+  if (!d)
+    return;
+  const size_t suffix_len = strlen(suffix);
+  struct dirent *ent;
+  while ((ent = readdir(d)) != NULL) {
+    const size_t len = strlen(ent->d_name);
+    if (len <= suffix_len || strcmp(ent->d_name + len - suffix_len, suffix) != 0)
+      continue;
+    char path[2048];
+    struct stat st;
+    snprintf(path, sizeof path, "%s/%s", dir, ent->d_name);
+    if (stat(path, &st) != 0 || S_ISDIR(st.st_mode))
+      continue;
+    if (!fn(ent->d_name, data))
+      break;
+  }
+  closedir(d);
+#endif
 }
 
 void *real_calloc_wrap(const size_t n, const size_t size, const char *func, int line) {

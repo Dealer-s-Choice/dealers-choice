@@ -32,6 +32,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 
 #ifdef _WIN32
 #include <io.h>
@@ -134,6 +135,29 @@ void reconnect_store_load(const char *host, uint16_t port, const char *nick,
   free(path);
 }
 
+/* Counted from joining, which is when the file is written, so it has to be longer
+   than anyone stays connected. */
+#define TOKEN_FILE_MAX_AGE_S (30 * 24 * 60 * 60)
+
+static bool remove_if_old(const char *name, void *data) {
+  char *path = canfigger_path_join(data, name);
+  struct stat st;
+  if (path && stat(path, &st) == 0 && difftime(time(NULL), st.st_mtime) > TOKEN_FILE_MAX_AGE_S)
+    remove(path);
+  free(path);
+  return true;
+}
+
+/* Each server and nick has a file of its own, and nothing else is sure to remove it. */
+static void remove_old_tokens(void) {
+  char *dir = token_dir();
+  if (!dir)
+    return;
+  for_each_file(dir, ".session", remove_if_old, dir);
+  for_each_file(dir, ".tmp", remove_if_old, dir); /* left by a client that was killed */
+  free(dir);
+}
+
 void reconnect_store_save(const char *host, uint16_t port, const char *nick,
                           const unsigned char token[RECONNECT_TOKEN_LEN]) {
   char *path = token_pathname(host, port, nick);
@@ -187,6 +211,7 @@ void reconnect_store_save(const char *host, uint16_t port, const char *nick,
     dc_log(DC_LOG_DEBUG, "reconnect: rename %s: %s", tmp, strerror(errno));
     remove(tmp);
   }
+  remove_old_tokens();
 
 done:
   free(tmp);
