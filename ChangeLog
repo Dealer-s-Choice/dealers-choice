@@ -63,6 +63,10 @@
   * bugfix: out-of-bounds read in the server on a malformed lobby message
   * bugfix: players missed their draw if the first player to draw left
   * bugfix: bots quit California lowball when all 5 of their cards were bad
+  * bugfix: bots bet as if they held three of a kind or better before all of
+    their cards were dealt
+  * bugfix: bots in Omaha folded to cards on the board as if another player
+    held them
   * bugfix: memory corruption in the server on a malformed draw request
   * bugfix: kicking or banning a player on their turn stalled the table
   * bugfix: a banned player could rejoin with a modified client

@@ -128,10 +128,7 @@ static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size
   }
 
   /* Evaluate the full 5-card hand to detect straights/flushes */
-  POKEVAL_Hand_5 h5 = {0};
-  for (int k = 0; k < n_valid && k < POKEVAL_HAND_SIZE; k++)
-    h5.card[k] = hand->card[valid[k]];
-  short rank = POKEVAL_evaluate_hand(h5);
+  short rank = POKEVAL_rank_known_cards(hand, false, 0);
 
   /* Stand pat on any made hand of straight or better */
   if (rank >= POKEVAL_STRAIGHT)
@@ -256,10 +253,13 @@ static uint8_t bot_choose_discards(const POKEVAL_Hand_9 *hand, uint8_t hand_size
  * strength.  False positives just make the bot fold more, which is the
  * conservative direction.
  *
- * For games without face-up cards (draw, showdown, lowball, no-peek)
- * every opponent contributes 0, so this acts as a no-op.
+ * For games without face-up cards (draw, showdown, lowball)
+ * every opponent contributes 0, so this acts as a no-op.  The board in
+ * community games is skipped: it is in every player's hand, so it says
+ * nothing about an opponent.
  */
-static int compute_opp_visible_strength(const Player_t *players, int8_t my_id, bool deuces_wild) {
+static int compute_opp_visible_strength(const Player_t *players, int8_t my_id,
+                                        const GameChoice_t *choice, bool deuces_wild) {
   int best = 0;
   for (int i = 0; i < MAX_PLAYERS; i++) {
     if (i == my_id || !players[i].in || !players[i].is_connected)
@@ -269,6 +269,8 @@ static int compute_opp_visible_strength(const Player_t *players, int8_t my_id, b
     int n_visible = 0;
     int wild_count = 0;
     for (int k = 0; k < MAX_HAND_SIZE; k++) {
+      if (choice && choice->card_slot[k] == CARD_SLOT_COMMUNITY)
+        continue;
       DH_Card c = players[i].hand.card[k];
       if (DH_is_card_null(c) || DH_is_card_back(c))
         continue;
@@ -488,22 +490,12 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       continue;
     action_after = 0;
 
-    /* Evaluate the current hand.  Use the variant-aware best-5-of-N
-     * helpers so 6/7-card stud, Texas Hold'em, and Omaha actually
-     * consider every card the bot is holding (the old code took just
-     * the first 5, which underrated nearly every made hand on later
-     * streets).  Use the deuces-wild evaluator when applicable. */
-    POKEVAL_Hand_5 h5;
+    /* Rank every card the bot is holding. The hand is often incomplete here
+     * (betting starts before the last card is dealt), so this must not be one of
+     * the POKEVAL_hand5_* selectors: they count empty slots as matching cards. */
     bool is_omaha = (client_state.game_choice && client_state.game_choice->g == OMAHA);
-    if (is_omaha)
-      h5 = POKEVAL_hand5_omaha(&game_state.player[my_id].hand);
-    else if (client_state.deuces_wild)
-      h5 = POKEVAL_hand5_from_hand7_wild(&game_state.player[my_id].hand, DH_CARD_TWO);
-    else
-      h5 = POKEVAL_hand5_from_hand7(&game_state.player[my_id].hand);
-    hand_rank_t hand_rank = client_state.deuces_wild
-                                ? (hand_rank_t)POKEVAL_evaluate_hand_wild(h5, DH_CARD_TWO)
-                                : (hand_rank_t)POKEVAL_evaluate_hand(h5);
+    short hand_rank = POKEVAL_rank_known_cards(&game_state.player[my_id].hand, is_omaha,
+                                               client_state.deuces_wild ? DH_CARD_TWO : 0);
 
     /* Graduated hand strength:
      *   0 = high card
@@ -528,6 +520,15 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         (client_state.game_choice && client_state.game_choice->g == CALIFORNIA_LOWBALL);
     if (is_lowball)
       strength = compute_lowball_strength(game_state.player[my_id].hand.card, MAX_HAND_SIZE);
+
+    /* In no-peek the bot has not seen its unflipped cards. Seven cards usually
+     * make a pair or better, so play them as a pair instead of as nothing. */
+    bool has_unseen_cards = false;
+    for (int i = 0; i < MAX_HAND_SIZE; i++)
+      if (DH_is_card_back(game_state.player[my_id].hand.card[i]))
+        has_unseen_cards = true;
+    if (has_unseen_cards && strength < 1)
+      strength = 1;
 
     /* Detect drawing hands for semi-bluff purposes.
      * Only meaningful when we don't already have a made hand (strength < 3).
@@ -572,8 +573,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
 
     /* Best made-hand strength visible in any opponent's face-up cards.
      * For non-stud games (no exposed cards) this is always 0. */
-    int opp_visible_strength =
-        compute_opp_visible_strength(game_state.player, my_id, client_state.deuces_wild);
+    int opp_visible_strength = compute_opp_visible_strength(
+        game_state.player, my_id, client_state.game_choice, client_state.deuces_wild);
 
     verbose_printf("hand: strength=%d draw=%d opp_vis=%d\n", strength, draw_strength,
                    opp_visible_strength);
@@ -587,8 +588,10 @@ int bot_run(const char *host, uint16_t port, const char *nick,
 
     /* "We're drawing dead-ish" guard: an opponent's visible cards already
      * make a stronger hand than ours and we don't have a flush draw to
-     * outrun it.  Don't bluff, don't call, just get out. */
-    bool outclassed_by_visible = (opp_visible_strength > strength && draw_strength < 2);
+     * outrun it.  Don't bluff, don't call, just get out.  Unseen cards of our
+     * own can still outrun it too. */
+    bool outclassed_by_visible =
+        (opp_visible_strength > strength && draw_strength < 2 && !has_unseen_cards);
 
     /* Pot odds: what fraction of (pot + call) the call represents (pct).
      * A lower value means better pot odds and more reason to call. */
