@@ -754,9 +754,10 @@ void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const EClose
 
   const bool is_bot = args->bots->seated[id];
   if (is_bot)
-    dc_log(DC_LOG_INFO, "Client %d disconnected (%s)", id, p->nick);
+    dc_log(DC_LOG_INFO, "Client %d disconnected (%s with %d coins)", id, p->nick, p->coins);
   else
-    dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s", id, id, p->nick);
+    dc_log(DC_LOG_INFO, "Client %d disconnected; seat %d held for %s with %d coins", id, id,
+           p->nick, p->coins);
   if (reason == CLOSE_REASON_NONE)
     tcpme_close(args->clients[id]);
   else
@@ -1049,6 +1050,18 @@ static void ensure_unique_nick(GameState_t *game_state, Player_t *player, const 
   dc_log(DC_LOG_WARN, "Could not find a unique nickname after %d attempts", suffix_limit);
 }
 
+/* So that the log can show where coins went. */
+static void log_coins(const GameState_t *game_state) {
+  char line[MAX_PLAYERS * (SIZEOF_NICK + 16)] = "";
+  size_t len = 0;
+  for (int i = 0; i < MAX_PLAYERS; i++) {
+    const Player_t *p = &game_state->player[i];
+    if (p->is_connected)
+      len += (size_t)snprintf(line + len, sizeof line - len, "%s %d, ", p->nick, p->coins);
+  }
+  dc_log(DC_LOG_INFO, "Coins after the hand: %spot %" PRIu32, line, game_state->pot);
+}
+
 static EReturnCode_t init_game(ArgsBroadcastGameState_t *args, DH_Deck *deck) {
 
   int8_t *dealer_id = &args->game_state->dealer_id;
@@ -1058,6 +1071,7 @@ static EReturnCode_t init_game(ArgsBroadcastGameState_t *args, DH_Deck *deck) {
   args->game_state->at_menu = false;
 
   play_game(args, deck);
+  log_coins(args->game_state);
 
   /* play_game stores the turn-rotation pointer in `args->starting_turn`,
    * but the underlying Player_t* lives on play_game's stack frame.  By the
