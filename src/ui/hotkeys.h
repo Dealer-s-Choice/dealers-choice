@@ -42,11 +42,14 @@ typedef struct {
   SDL_Keycode complete;
   SDL_Keycode discard;
   SDL_Keycode hand_rank;
+  SDL_Keycode mute;
 } HotkeyConfig_t;
 
 extern HotkeyConfig_t g_hotkey_cfg;
 
-void init_hotkeys(const PlayerConfig_t *cfg);
+/* Fills g_hotkey_cfg from cfg. A hand_rank or mute key that another action also
+ * uses is switched off, and its name in cfg is cleared. */
+void init_hotkeys(PlayerConfig_t *cfg);
 
 /* Resolve a hotkey table config_key (e.g. "hotkey_check") to the live keycode
  * currently bound in g_hotkey_cfg.  Returns SDLK_UNKNOWN if the key name is not

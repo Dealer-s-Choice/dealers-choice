@@ -59,6 +59,7 @@ typedef struct {
   Sound_t *sounds;
   Sound_t *coin_hit_sounds;
   uint32_t coin_array_size;
+  float volume; /* 0.0 - 1.0, what unmuting goes back to */
 } SoundContext_t;
 
 /* Connect, join, and play until the player leaves. Returns true when main()

@@ -76,6 +76,30 @@ void ma_sound_start_wrap(ma_sound *pSound, const char *file, const int line) {
   }
 }
 
+static bool g_sound_muted = false;
+
+bool sound_is_muted(void) { return g_sound_muted; }
+
+TextWidget_t *muted_label_create(const Font_t *font) {
+  // TRANSLATORS: Shown on screen while the player has muted the game.
+  return text_widget_create(_("Sound off"), font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
+}
+
+static void apply_volume(SoundContext_t *sound_context) {
+  ma_engine_set_volume(&sound_context->engine, g_sound_muted ? 0.0f : sound_context->volume);
+}
+
+void sound_handle_mute_key(const SDL_Event *event, SoundContext_t *sound_context) {
+  if (event->type != SDL_KEYDOWN || event->key.repeat || g_hotkey_cfg.mute == SDLK_UNKNOWN ||
+      event->key.keysym.sym != g_hotkey_cfg.mute)
+    return;
+  /* No sound to mute: volume 0 or --disable-audio. */
+  if (!ma_engine_get_device(&sound_context->engine))
+    return;
+  g_sound_muted = !g_sound_muted;
+  apply_volume(sound_context);
+}
+
 static SoundContext_t *g_sound_context = NULL;
 static atomic_bool g_audio_needs_restart;
 static atomic_bool g_audio_shutting_down;
@@ -535,7 +559,8 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       goto cleanup_audio;
     if (!sound_context.engineConfig.noDevice)
       g_sound_context = &sound_context;
-    ma_engine_set_volume(&sound_context.engine, player_config->volume * .1f);
+    sound_context.volume = player_config->volume * .1f;
+    apply_volume(&sound_context);
 
     // Using {0} or {{0}} for the The ma_sound field initializer doesn't work so
     // using 'ma_tmp' instead

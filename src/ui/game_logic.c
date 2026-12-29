@@ -624,7 +624,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                                      SocketContext_t *socket_context,
                                      const GameSettings_t *game_settings, GameState_t *game_state,
                                      SdlContext_t *sdl_context, const Font_t *font,
-                                     const SoundContext_t *sound_context,
+                                     SoundContext_t *sound_context,
                                      SDL_Texture **coin_textures, size_t n_coin_images) {
   card_widget_select_back_for_game();
 
@@ -654,6 +654,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   char last_status_str[LEN_STATUS_STR] = {0};
   TextWidget_t *status_tw[SIZEOF_STATUS_MSGS] = {0};
   TextWidget_t *hand_rank_tw = text_widget_create(" ", font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
+  TextWidget_t *muted_tw = muted_label_create(font);
 
   ButtonWidget_t *action_bw[MAX_ACTIONS];
   for (int i = 0; i < MAX_ACTIONS; i++) {
@@ -1607,6 +1608,15 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       ui_widget_render(&hand_rank_tw->base);
     }
 
+    /* One line above the hand rank, so that both can be on. */
+    if (sound_is_muted() && muted_tw) {
+      ui_widget_place(&muted_tw->base,
+                      g_viewport.x + g_viewport.w - muted_tw->base.rect.w - g_layout_cfg.margin,
+                      g_viewport.y + g_viewport.h - 2 * muted_tw->base.rect.h -
+                          2 * g_layout_cfg.margin);
+      ui_widget_render(&muted_tw->base);
+    }
+
     /* F1 reference overlay: drawn last so it sits on top of everything.  It is a
      * read-only panel; the loop keeps running and receiving server state beneath
      * it, so opening it mid-hand does not risk an action timeout. */
@@ -1755,6 +1765,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         if (g_hotkey_cfg.hand_rank != SDLK_UNKNOWN &&
             event.key.keysym.sym == g_hotkey_cfg.hand_rank)
           g_show_hand_rank = !g_show_hand_rank;
+        sound_handle_mute_key(&event, sound_context);
       }
       if (event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_KEYDOWN) {
         if (my_turn && !client_state.do_discard_draw) {
@@ -1840,6 +1851,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     ui_widget_destroy(&status_tw[i]->base);
   if (hand_rank_tw)
     ui_widget_destroy(&hand_rank_tw->base);
+  if (muted_tw)
+    ui_widget_destroy(&muted_tw->base);
   ui_destroy_all(&registry);
   if (running)
     return GAME_LOGIC_AT_MENU;

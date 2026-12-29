@@ -39,7 +39,7 @@
 
 #include <stdio.h>
 
-/* Plenty of headroom over g_hotkey_def_count (currently 8); avoids a VLA. */
+/* Plenty of headroom over g_hotkey_def_count; avoids a VLA. */
 #define MAX_ACTION_ROWS 32
 
 static int measure_w(TTF_Font *f, const char *s) {
@@ -93,8 +93,7 @@ void hotkey_overlay_render(SDL_Renderer *renderer, const Font_t *font, bool in_g
   for (size_t i = 0; i < action_rows; i++) {
     SDL_Keycode kc = hotkey_for_config_key(g_hotkey_defs[i].config_key);
     const char *kn = (kc != SDLK_UNKNOWN) ? SDL_GetKeyName(kc) : NULL;
-    snprintf(action_key[i], sizeof(action_key[i]), "%s",
-             (kn && *kn) ? kn : g_hotkey_defs[i].default_key);
+    snprintf(action_key[i], sizeof(action_key[i]), "%s", (kn && *kn) ? kn : "-");
   }
 
   /* Size the panel and the key column from the actual rendered text widths, so a
@@ -115,7 +114,7 @@ void hotkey_overlay_render(SDL_Renderer *renderer, const Font_t *font, bool in_g
        valid g_hotkey_defs[] index. Coverity flags g_hotkey_defs[i] here as an
        overrun because g_hotkey_def_count is defined in another TU (hotkey_table.c)
        and it can't see its value, so it assumes i can reach MAX_ACTION_ROWS (32);
-       at runtime g_hotkey_def_count is 8. False positive — classify as such. */
+       at runtime g_hotkey_def_count is far below that. False positive — classify as such. */
     for (size_t i = 0; i < action_rows; i++) {
       WIDEN(max_desc, measure_w(row_font, _(g_hotkey_defs[i].description)));
       WIDEN(max_key, measure_w(row_font, action_key[i]));

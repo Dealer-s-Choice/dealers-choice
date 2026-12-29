@@ -96,6 +96,7 @@ const ConfigEntry player_config_entries[] = {
     HK(complete, "r"),
     HK(discard, "d"),
     HK(hand_rank, "h"),
+    HK(mute, "m"),
 #undef HK
     {0}};
 

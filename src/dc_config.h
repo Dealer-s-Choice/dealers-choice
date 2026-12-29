@@ -86,6 +86,7 @@ typedef struct {
   char hotkey_complete[SIZEOF_HOTKEY_NAME];
   char hotkey_discard[SIZEOF_HOTKEY_NAME];
   char hotkey_hand_rank[SIZEOF_HOTKEY_NAME];
+  char hotkey_mute[SIZEOF_HOTKEY_NAME];
   char registry[REGISTRY_HOST_LEN + 8]; /* registry to browse, "host[, port]"; empty = none */
   uint16_t lan_discovery_port;
   uint16_t discovery_port_override; /* --discovery-port, 0 = not given. Kept apart from

@@ -1073,9 +1073,9 @@ static bool is_hotkey_entry(size_t i) {
  * and RAISE and COMPLETE never coexist.  Everything that *can* be live together
  * must stay distinct, or one keypress would fire two actions.
  *
- * discard and hand_rank are not betting actions: discard is only active during
- * the draw phase, but hand_rank is checked unconditionally on every keydown, so
- * it could fire alongside any betting action.  To stay safe, both conflict with
+ * discard, hand_rank and mute are not betting actions: discard is only active
+ * during the draw phase, but the other two are checked on every keydown, so they
+ * could fire alongside any betting action.  To stay safe, all three conflict with
  * every other action (the old global-uniqueness rule for them).
  *
  * `a` and `b` are the action suffixes (the part after "hotkey_"), e.g. "check".
@@ -1086,7 +1086,8 @@ static bool hotkey_action_excludes(const char *a, const char *b) {
    * raise<->complete are deliberately omitted.  Every betting action also lists
    * discard and hand_rank because those two can fire alongside a betting action
    * in-game (hand_rank on every keydown, discard only during the draw — but the
-   * editor can't know the phase, so keep them globally distinct). */
+   * editor can't know the phase, so keep them globally distinct).  mute is not
+   * listed: hotkeys_conflict() asks both ways, and mute excludes every action. */
   static const char *const check_conflicts[] = {"bet",  "fold",      "complete",
                                                 "discard", "hand_rank", NULL};
   static const char *const call_conflicts[] = {"raise", "fold",      "complete",
@@ -1120,7 +1121,7 @@ static bool hotkey_action_excludes(const char *a, const char *b) {
     return false;
   }
 
-  /* `a` is discard or hand_rank (or any non-betting action): conflicts with
+  /* `a` is discard, hand_rank or mute (or any non-betting action): conflicts with
    * every other action. */
   return strcmp(a, b) != 0;
 }
@@ -1143,6 +1144,9 @@ static const char *hotkey_default_for_key(const char *config_key) {
       return g_hotkey_defs[i].default_key;
   return NULL;
 }
+
+/* An unset key shows as "-", as in the F1 list (empty text can't be drawn). */
+static const char *key_label(const char *keyname) { return *keyname ? keyname : "-"; }
 
 /* Press-to-bind editor for the hotkey entries.  Each row shows an action and
  * its current key; clicking a row captures the next keypress.  Card-selection
@@ -1194,15 +1198,15 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     row->label = text_widget_create(label, font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
-    row->value = text_widget_create(row->keyname, font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+    row->value = text_widget_create(key_label(row->keyname), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->value)
       ui_register(&reg, &row->value->base);
     n_rows++;
   }
 
-  /* Pagination (page size exceeds the fixed action count, so the pager stays
+  /* Pagination (page size is at least the fixed action count, so the pager stays
      hidden today; kept consistent with the settings screen for when it grows). */
-  const int rows_per_page = 8;
+  const int rows_per_page = 9;
   const int n_pages =
       n_rows ? (int)((n_rows + (size_t)rows_per_page - 1) / (size_t)rows_per_page) : 1;
   int page = 0;
@@ -1304,7 +1308,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
         SDL_Keycode sym = e.key.keysym.sym;
         if (sym == SDLK_ESCAPE) {
           if (rows[capturing].value)
-            text_widget_set_text(rows[capturing].value, rows[capturing].keyname);
+            text_widget_set_text(rows[capturing].value, key_label(rows[capturing].keyname));
           capturing = -1;
         } else if (is_reserved_hotkey(sym)) {
           if (tw_hint)
@@ -1342,7 +1346,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
             if (cand[0])
               snprintf(rows[capturing].keyname, sizeof(rows[capturing].keyname), "%s", cand);
             if (rows[capturing].value)
-              text_widget_set_text(rows[capturing].value, rows[capturing].keyname);
+              text_widget_set_text(rows[capturing].value, key_label(rows[capturing].keyname));
             capturing = -1;
           }
         }

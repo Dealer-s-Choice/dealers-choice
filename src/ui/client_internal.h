@@ -41,6 +41,14 @@
 void ma_sound_start_wrap(ma_sound *pSound, const char *file, const int line);
 #define ma_sound_start_checked(pSound) ma_sound_start_wrap((pSound), __FILE__, __LINE__)
 
+/* The mute key (default "m"), handled the same way in the lobby and at the
+ * table. The state lasts until the program exits and is not saved: a volume of 0
+ * in Settings is the permanent way to have no sound. Each screen places the
+ * label itself and shows it while sound_is_muted(). */
+bool sound_is_muted(void);
+TextWidget_t *muted_label_create(const Font_t *font);
+void sound_handle_mute_key(const SDL_Event *event, SoundContext_t *sound_context);
+
 /* Diff a fresh game state against the previous connected-set, marking which
  * slots just joined/left.  Lives in client.c; used by both the lobby and the
  * gameplay loop. */
@@ -69,7 +77,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                                        SocketContext_t *socket_context, const int8_t my_id,
                                        GameState_t *game_state, ClientState_t *client_state,
                                        SdlContext_t *sdl_context, Font_t *font,
-                                       const SoundContext_t *sound_context, LinkWidget_t **links,
+                                       SoundContext_t *sound_context, LinkWidget_t **links,
                                        const Path_t *path);
 
 /* Lazy coin/texture loader; lives in client.c (setup-time resource loading) but
@@ -88,7 +96,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                                      SocketContext_t *socket_context,
                                      const GameSettings_t *game_settings, GameState_t *game_state,
                                      SdlContext_t *sdl_context, const Font_t *font,
-                                     const SoundContext_t *sound_context,
+                                     SoundContext_t *sound_context,
                                      SDL_Texture **coin_textures, size_t n_coin_images);
 
 #endif

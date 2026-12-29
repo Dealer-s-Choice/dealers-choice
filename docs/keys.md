@@ -21,6 +21,7 @@ below. You can also change them from the Settings screen.
 | Complete | `r` | Complete (finish a partial bet) |
 | Discard | `d` | Discard (draw new cards) |
 | Hand rank | `h` | Show your current best hand |
+| Mute | `m` | Turn the sound off or on |
 
 To change a key, edit its line in `player.conf`, for example:
 
@@ -33,6 +34,7 @@ hotkey_raise = r
 hotkey_complete = r
 hotkey_discard = d
 hotkey_hand_rank = h
+hotkey_mute = m
 ```
 
 A key value can be a single letter or an SDL key name (for example

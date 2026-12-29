@@ -27,6 +27,7 @@
 */
 
 #include "hotkeys.h"
+#include "hotkey_table.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -42,7 +43,22 @@ static SDL_Keycode resolve(const char *name, const char *label) {
   return kc;
 }
 
-void init_hotkeys(const PlayerConfig_t *cfg) {
+/* For the keys that work at any time, so they would fire together with whatever
+ * else is on the same key. The Hotkeys screen refuses such a clash, but a
+ * player.conf written before the action existed gets its default key added
+ * without a check. Clearing the name too keeps the Hotkeys screen and F1 in step. */
+static void unbind_if_shared(SDL_Keycode *key, char *name, const char *config_key) {
+  for (size_t i = 0; *key != SDLK_UNKNOWN && i < g_hotkey_def_count; i++) {
+    const char *other = g_hotkey_defs[i].config_key;
+    if (strcmp(other, config_key) != 0 && hotkey_for_config_key(other) == *key) {
+      dc_log(DC_LOG_WARN, "%s is off: %s uses the same key", config_key, other);
+      *key = SDLK_UNKNOWN;
+      name[0] = '\0';
+    }
+  }
+}
+
+void init_hotkeys(PlayerConfig_t *cfg) {
   g_hotkey_cfg.check = resolve(cfg->hotkey_check, "hotkey_check");
   g_hotkey_cfg.bet = resolve(cfg->hotkey_bet, "hotkey_bet");
   g_hotkey_cfg.fold = resolve(cfg->hotkey_fold, "hotkey_fold");
@@ -51,6 +67,9 @@ void init_hotkeys(const PlayerConfig_t *cfg) {
   g_hotkey_cfg.complete = resolve(cfg->hotkey_complete, "hotkey_complete");
   g_hotkey_cfg.discard = resolve(cfg->hotkey_discard, "hotkey_discard");
   g_hotkey_cfg.hand_rank = resolve(cfg->hotkey_hand_rank, "hotkey_hand_rank");
+  g_hotkey_cfg.mute = resolve(cfg->hotkey_mute, "hotkey_mute");
+  unbind_if_shared(&g_hotkey_cfg.mute, cfg->hotkey_mute, "hotkey_mute");
+  unbind_if_shared(&g_hotkey_cfg.hand_rank, cfg->hotkey_hand_rank, "hotkey_hand_rank");
 }
 
 SDL_Keycode hotkey_for_config_key(const char *config_key) {
@@ -74,5 +93,7 @@ SDL_Keycode hotkey_for_config_key(const char *config_key) {
     return g_hotkey_cfg.discard;
   if (strcmp(config_key, "hotkey_hand_rank") == 0)
     return g_hotkey_cfg.hand_rank;
+  if (strcmp(config_key, "hotkey_mute") == 0)
+    return g_hotkey_cfg.mute;
   return SDLK_UNKNOWN;
 }

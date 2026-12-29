@@ -47,6 +47,7 @@ const HotkeyDef_t g_hotkey_defs[] = {
     {"hotkey_complete", "r", N_("Complete (finish a partial bet)")},
     {"hotkey_discard", "d", N_("Discard (draw new cards)")},
     {"hotkey_hand_rank", "h", N_("Show your current best hand")},
+    {"hotkey_mute", "m", N_("Turn the sound off or on")},
 };
 
 const size_t g_hotkey_def_count = sizeof(g_hotkey_defs) / sizeof(g_hotkey_defs[0]);

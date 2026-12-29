@@ -55,7 +55,7 @@
  * (e.g. "hotkey_check"); strip the "hotkey_" prefix for the action label. */
 typedef struct {
   const char *config_key;  /* player.conf key, e.g. "hotkey_check"          */
-  const char *default_key; /* default key name when unset, e.g. "c"         */
+  const char *default_key; /* built-in default key name, e.g. "c"           */
   const char *description; /* plain-English description (marked with N_)     */
 } HotkeyDef_t;
 

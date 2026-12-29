@@ -22,6 +22,7 @@
   + During a game, the amount you owe to call is shown next to the bet amount
   + Show your current hand's rank in the lower-right corner during a game,
     toggled by a configurable hotkey (default "h")
+  + A key to turn the sound off and on during a game (default "m")
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,

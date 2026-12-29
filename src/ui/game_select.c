@@ -54,7 +54,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                                        SocketContext_t *socket_context, const int8_t my_id,
                                        GameState_t *game_state, ClientState_t *client_state,
                                        SdlContext_t *sdl_context, Font_t *font,
-                                       const SoundContext_t *sound_context, LinkWidget_t **links,
+                                       SoundContext_t *sound_context, LinkWidget_t **links,
                                        const Path_t *path) {
   // (void)player_config;
 
@@ -191,6 +191,13 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                     g_viewport.y + g_viewport.h - tw_version_lobby->base.rect.h -
                         g_layout_cfg.margin);
     ui_register(&registry, &tw_version_lobby->base);
+  }
+
+  TextWidget_t *muted_tw = muted_label_create(font);
+  if (muted_tw) {
+    ui_widget_place(&muted_tw->base, g_viewport.x + g_layout_cfg.margin,
+                    g_viewport.y + g_layout_cfg.margin);
+    ui_register(&registry, &muted_tw->base);
   }
 
   TextWidget_t *waiting_players_tw = text_widget_create(_("Waiting for more players..."),
@@ -469,6 +476,9 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                       g_layout_cfg.nameplate_radius, plate);
     }
 
+    if (muted_tw)
+      muted_tw->base.enabled = sound_is_muted();
+
     /* Frame the player list the same way as the connect-screen server list:
        header band, zebra striping, header underline, border. */
     ui_table_draw_styled_backdrop(&table, sdl_context->renderer);
@@ -500,6 +510,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       /* F1 toggles the read-only key list; while open it swallows other keys. */
       if (hotkey_overlay_handle_event(&e, &show_keys_overlay))
         continue;
+      sound_handle_mute_key(&e, sound_context);
       switch (e.type) {
 
       case SDL_QUIT:
