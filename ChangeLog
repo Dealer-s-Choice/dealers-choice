@@ -26,7 +26,7 @@
     so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,
     and even before your turn
-  + Build only the server and bot, without SDL2, with -Dgui=false
+  + Build only the server, without SDL2, with -Dgui=false
   + Optional, experimental server registry for listing internet games next to
     the LAN ones; build it with -Dregistry=true (see docs/REGISTRY.md)
   + Each server in the list has a red diamond button to connect
@@ -47,6 +47,14 @@
     are kept for you; rejoin the same server with the same name to carry on
     with the same stack. The seat is given up if a new player needs it, or
     when the server stops
+  + An admin can add bots with the "Add bot" button, in the lobby or during a
+    game. A server can also start with bots (--bots, or "bots" in server.conf)
+  + A bot gives up its seat when a person wants to join a full table
+  * Bots are now part of the server; the dealers-choice-bot program is gone
+  + The game tells you why you could not join a server, or why it disconnected
+    you
+  * Registries are now set in the Settings menu or player.conf, and in
+    server.conf; common.conf is no longer used
   * Names and passwords in the config files may now contain commas
   * bugfix: server hung if a player left just as a hand started
   * bugfix: one lost connection could disconnect another player
@@ -67,6 +75,7 @@
   * bugfix: client did not start without a hardware renderer (classic SDL2)
   * bugfix: client quit when it could not connect to or join a server, or when
     you canceled the connection
+  * bugfix: an empty or too large number in Settings could close the game
   * Protocol version 11: clients and servers from earlier releases can no
     longer connect to each other
 
