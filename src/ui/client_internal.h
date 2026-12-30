@@ -81,10 +81,6 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                                        SoundContext_t *sound_context, LinkWidget_t **links,
                                        const Path_t *path);
 
-/* Lazy coin/texture loader; lives in client.c (setup-time resource loading) but
- * is also called by the gameplay loop to fetch the felt-tile texture. */
-SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_path, const char *coin);
-
 /* The gameplay-screen render+input loop (game_logic.c), driven by client.c's
  * connection loop. */
 /* Whether an event triggers an action button: a left-click inside its rect, or

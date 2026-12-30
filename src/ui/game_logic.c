@@ -266,11 +266,6 @@ static void render_coin_animation(SDL_Renderer *renderer, CoinAnimation_t *anim)
     return;
   }
 
-  if (anim->duration <= 0) {
-    anim->active = false;
-    return;
-  }
-
   uint32_t now = SDL_GetTicks();
   float progress = (now - anim->start_time) / (float)anim->duration;
 
@@ -1337,7 +1332,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
 
     if (client_state.play_coin_sound) {
-      ma_sound_start(
+      ma_sound_start_checked(
           &sound_context->coin_hit_sounds[pcg32_boundedrand_r(&rng, sound_context->coin_array_size)]
                .sound);
       client_state.play_coin_sound = false;

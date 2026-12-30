@@ -104,7 +104,8 @@ void detect_player_changes(const GameState_t *gs, bool was_connected[MAX_PLAYERS
   }
 }
 
-SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_path, const char *coin) {
+static SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_path,
+                                      const char *coin) {
   const char *subdir = "/images/";
   size_t len = strlen(base_path) + strlen(subdir) + strlen(coin) + 1;
 
