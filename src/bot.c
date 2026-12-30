@@ -26,6 +26,8 @@
 
 */
 
+#include <inttypes.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -375,6 +377,25 @@ static int compute_lowball_strength(const DH_Card *cards, int n) {
   return 2;
 }
 
+/* Send a betting action, and log it with the reason if --verbose was given. */
+static int play(ClientState_t *client_state, tcpme_socket_t sock, const char *nick, uint8_t action,
+                uint32_t amount, const char *reason, ...) {
+  if (verbose) {
+    static const char *const did[] = {[ACTION_CHECK] = "checks",
+                                      [ACTION_CALL] = "calls",
+                                      [ACTION_BET] = "bets",
+                                      [ACTION_RAISE] = "raises",
+                                      [ACTION_FOLD] = "folds"};
+    char why[128];
+    va_list args;
+    va_start(args, reason);
+    vsnprintf(why, sizeof(why), reason, args);
+    va_end(args);
+    dc_log(DC_LOG_INFO, "%s %s: %s", nick, did[action], why);
+  }
+  return send_player_action(client_state, sock, action, amount);
+}
+
 int bot_run(const char *host, uint16_t port, const char *nick,
             unsigned char token[RECONNECT_TOKEN_LEN]) {
   /* Not pcg_srand_auto(): it goes by the clock, and bots started in the same
@@ -577,9 +598,6 @@ int bot_run(const char *host, uint16_t port, const char *nick,
     int opp_visible_strength = compute_opp_visible_strength(
         game_state.player, my_id, client_state.game_choice, client_state.deuces_wild);
 
-    verbose_printf("hand: strength=%d draw=%d opp_vis=%d\n", strength, draw_strength,
-                   opp_visible_strength);
-
     /* Count opponents who are still active in this hand. */
     int active_opponents = 0;
     for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -600,6 +618,13 @@ int bot_run(const char *host, uint16_t port, const char *nick,
     int pot_odds_pct = (call_cost > 0 && (game_state.pot + call_cost) > 0)
                            ? (int)(100u * call_cost / (game_state.pot + call_cost))
                            : 0;
+
+    if (verbose)
+      dc_log(DC_LOG_INFO,
+             "%s's hand: strength=%d draw=%d opp_vis=%d opponents=%d to_call=%" PRIu32
+             " pot=%" PRIu32 " pot_odds=%d%%",
+             nick, strength, draw_strength, opp_visible_strength, active_opponents, call_cost,
+             game_state.pot, pot_odds_pct);
 
     bool can_raise = (game_state.raises_remaining > 0);
     /* Pick the smallest configured amount that meets the minimum-raise requirement.
@@ -647,24 +672,24 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       if (outclassed_by_visible)
         bet_pct = 0;
       if (can_raise && (int)pcg32_boundedrand_r(&rng, 100) < bet_pct) {
-        verbose_printf("bet_pct=%d\n", bet_pct);
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_BET, bet_amount);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_BET, bet_amount, "open, bet_pct=%d",
+                  bet_pct);
         was_aggressor = true;
         checked_strong = false;
       } else {
-        verbose_puts(outclassed_by_visible ? "(open, outclassed)" : "(open, no bet)");
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CHECK, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_CHECK, 0, "%s",
+                  outclassed_by_visible ? "open, outclassed by visible" : "open");
         /* Remember if we checked a strong hand — we may be setting up a check-raise. */
         checked_strong = (strength >= 3);
       }
-      /* send_player_action clears bet_check_fold and call_raise_fold */
+      /* play() clears bet_check_fold and call_raise_fold */
     } else if (client_state.call_raise_fold) {
       /* If an opponent's visible cards already beat us, fold rather than
        * paying to chase.  Skip this guard when we're holding a flush draw
        * (handled by the standard call/raise logic below). */
       if (outclassed_by_visible) {
-        verbose_printf("(outclassed by visible opp_vis=%d, fold)\n", opp_visible_strength);
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                  "outclassed by visible, opp_vis=%d", opp_visible_strength);
         was_aggressor = false;
         checked_strong = false;
       } else if (is_lowball) {
@@ -693,17 +718,15 @@ int bot_run(const char *host, uint16_t port, const char *nick,
           break; /* two pair or worse */
         }
         if (strength >= 3 && can_raise && (int)pcg32_boundedrand_r(&rng, 100) < 55) {
-          verbose_printf("(lowball value raise, strength=%d)\n", strength);
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount,
+                    "lowball value, strength=%d", strength);
           was_aggressor = true;
         } else if (pot_odds_pct < eq) {
-          verbose_printf("(lowball call, strength=%d pot_odds=%d%% eq=%d%%)\n", strength,
-                         pot_odds_pct, eq);
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0,
+                    "lowball, strength=%d pot_odds=%d%% eq=%d%%", strength, pot_odds_pct, eq);
         } else {
-          verbose_printf("(lowball fold, strength=%d pot_odds=%d%% eq=%d%%)\n", strength,
-                         pot_odds_pct, eq);
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                    "lowball, strength=%d pot_odds=%d%% eq=%d%%", strength, pot_odds_pct, eq);
           was_aggressor = false;
         }
       } else if (checked_strong && can_raise) {
@@ -711,62 +734,55 @@ int bot_run(const char *host, uint16_t port, const char *nick,
          * They did — almost always raise, occasionally just call to keep them guessing. */
         checked_strong = false;
         if (pcg32_boundedrand_r(&rng, 100) < 88) {
-          verbose_puts("check-raise");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount, "check-raise");
           was_aggressor = true;
         } else {
-          verbose_puts("(check-raise disguise)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "check-raise disguise");
         }
       } else if (strength >= 4) {
         checked_strong = false;
         /* Monster: raise most of the time, otherwise call */
         if (can_raise && pcg32_boundedrand_r(&rng, 100) < 75) {
-          verbose_puts("(monster)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount, "monster");
           was_aggressor = true;
         } else {
-          verbose_puts("(monster slow-play)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "monster slow-play");
         }
       } else if (strength == 3) {
         checked_strong = false;
         /* Trips / straight / flush: raise half the time */
         if (can_raise && pcg32_boundedrand_r(&rng, 100) < 50) {
-          verbose_puts("(trips/str/flush)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount,
+                    "trips/str/flush");
           was_aggressor = true;
         } else {
-          verbose_puts("(trips/str/flush)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "trips/str/flush");
         }
       } else if (strength == 2) {
         /* Two pair: call unless pot odds are poor; tighten with more opponents */
         int fold_pct = 10 + active_opponents * 8; /* ~18% hu, 26% vs 2, 34% vs 3+ */
         if (pot_odds_pct > 45 || (int)pcg32_boundedrand_r(&rng, 100) < fold_pct) {
-          verbose_printf("(two pair, pot_odds=%d%% fold_pct=%d)\n", pot_odds_pct, fold_pct);
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                    "two pair, pot_odds=%d%% fold_pct=%d", pot_odds_pct, fold_pct);
           was_aggressor = false;
         } else {
-          verbose_puts("(two pair)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "two pair");
         }
       } else if (strength == 1) {
         /* One pair: pot-odds driven.  Approximate equity shrinks with more opponents.
          * With a flush draw on top, semi-bluff raise occasionally. */
         if (draw_strength == 2 && can_raise && pcg32_boundedrand_r(&rng, 100) < 25) {
-          verbose_puts("(pair+flush draw semi-bluff)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount,
+                    "pair+flush draw semi-bluff");
           was_aggressor = true;
         } else {
           int equity_pct = (active_opponents <= 1) ? 38 : (active_opponents == 2 ? 26 : 18);
           if (pot_odds_pct > equity_pct) {
-            verbose_printf("(pair, pot_odds=%d%% > equity=%d%%)\n", pot_odds_pct, equity_pct);
-            rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+            rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                      "pair, pot_odds=%d%% > equity=%d%%", pot_odds_pct, equity_pct);
             was_aggressor = false;
           } else {
-            verbose_puts("(pair)");
-            rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+            rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "pair");
           }
         }
       } else {
@@ -788,15 +804,13 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         }
         int r = (int)pcg32_boundedrand_r(&rng, 100);
         if (can_raise && r < raise_pct) {
-          verbose_printf("(high card bluff, raise_pct=%d)\n", raise_pct);
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_RAISE, bet_amount);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount,
+                    "high card bluff, raise_pct=%d", raise_pct);
           was_aggressor = true;
         } else if (r < raise_pct + call_pct) {
-          verbose_puts("(high card float)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "high card float");
         } else {
-          verbose_puts("(high card)");
-          rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0, "high card");
           was_aggressor = false;
         }
       }
@@ -841,8 +855,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
        * bots historically called bring-in with king-high vs a visible
        * pair, then folded on every later street — fold now and save it. */
       if (outclassed_by_visible) {
-        verbose_printf("(bring-in fold, outclassed opp_vis=%d)\n", opp_visible_strength);
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                  "bring-in, outclassed by visible, opp_vis=%d", opp_visible_strength);
         was_aggressor = false;
         client_state.call_complete_fold = false;
         if (rc != 0) {
@@ -853,15 +867,13 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       }
       int r = (int)pcg32_boundedrand_r(&rng, 100);
       if (r < raise_pct) {
-        verbose_printf("(bring-in, raise_pct=%d)\n", raise_pct);
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_BET, bet_amount);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_BET, bet_amount,
+                  "bring-in, raise_pct=%d", raise_pct);
         was_aggressor = true;
       } else if (r < raise_pct + call_pct) {
-        verbose_puts("(bring-in)");
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CALL, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "bring-in");
       } else {
-        verbose_puts("(bring-in fold)");
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_FOLD, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0, "bring-in");
         was_aggressor = false;
       }
       client_state.call_complete_fold = false;
@@ -897,12 +909,12 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       if (outclassed_by_visible)
         raise_pct = 0;
       if ((int)pcg32_boundedrand_r(&rng, 100) < raise_pct) {
-        verbose_printf("(raise_pct=%d)\n", raise_pct);
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_BET, bet_amount);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_BET, bet_amount,
+                  "free action, raise_pct=%d", raise_pct);
         was_aggressor = true;
       } else {
-        verbose_puts(outclassed_by_visible ? "(free action, outclassed)" : "(free action)");
-        rc = send_player_action(&client_state, socket_ctx.sock, ACTION_CHECK, 0);
+        rc = play(&client_state, socket_ctx.sock, nick, ACTION_CHECK, 0, "%s",
+                  outclassed_by_visible ? "free action, outclassed by visible" : "free action");
       }
       client_state.complete_check_fold = false;
     } else if (client_state.do_discard_draw) {
@@ -913,7 +925,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
           (client_state.game_choice && client_state.game_choice->g == CALIFORNIA_LOWBALL);
       uint8_t n_discards =
           bot_choose_discards(&game_state.player[my_id].hand, hand_size, lowball, discard_indices);
-      verbose_printf("discarding %d card(s)\n", n_discards);
+      if (verbose)
+        dc_log(DC_LOG_INFO, "%s discards %d", nick, n_discards);
       rc = send_discards_request_new_cards(socket_ctx.sock, discard_indices, n_discards);
       client_state.do_discard_draw = false;
     }

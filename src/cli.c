@@ -338,7 +338,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
             "                             on: wild in every game that supports it\n"
             "  --conf [path]              Alternate server config file\n"
             "  --log-game-results [path]\n"
-            "  --verbose\n"
+            "  --verbose                  More messages, including the reasons for what bots do\n"
             "  --debug                    Verbose plus per-opcode trace (DC_LOG_DEBUG)\n"
             "  --log-file [path]          Write timestamped diagnostics to a file\n"
             "  --version\n"

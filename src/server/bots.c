@@ -72,6 +72,9 @@ static int count_joining(const Bots_t *bots) {
 
 /* Carries the token, as hex, to the copy of the server that will be the bot. */
 #define BOT_TOKEN_ENV "DC_BOT_TOKEN"
+/* The log settings, which a forked bot would have inherited. */
+#define BOT_VERBOSE_ENV "DC_BOT_VERBOSE" /* "1" for --verbose, "2" for --debug */
+#define BOT_LOG_FILE_ENV "DC_BOT_LOG_FILE"
 
 static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, const char *nick) {
   const Bots_t *bots = args->bots;
@@ -88,6 +91,8 @@ static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, con
   sodium_bin2hex(token_hex, sizeof(token_hex), proc->token, sizeof(proc->token));
   SetEnvironmentVariableA(BOT_TOKEN_ENV, token_hex);
   sodium_memzero(token_hex, sizeof(token_hex));
+  SetEnvironmentVariableA(BOT_VERBOSE_ENV, dc_debug ? "2" : verbose ? "1" : NULL);
+  SetEnvironmentVariableA(BOT_LOG_FILE_ENV, dc_log_get_file());
   STARTUPINFOA si = {.cb = sizeof(si)};
   PROCESS_INFORMATION pi = {0};
   /* No inherited handles, or the bot would keep other players' sockets open. */
@@ -108,6 +113,12 @@ bool bots_run_child(int argc, char *argv[], int *exit_code) {
   if (!token_hex || argc != 4)
     return false;
   *exit_code = 1;
+  const char *verbosity = getenv(BOT_VERBOSE_ENV);
+  verbose = verbosity != NULL;
+  dc_debug = verbose && strcmp(verbosity, "2") == 0;
+  const char *log_file = getenv(BOT_LOG_FILE_ENV);
+  if (log_file)
+    dc_log_set_file(log_file);
   unsigned char token[RECONNECT_TOKEN_LEN];
   size_t token_len = 0;
   unsigned long port;
@@ -150,7 +161,6 @@ static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, con
   }
   if (pid == 0) {
     close_inherited_sockets(args);
-    verbose = dc_debug; /* the bot explains each decision in verbose mode */
     const int rc = bot_run(args->bots->host, args->bots->port, nick, proc->token);
     fflush(NULL);
     _exit(rc);

@@ -294,6 +294,7 @@ void verbose_puts(const char *s) {
 }
 
 static FILE *dc_log_fp = NULL; /* NULL => stderr */
+static const char *dc_log_path = NULL;
 
 static void dc_log_close(void) {
   if (dc_log_fp) {
@@ -317,8 +318,11 @@ void dc_log_set_file(const char *path) {
    * intent regardless.) */
   setvbuf(f, NULL, _IONBF, 0);
   dc_log_fp = f;
+  dc_log_path = path;
   atexit(dc_log_close); /* flush + checked close at normal exit */
 }
+
+const char *dc_log_get_file(void) { return dc_log_path; }
 
 void dc_log(DCLogLevel_t level, const char *fmt, ...) {
   /* Only DEBUG is gated. INFO marks low-volume state transitions (joins, slot
@@ -341,12 +345,18 @@ void dc_log(DCLogLevel_t level, const char *fmt, ...) {
   char ts[20];
   strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%S", &tmv);
 
-  fprintf(out, "%s [%s] ", ts, tag[level]);
+  /* One write for the whole line: the server and its bots share this file, and
+   * would otherwise mix their lines. */
+  char line[4096];
+  int len = snprintf(line, sizeof line, "%s [%s] ", ts, tag[level]);
   va_list args;
   va_start(args, fmt);
-  vfprintf(out, fmt, args);
+  const int n = vsnprintf(line + len, sizeof line - (size_t)len - 1, fmt, args);
   va_end(args);
-  fputc('\n', out);
+  if (n > 0)
+    len += (int)strlen(line + len);
+  line[len++] = '\n';
+  fwrite(line, 1, (size_t)len, out);
 }
 
 void parse_signed(const char *s, long minv, long maxv, long *out) {

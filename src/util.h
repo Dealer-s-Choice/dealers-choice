@@ -111,7 +111,8 @@ void dc_log(DCLogLevel_t level, const char *fmt, ...);
 
 /* Redirect dc_log output to a file (appended, line-buffered). Used by
  * --log-file, mainly so GUI clients with no console can capture diagnostics. */
-void dc_log_set_file(const char *path);
+void dc_log_set_file(const char *path); /* keeps the pointer */
+const char *dc_log_get_file(void);      /* NULL if messages go to stderr */
 
 void parse_signed(const char *s, long minv, long maxv, long *out);
 
