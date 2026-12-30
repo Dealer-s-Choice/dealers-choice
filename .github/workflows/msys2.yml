@@ -43,6 +43,7 @@ jobs:
       with:
         msystem: ${{matrix.platform}}
         install: >-
+          diffutils
           git
         pacboy: >-
           cc:p
