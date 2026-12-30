@@ -38,8 +38,6 @@
  * full box height. */
 #define DIAMOND_X_INSET 3
 
-static Uint8 clampb(int v) { return v < 0 ? 0 : (v > 255 ? 255 : (Uint8)v); }
-
 /* Half-extents of the rhombus the button draws / hit-tests against, derived
  * from the bounding rect. Shared by render and hit-test so the two never drift
  * out of agreement. */
@@ -66,70 +64,61 @@ bool diamond_button_hit(const DiamondButtonWidget_t *b, int px, int py) {
   return dx * halfH + dy * halfW <= (long)halfW * halfH;
 }
 
-/* Fill the rhombus with horizontal scanlines, top point to bottom point. Each
- * scanline's half-width shrinks linearly toward the points; the fill colour
- * runs from a lit top to a darker bottom to read as a faceted gem. */
-static void diamond_fill_gradient(SDL_Renderer *r, int cx, int cy, int halfW, int halfH,
-                                  SDL_Color top, SDL_Color bot) {
-  for (int y = -halfH; y <= halfH; y++) {
-    /* line half-width at this row: full at the centre (y==0), 0 at the points */
-    int hw = halfW - (halfW * abs(y)) / halfH;
-    /* t: 0 at the top point, 1 at the bottom point */
-    float t = (float)(y + halfH) / (float)(2 * halfH);
-    Uint8 cr = clampb((int)(top.r + (bot.r - top.r) * t));
-    Uint8 cg = clampb((int)(top.g + (bot.g - top.g) * t));
-    Uint8 cb = clampb((int)(top.b + (bot.b - top.b) * t));
-    SDL_SetRenderDrawColor(r, cr, cg, cb, 255);
-    SDL_RenderDrawLine(r, cx - hw, cy + y, cx + hw, cy + y);
+/* Corners in the order top, right, bottom, left. */
+static void diamond_corners(SDL_FPoint p[4], float cx, float cy, float halfW, float halfH) {
+  p[0] = (SDL_FPoint){cx, cy - halfH};
+  p[1] = (SDL_FPoint){cx + halfW, cy};
+  p[2] = (SDL_FPoint){cx, cy + halfH};
+  p[3] = (SDL_FPoint){cx - halfW, cy};
+}
+
+/* Fill the band between two diamonds, one colour for each of its four sides (top
+ * right, bottom right, bottom left, top left). outer_alpha 0 fades the band out,
+ * which smooths the edge of the gem: SDL does not antialias shapes. */
+static void diamond_band(SDL_Renderer *r, const SDL_FPoint inner[4], const SDL_FPoint outer[4],
+                         const SDL_Color side[4], Uint8 outer_alpha) {
+  for (int i = 0; i < 4; i++) {
+    const int next = (i + 1) % 4;
+    const SDL_FPoint quad[4] = {inner[i], inner[next], outer[next], outer[i]};
+    SDL_Color edge = side[i];
+    edge.a = outer_alpha;
+    gfx_fill_quad(r, quad, side[i], edge);
   }
 }
 
 static void diamond_button_render(UIWidget_t *w) {
-  DiamondButtonWidget_t *b = (DiamondButtonWidget_t *)w;
+  const DiamondButtonWidget_t *b = (const DiamondButtonWidget_t *)w;
   SDL_Renderer *r = g_sdl_context->renderer;
 
   int cx, cy, halfW, halfH;
   diamond_extents(&w->rect, &cx, &cy, &halfW, &halfH);
 
-  const int boost = w->hovered ? 45 : 0;
-  const SDL_Color c = {clampb(b->color.r + boost), clampb(b->color.g + boost),
-                       clampb(b->color.b + boost), 255};
+  const SDL_Color c = w->hovered ? gfx_shade(b->color, 0.35f, 255) : b->color;
+  /* The rim is dark at rest and white under the mouse, so the hover does not
+   * depend on a change of colour alone. */
+  const SDL_Color rim =
+      w->hovered ? (SDL_Color){255, 255, 255, 255} : gfx_shade(b->color, -0.75f, 255);
+  const SDL_Color rims[4] = {rim, rim, rim, rim};
+  /* Light comes from the top left. */
+  const SDL_Color facets[4] = {gfx_shade(c, 0.15f, 255), gfx_shade(c, -0.28f, 255),
+                               gfx_shade(c, -0.15f, 255), gfx_shade(c, 0.60f, 255)};
 
-  /* Gem body: lighter top facet -> deeper bottom facet (the gradient sells the
-   * "cut stone" look). */
-  const SDL_Color gem_top = {clampb(c.r + 70), clampb(c.g + 70), clampb(c.b + 70), 255};
-  const SDL_Color gem_bot = {clampb(c.r - 35), clampb(c.g - 35), clampb(c.b - 35), 255};
+  /* From the outside in: a soft edge, the rim, four cut sides and a flat top. The
+   * steps in x follow the diamond's slope, so each band is equally wide all round. */
+  const float slope = (float)halfW / (float)halfH;
+  SDL_FPoint soft[4], outer[4], girdle[4], top[4];
+  diamond_corners(soft, cx, cy, halfW, halfH);
+  diamond_corners(outer, cx, cy, halfW - slope, halfH - 1);
+  diamond_corners(girdle, cx, cy, halfW - 2.5f * slope, halfH - 2.5f);
+  diamond_corners(top, cx, cy, halfW * 0.5f, halfH * 0.5f);
 
-  /* Outer dark rim first (slightly larger rhombus), then the gem inscribed one
-   * pixel in, so the body sits in a thin dark outline. */
-  SDL_SetRenderDrawColor(r, clampb(c.r / 3), clampb(c.g / 3), clampb(c.b / 3), 255);
-  diamond_fill_gradient(r, cx, cy, halfW, halfH, (SDL_Color){clampb(c.r / 3), clampb(c.g / 3), clampb(c.b / 3), 255},
-                        (SDL_Color){clampb(c.r / 4), clampb(c.g / 4), clampb(c.b / 4), 255});
-  diamond_fill_gradient(r, cx, cy, halfW - 1, halfH - 1, gem_top, gem_bot);
-
-  /* Bevel: light edges on the top-left two faces, dark edges on the
-   * bottom-right two faces, drawn between the four points. */
-  const int lx = cx - halfW, rx = cx + halfW, ty = cy - halfH, by = cy + halfH;
-  SDL_SetRenderDrawColor(r, clampb(c.r + 110), clampb(c.g + 110), clampb(c.b + 110), 255);
-  SDL_RenderDrawLine(r, lx, cy, cx, ty); /* left point -> top point */
-  SDL_RenderDrawLine(r, cx, ty, rx, cy); /* top point  -> right point */
-  SDL_SetRenderDrawColor(r, clampb(c.r - 60), clampb(c.g - 60), clampb(c.b - 60), 255);
-  SDL_RenderDrawLine(r, rx, cy, cx, by); /* right point -> bottom point */
-  SDL_RenderDrawLine(r, cx, by, lx, cy); /* bottom point -> left point */
-
-  /* Specular gloss: a small bright wedge near the upper-left facet to catch the
-   * eye as a polished highlight. */
-  int gw = halfW / 3;
-  int gh = halfH / 3;
-  if (gw > 0 && gh > 0) {
-    int gcx = cx - halfW / 4;
-    int gcy = cy - halfH / 3;
-    SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
-    for (int y = -gh; y <= gh; y++) {
-      int hw = gw - (gw * abs(y)) / gh;
-      SDL_RenderDrawLine(r, gcx - hw, gcy + y, gcx + hw, gcy + y);
-    }
-  }
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  diamond_band(r, outer, soft, rims, 0);
+  diamond_band(r, girdle, outer, rims, 255);
+  diamond_band(r, top, girdle, facets, 255);
+  const SDL_FPoint face[4] = {top[3], top[0], top[1], top[2]};
+  gfx_fill_quad(r, face, gfx_shade(c, 0.30f, 255), c);
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
 }
 
 static void diamond_button_destroy(UIWidget_t *w) { free(w); }

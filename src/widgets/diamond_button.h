@@ -42,13 +42,14 @@
  * MUST hit-test with diamond_button_hit() rather than SDL_PointInRect, or
  * clicks in the empty triangular corners would falsely register.
  *
- * base.hovered brightens the gem (set it from the hit-test for true diamond-
- * shaped hover, not the bounding rect).
+ * base.hovered brightens the gem and turns its rim white (set it from the
+ * hit-test for true diamond-shaped hover, not the bounding rect).
  *
- * The gem fill is opaque horizontal scanlines with a top-to-bottom gradient. */
+ * The gem is drawn as a cut stone lit from the top left: four sloping sides
+ * around a flat top. */
 typedef struct {
   UIWidget_t base; /* base.rect = bounding box the diamond is inscribed in */
-  SDL_Color color; /* base gem fill; shaded lighter at the top, darker at bottom */
+  SDL_Color color; /* base gem fill; each side is a lighter or darker shade of it */
 } DiamondButtonWidget_t;
 
 /* Create a diamond button sized w x h (the bounding box). The diamond's points

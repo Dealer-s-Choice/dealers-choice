@@ -269,6 +269,13 @@ static void fill_rounded(SDL_Renderer *r, SDL_FRect box, float rx, float ry, SDL
   SDL_RenderGeometry(r, NULL, v, N_RIM + 1, idx, N_RIM * 3);
 }
 
+SDL_Color gfx_shade(SDL_Color c, float t, Uint8 alpha) {
+  const float target = t > 0 ? 255.0f : 0.0f;
+  const float k = fabsf(t);
+  return (SDL_Color){(Uint8)(c.r + (target - c.r) * k), (Uint8)(c.g + (target - c.g) * k),
+                     (Uint8)(c.b + (target - c.b) * k), alpha};
+}
+
 void gfx_fill_quad(SDL_Renderer *r, const SDL_FPoint p[4], SDL_Color a, SDL_Color b) {
   static const int idx[] = {0, 1, 2, 0, 2, 3};
   SDL_Vertex v[4];

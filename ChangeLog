@@ -43,7 +43,7 @@
   + Build only the server, without SDL2, with -Dgui=false
   + Optional, experimental server registry for listing internet games next to
     the LAN ones; build it with -Dregistry=true (see docs/REGISTRY.md)
-  + Each server in the list has a red diamond button to connect
+  + Each server in the list has a gold diamond button to connect
   + The server list shows each server's ping (round-trip latency, in ms)
   + Server option to turn off LAN discovery: server.conf "lan_discovery = no", or
     --disable-lan-discovery (for an internet-only server)

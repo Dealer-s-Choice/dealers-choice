@@ -194,7 +194,7 @@ static int server_table_bottom(const UITable_t *t) {
  * (observers may still join) and is marked lightly on the Players cell. */
 static int server_table_build(UITable_t *t, UIRegistry_t *owner, Font_t *font, int y,
                               const ServerRow_t *rows, int n, DiamondButtonWidget_t **connect_btn) {
-  const SDL_Color connect_gem = {200, 35, 45, 255}; /* ruby red, card-suit diamond */
+  const SDL_Color connect_gem = {240, 185, 40, 255}; /* gold, like the logo */
 
   ui_table_begin(t, 0, y, SERVER_TABLE_COLS);
   /* All columns center-justified (col_align default 0): values and headers are

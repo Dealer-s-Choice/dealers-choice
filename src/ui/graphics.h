@@ -140,6 +140,10 @@ void show_loading_screen(SDL_Renderer *renderer, TTF_Font *font, const char *mes
 void draw_rect_border(SDL_Renderer *r, SDL_Rect rect);
 void draw_3d_border(SDL_Renderer *r, SDL_Rect rect, int thickness);
 
+/* The color t of the way from c to white (t > 0) or to black (t < 0), with the given
+ * alpha. */
+SDL_Color gfx_shade(SDL_Color c, float t, Uint8 alpha);
+
 /* Fill the quadrilateral p, blending from color `a` along the edge p[0]-p[1] to
  * color `b` along the edge p[2]-p[3]. */
 void gfx_fill_quad(SDL_Renderer *r, const SDL_FPoint p[4], SDL_Color a, SDL_Color b);
