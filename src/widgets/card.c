@@ -49,6 +49,7 @@ typedef struct {
 // pattern_type comments: 0: rays, 1: studs, 2: diagonal stripes, 3: fans, 4: crosshatch,
 //                        5: lava lamp, 6: sunset, 7: horse, 8: ocean waves,
 //                        9: cynodont, 10: prehistoric sea
+enum { FIRST_ANIMATED_PATTERN = 5 }; /* from here on they change with the time */
 static CardBackStyle_t card_back_styles[] = {
     {{0, 0, 128, 255}, {255, 255, 255, 255}, {200, 200, 255, 255}, 0},   // blue rays
     {{128, 0, 0, 255}, {255, 255, 255, 255}, {255, 200, 200, 255}, 0},   // red rays
@@ -817,7 +818,12 @@ static void draw_sunset(SDL_Renderer *renderer, const SDL_Rect *card) {
   SDL_RenderSetClipRect(renderer, NULL);
 }
 
-static void draw_card_back_pattern(SDL_Renderer *renderer, SDL_Rect *card_rect) {
+bool card_widget_back_moves(void) {
+  const int style_idx = selected_card_back >= 0 ? selected_card_back : 0;
+  return card_back_styles[style_idx].pattern_type >= FIRST_ANIMATED_PATTERN;
+}
+
+void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect) {
   const int style_idx = selected_card_back >= 0 ? selected_card_back : 0;
   CardBackStyle_t style = card_back_styles[style_idx];
 
@@ -916,7 +922,7 @@ static void card_widget_render(UIWidget_t *w) {
   if (cw->is_null)
     return;
   if (cw->is_back) {
-    draw_card_back_pattern(renderer, &w->rect);
+    card_widget_draw_back(renderer, &w->rect);
     return;
   }
 

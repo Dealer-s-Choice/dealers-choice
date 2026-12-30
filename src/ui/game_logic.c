@@ -264,28 +264,29 @@ typedef struct {
   bool active;
 } CoinAnimation_t;
 
+static bool renderer_is_software(SDL_Renderer *renderer) {
+  SDL_RendererInfo info;
+  return SDL_GetRendererInfo(renderer, &info) == 0 && (info.flags & SDL_RENDERER_SOFTWARE) != 0;
+}
+
 /* A coin with a visible edge below it, and a shadow. The light comes from the top
  * left. `height` is how far the coin is above what its shadow falls on.
  *
- * SDL's software renderer gets the coin alone: with a full pile, the edges and
- * shadows took it 74 ms per frame instead of 24. */
+ * SDL's software renderer gets no shadows. Redrawing a full pile took the Fil-C
+ * build 42 ms for the coins alone, 52 with edges, and 83 with shadows too. */
 static void draw_coin(SDL_Renderer *renderer, SDL_Texture *tex, const SDL_Rect *rect, double angle,
                       int height) {
-  SDL_RendererInfo info;
-  if (SDL_GetRendererInfo(renderer, &info) == 0 && (info.flags & SDL_RENDERER_SOFTWARE)) {
-    SDL_RenderCopyEx(renderer, tex, NULL, rect, angle, NULL, SDL_FLIP_NONE);
-    return;
+  if (!renderer_is_software(renderer)) {
+    const SDL_Rect shadow = {rect->x + 3 + height / 2, rect->y + coin_edge_px + 4 + height, rect->w,
+                             rect->h};
+    SDL_SetTextureColorMod(tex, 0, 0, 0);
+    SDL_SetTextureAlphaMod(tex, 110);
+    SDL_RenderCopyEx(renderer, tex, NULL, &shadow, angle, NULL, SDL_FLIP_NONE);
+    SDL_SetTextureAlphaMod(tex, 255);
   }
-
-  const SDL_Rect shadow = {rect->x + 3 + height / 2, rect->y + coin_edge_px + 4 + height, rect->w,
-                           rect->h};
-  SDL_SetTextureColorMod(tex, 0, 0, 0);
-  SDL_SetTextureAlphaMod(tex, 110);
-  SDL_RenderCopyEx(renderer, tex, NULL, &shadow, angle, NULL, SDL_FLIP_NONE);
 
   const SDL_Rect edge = {rect->x, rect->y + coin_edge_px, rect->w, rect->h};
   SDL_SetTextureColorMod(tex, 95, 95, 95);
-  SDL_SetTextureAlphaMod(tex, 255);
   SDL_RenderCopyEx(renderer, tex, NULL, &edge, angle, NULL, SDL_FLIP_NONE);
 
   SDL_SetTextureColorMod(tex, 255, 255, 255);
@@ -451,6 +452,148 @@ static void draw_dash_divider(SDL_Renderer *r, SDL_Rect d) {
                          (Uint8)(b.b > 18 ? b.b - 18 : 0), 255);
   SDL_RenderDrawLine(r, d.x, d.y + d.h - 1, d.x + d.w - 1, d.y + d.h - 1); /* bottom (dark) */
   SDL_RenderDrawLine(r, d.x + d.w - 1, d.y, d.x + d.w - 1, d.y + d.h - 1); /* right  (dark) */
+}
+
+/* The parts of the screen that mostly stay the same: the table, the coins lying on
+ * it, the panels, and the card backs that do not move. draw_still_table() and
+ * draw_still_panels() must use nothing else that can change, because comparing two
+ * of these is how draw_still_parts() knows that its picture is out of date.
+ * Always clear it with memset(), so that the padding compares equal too. */
+typedef struct {
+  float scale_x, scale_y; /* from logical to real pixels */
+  int coins;
+  CoinInPot_t pile[MAX_POT_COINS];
+  bool in_flight[MAX_POT_COINS]; /* these are drawn where they are, not in the pile */
+  bool any_in_flight;
+  /* A rectangle with no width is not shown. */
+  SDL_Rect nameplate[MAX_PLAYERS];
+  SDL_Rect open_seat[MAX_PLAYERS];
+  SDL_Rect indicator_box;
+  SDL_Rect msg_panel;
+  SDL_Rect card_back[MAX_PLAYERS * MAX_HAND_SIZE];
+  int n_card_backs;
+  SDL_Rect dashboard;
+  SDL_Rect dash_divider[2];
+} StillParts_t;
+
+static void draw_still_table(SDL_Renderer *r, const StillParts_t *parts, SDL_Texture *vignette,
+                             SDL_Texture *coin_tex) {
+  clear_screen(r);
+  if (vignette)
+    SDL_RenderCopy(r, vignette, NULL, NULL);
+  for (int i = 0; i < parts->coins; i++)
+    if (!parts->in_flight[i])
+      draw_coin(r, coin_tex, &parts->pile[i].rect, parts->pile[i].angle, 0);
+}
+
+/* Fill a box with see-through black, for the indicators and the dashboard. */
+static void draw_dash_background(SDL_Renderer *r, SDL_Rect box) {
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+  SDL_SetRenderDrawColor(r, DC_DASH_BG.r, DC_DASH_BG.g, DC_DASH_BG.b, DC_DASH_BG.a);
+  SDL_RenderFillRect(r, &box);
+  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+}
+
+/* The parts that a flying coin passes under. */
+static void draw_still_panels(SDL_Renderer *r, const StillParts_t *parts) {
+  for (int id = 0; id < MAX_PLAYERS; id++)
+    if (parts->nameplate[id].w > 0)
+      draw_nameplate(r, parts->nameplate[id], 150);
+  for (int id = 0; id < MAX_PLAYERS; id++)
+    if (parts->open_seat[id].w > 0)
+      draw_nameplate(r, parts->open_seat[id], 70);
+
+  if (parts->indicator_box.w > 0) {
+    draw_dash_background(r, parts->indicator_box);
+    draw_3d_border(r, parts->indicator_box, 10);
+  }
+
+  draw_3d_border(r, parts->msg_panel, 10);
+  gfx_fill_vgradient(r, parts->msg_panel, (SDL_Color){255, 255, 255, 255},
+                     (SDL_Color){225, 225, 225, 255});
+  SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+  draw_rect_border(r, parts->msg_panel);
+
+  for (int i = 0; i < parts->n_card_backs; i++)
+    card_widget_draw_back(r, &parts->card_back[i]);
+
+  draw_dash_background(r, parts->dashboard);
+  draw_3d_border(r, parts->dashboard, g_layout_cfg.timer_border);
+  for (int i = 0; i < 2; i++)
+    draw_dash_divider(r, parts->dash_divider[i]);
+}
+
+/* The still parts as one picture, in the real pixels of the window. Only for SDL's
+ * software renderer, where scaling the felt and the vignette and rotating every coin
+ * took most of the time of a frame. */
+typedef struct {
+  SDL_Texture *texture; /* NULL if there is no picture */
+  int w, h;
+  StillParts_t parts; /* what it shows */
+} StillPicture_t;
+
+static void still_picture_discard(StillPicture_t *pic) {
+  if (pic->texture)
+    SDL_DestroyTexture(pic->texture);
+  pic->texture = NULL;
+}
+
+/* Keep what is in the window now as the picture of `parts`. It is copied from the
+ * window, not drawn to a texture, because sdl2-compat draws lines to a texture
+ * differently when they are scaled. The software renderer always has all the pixels
+ * of its window; a graphics card may not, for a window that is covered. */
+static void still_picture_keep(SDL_Renderer *r, StillPicture_t *pic, const StillParts_t *parts) {
+  const int w = (int)lroundf(LOGICAL_WIDTH * parts->scale_x);
+  const int h = (int)lroundf(LOGICAL_HEIGHT * parts->scale_y);
+  if (pic->texture && (w != pic->w || h != pic->h))
+    still_picture_discard(pic);
+  if (!pic->texture)
+    pic->texture =
+        SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+
+  /* SDL writes the logical area, which rounding can make a pixel larger than w by h,
+   * so leave room for the whole window. */
+  int window_w = 0, window_h = 0;
+  SDL_GetRendererOutputSize(r, &window_w, &window_h);
+  const int pitch = window_w * 4;
+  void *pixels = window_w >= w && window_h >= h ? malloc((size_t)pitch * (size_t)window_h) : NULL;
+
+  if (pic->texture && pixels &&
+      SDL_RenderReadPixels(r, NULL, SDL_PIXELFORMAT_ARGB8888, pixels, pitch) == 0 &&
+      SDL_UpdateTexture(pic->texture, NULL, pixels, pitch) == 0) {
+    SDL_SetTextureBlendMode(pic->texture, SDL_BLENDMODE_NONE);
+    pic->w = w;
+    pic->h = h;
+    memcpy(&pic->parts, parts, sizeof *parts);
+  } else {
+    still_picture_discard(pic);
+  }
+  free(pixels);
+}
+
+/* Draw the still parts, from the picture if it shows the same. While a coin is in
+ * flight the panels are left out, and the caller draws them over it. */
+static void draw_still_parts(SDL_Renderer *r, StillPicture_t *pic, StillParts_t *parts,
+                             SDL_Texture *vignette, SDL_Texture *coin_tex) {
+  SDL_RenderGetScale(r, &parts->scale_x, &parts->scale_y);
+
+  if (pic->texture && memcmp(&pic->parts, parts, sizeof *parts) == 0) {
+    /* For the bars beside the table when the window is not 16:9. */
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+    SDL_RenderClear(r);
+    /* One picture pixel to one window pixel. The renderer cuts the size down to
+     * whole pixels, so without the small extra a rounding error could lose a row. */
+    const SDL_FRect all = {0, 0, ((float)pic->w + 0.01f) / parts->scale_x,
+                           ((float)pic->h + 0.01f) / parts->scale_y};
+    if (SDL_RenderCopyF(r, pic->texture, NULL, &all) == 0)
+      return;
+  }
+
+  draw_still_table(r, parts, vignette, coin_tex);
+  if (!parts->any_in_flight)
+    draw_still_panels(r, parts);
+  if (renderer_is_software(r))
+    still_picture_keep(r, pic, parts);
 }
 
 /* Circle timer ------------------------------------------------------------- */
@@ -777,6 +920,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
   SDL_Texture *vignette_tex = create_vignette_texture(sdl_context->renderer);
   PotText_t pot_text = {0};
+  StillPicture_t still_picture = {0};
 
   TextWidget_t *open_seat_tw[MAX_PLAYERS] = {0};
   for (int i = 0; i < MAX_PLAYERS; i++)
@@ -1060,10 +1204,6 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       cards_created = true;
     }
 
-    clear_screen(sdl_context->renderer);
-    if (vignette_tex)
-      SDL_RenderCopy(sdl_context->renderer, vignette_tex, NULL, NULL);
-
     int mx, my;
     SDL_GetMouseState(&mx, &my);
     float lx, ly;
@@ -1158,20 +1298,17 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       new_coin = false;
     }
 
-    bool in_flight[MAX_POT_COINS] = {0};
+    /* The still parts are collected first and drawn below, all together. */
+    StillParts_t still;
+    memset(&still, 0, sizeof still);
+    still.msg_panel = g_layout.msg_panel;
+    still.coins = coins;
+    memcpy(still.pile, coin_in_pot, sizeof still.pile);
     for (int i = 0; i < MAX_PLAYERS; i++)
-      if (coin_anim[i].active)
-        in_flight[coin_anim[i].coin] = true;
-
-    for (int i = 0; i < coins; i++) {
-      if (in_flight[i])
-        continue;
-      draw_coin(sdl_context->renderer, coin_tex_front, &coin_in_pot[i].rect, coin_in_pot[i].angle,
-                0);
-    }
-
-    for (int i = 0; i < MAX_PLAYERS; i++)
-      render_coin_animation(sdl_context->renderer, &coin_anim[i]);
+      if (coin_anim[i].active) {
+        still.in_flight[coin_anim[i].coin] = true;
+        still.any_in_flight = true;
+      }
 
     if (!indicator_game_name && client_state.game_choice) {
       indicator_game_name =
@@ -1222,7 +1359,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
      * so it sits clear of the turn outline (which hugs the content). */
     const int opener_gutter = 14;
     SDL_Rect turn_outline = {0};
-    SDL_Rect nameplate_rects[MAX_PLAYERS] = {0};
+    SDL_Rect *nameplate_rects = still.nameplate;
     for (int8_t id = 0; id < MAX_PLAYERS; id++) {
       if (!game_nick_widgets[id] || !game_coins_tw[id])
         continue;
@@ -1251,11 +1388,6 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       }
     }
 
-    for (int8_t id = 0; id < MAX_PLAYERS; id++) {
-      if (nameplate_rects[id].w > 0)
-        draw_nameplate(sdl_context->renderer, nameplate_rects[id], 150);
-    }
-
     const int open_pad = g_layout_cfg.open_card_pad;
     const int open_h = coin_px / 2 + open_pad * 2;
     const int open_w = (total_max_w > 0) ? total_max_w + 2 * open_pad : 280;
@@ -1264,32 +1396,10 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         continue;
       int ox = seat_pos[id].x + g_layout_cfg.card_w / 2 - open_pad;
       int oy = seat_pos[id].y + (int)(g_layout_cfg.card_h * 1.2) - open_pad;
-      SDL_Rect open_rect = {ox, oy, open_w, open_h};
-      draw_nameplate(sdl_context->renderer, open_rect, 70);
-      if (open_seat_tw[id]) {
+      still.open_seat[id] = (SDL_Rect){ox, oy, open_w, open_h};
+      if (open_seat_tw[id])
         ui_widget_place(&open_seat_tw[id]->base, ox + (open_w - open_seat_tw[id]->base.rect.w) / 2,
                         oy + (open_h - open_seat_tw[id]->base.rect.h) / 2);
-        ui_widget_render(&open_seat_tw[id]->base);
-      }
-    }
-
-    ui_render_all(&registry);
-
-    if (turn_outline.w > 0) {
-      SDL_SetRenderDrawColor(sdl_context->renderer, 255, 215, 0, 255);
-      draw_rect_border(sdl_context->renderer, turn_outline);
-    }
-
-    if (game_state->round_opener_id >= 0 && game_state->round_opener_id < MAX_PLAYERS &&
-        nameplate_rects[game_state->round_opener_id].w > 0) {
-      SDL_Rect np = nameplate_rects[game_state->round_opener_id];
-      /* Center the glyph in the gutter left of where the turn outline sits
-       * (the outline's left edge is at content.x - 4 = np.x + zone_w). */
-      int zone_w = np_pad + opener_gutter - 4;
-      int opener_x = np.x + (zone_w - opener_tag->base.rect.w) / 2;
-      int opener_y = np.y + (np.h - opener_tag->base.rect.h) / 2;
-      ui_widget_place(&opener_tag->base, opener_x, opener_y);
-      ui_widget_render(&opener_tag->base);
     }
 
     /* Game indicators: the game-name cell, plus a Deuces Wild cell when wild
@@ -1300,7 +1410,6 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
      * player who joins mid-hand hasn't received one yet, so skip the stack
      * until then (otherwise inds[0] is dereferenced NULL). */
     if (indicator_game_name) {
-      SDL_Renderer *r = sdl_context->renderer;
       int icp = g_layout_cfg.indicator_cell_pad;
       int dw = indicator_deuces_wild->base.rect.w;
       int cell_w = (static_gamename_w > dw ? static_gamename_w : dw) + 2 * icp;
@@ -1316,106 +1425,36 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       int n_cells = client_state.deuces_wild ? 2 : 1;
       int sy = dash_top - g_layout_cfg.margin - n_cells * cell_h;
       const SDL_Rect box = {sx, sy, cell_w, n_cells * cell_h};
-      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-      SDL_SetRenderDrawColor(r, DC_DASH_BG.r, DC_DASH_BG.g, DC_DASH_BG.b, DC_DASH_BG.a);
-      SDL_RenderFillRect(r, &box);
-      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-      draw_3d_border(r, box, 10);
+      still.indicator_box = box;
 
       Indicator_t *inds[] = {indicator_game_name, indicator_deuces_wild};
       for (int k = 0; k < n_cells; k++) {
         inds[k]->base.rect.w = cell_w - 2 * icp;
         ui_widget_place(&inds[k]->base, sx + icp,
                         sy + k * cell_h + (cell_h - inds[k]->base.rect.h) / 2);
-        ui_widget_render(&inds[k]->base);
       }
     }
 
-    draw_3d_border(sdl_context->renderer, g_layout.msg_panel, 10);
-
-    gfx_fill_vgradient(sdl_context->renderer, g_layout.msg_panel, (SDL_Color){255, 255, 255, 255},
-                       (SDL_Color){225, 225, 225, 255});
-
-    SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 255);
-    draw_rect_border(sdl_context->renderer, g_layout.msg_panel);
-
-    for (int i = 0; i < SIZEOF_STATUS_MSGS; i++)
-      ui_widget_render(&status_tw[i]->base);
-
-    /* Community card placeholders: a drop-shadow card in each undealt board slot
-     * until a real card is dealt there (req 5). */
-    if (community_start > 0) {
-      const int bp = starting_turn->id;
-      SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
+    const bool still_backs = !card_widget_back_moves();
+    for (int id = 0; id < MAX_PLAYERS && still_backs; id++)
       for (int card_n = 0; card_n < MAX_HAND_SIZE; card_n++) {
-        if (client_state.game_choice->card_slot[card_n] != CARD_SLOT_COMMUNITY)
-          continue;
-        CardWidget_t *cw = &card_context[bp][card_n];
-        if (!cw->is_null || cw->base.rect.w == 0)
-          continue;
-        SDL_Rect r = cw->base.rect;
-        SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 90);
-        SDL_RenderFillRect(sdl_context->renderer, &(SDL_Rect){r.x + 4, r.y + 4, r.w, r.h});
-        SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 60);
-        SDL_RenderFillRect(sdl_context->renderer, &r);
-        SDL_SetRenderDrawColor(sdl_context->renderer, 255, 255, 255, 40);
-        draw_rect_border(sdl_context->renderer, r);
+        const CardWidget_t *cw = &card_context[id][card_n];
+        if (game_state->player[id].is_connected && cw->is_back && !cw->is_null)
+          still.card_back[still.n_card_backs++] = cw->base.rect;
       }
-      SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
-    }
-
-    Player_t *player_ptr = starting_turn;
-    for (int card_n = 0; card_n < MAX_HAND_SIZE; ++card_n) {
-      do {
-        // printf("%d\n", __LINE__);
-        ui_widget_render(&card_context[player_ptr->id][card_n].base);
-
-        player_ptr = get_next_connected_client(players_array, player_ptr->id);
-      } while (player_ptr != starting_turn);
-    }
-
-    SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 120);
-    for (int8_t id = 0; id < MAX_PLAYERS; id++) {
-      if (!game_state->player[id].is_connected || game_state->player[id].in)
-        continue;
-      /* Only the player's own cards: a wider strip reaches the cards on the board. */
-      const int own_slots = community_start >= 0 ? community_start : MAX_HAND_SIZE;
-      int n_cards = 0;
-      for (int k = 0; k < own_slots; k++)
-        if (!DH_is_card_null(game_state->player[id].hand.card[k]))
-          n_cards = k + 1;
-      if (n_cards > 0) {
-        SDL_Rect card_area = {seat_pos[id].x, seat_pos[id].y,
-                              n_cards * (g_layout_cfg.card_w + g_layout_cfg.card_padding) -
-                                  g_layout_cfg.card_padding,
-                              g_layout_cfg.card_h};
-        SDL_RenderFillRect(sdl_context->renderer, &card_area);
-      }
-      if (nameplate_rects[id].w > 0)
-        SDL_RenderFillRect(sdl_context->renderer, &nameplate_rects[id]);
-    }
-    SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
-
-    if (client_state.play_coin_sound) {
-      ma_sound_start_checked(
-          &sound_context->coin_hit_sounds[pcg32_boundedrand_r(&rng, sound_context->coin_array_size)]
-               .sound);
-      client_state.play_coin_sound = false;
-    }
 
     /* ===================== Dashboard ===================== *
      * Bottom-center framed panel above the local hand:
      *   [ bet-amount step scale ] | [ timer ] | [ action buttons ]
-     * Drawn every frame. The bet_scale (widgets/step_scale.c) is laid out + drawn
-     * in the left cell; the action buttons are placed into dash_act_cell and
-     * rendered by the action block below (local turn only); the timer is drawn at
-     * dash_timer_center later, only while a countdown is active. */
+     * Only its panel is a still part. The bet_scale (widgets/step_scale.c) is drawn
+     * in dash_scale_cell below; the action buttons are placed into dash_act_cell and
+     * rendered by the action block (local turn only); the timer is drawn at
+     * dash_timer_center, only while a countdown is active. */
+    SDL_Rect dash_scale_cell = {0};
     SDL_Rect dash_act_cell = {0};
     SDL_Point dash_timer_center = {0};
     {
       const LayoutConfig_t *cfg = &g_layout_cfg;
-      SDL_Renderer *r = sdl_context->renderer;
       const int pad = cfg->dash_pad;
       const int btn_h = action_bw[FOLD]->base.rect.h;
       const int timer_d = cfg->circle_timer_r * 2;
@@ -1452,28 +1491,127 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       int timer_cell_x = slider_cell_x + slider_cell_w + cfg->dash_divider;
       int act_cell_x = timer_cell_x + timer_cell_w + cfg->dash_divider;
 
-      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-      SDL_SetRenderDrawColor(r, DC_DASH_BG.r, DC_DASH_BG.g, DC_DASH_BG.b, DC_DASH_BG.a);
-      SDL_RenderFillRect(r, &(SDL_Rect){bg_x, dash_y, bg_w, dash_h});
-      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-      draw_3d_border(r, (SDL_Rect){bg_x, dash_y, bg_w, dash_h}, cfg->timer_border);
-
-      draw_dash_divider(
-          r, (SDL_Rect){timer_cell_x - cfg->dash_divider, dash_y, cfg->dash_divider, dash_h});
-      draw_dash_divider(r,
-                        (SDL_Rect){timer_cell_x + timer_cell_w, dash_y, cfg->dash_divider, dash_h});
+      still.dashboard = (SDL_Rect){bg_x, dash_y, bg_w, dash_h};
+      still.dash_divider[0] =
+          (SDL_Rect){timer_cell_x - cfg->dash_divider, dash_y, cfg->dash_divider, dash_h};
+      still.dash_divider[1] =
+          (SDL_Rect){timer_cell_x + timer_cell_w, dash_y, cfg->dash_divider, dash_h};
 
       dash_timer_center = (SDL_Point){timer_cell_x + timer_cell_w / 2, dash_y + dash_h / 2};
       dash_act_cell = (SDL_Rect){act_cell_x + pad, dash_y + (dash_h - btn_h) / 2, act_inner, btn_h};
-
-      /* ---- bet-amount step scale (left cell) ---- */
-      bet_scale->active =
-          (*turn_id == my_id) && !client_state.do_discard_draw && !game_state->winner_declared;
-      step_scale_set_owed(bet_scale, client_state.owed);
-      step_scale_layout(
-          bet_scale, (SDL_Rect){slider_cell_x + pad, dash_y + pad, slider_inner, dash_h - 2 * pad});
-      ui_widget_render(&bet_scale->base);
+      dash_scale_cell =
+          (SDL_Rect){slider_cell_x + pad, dash_y + pad, slider_inner, dash_h - 2 * pad};
     }
+
+    draw_still_parts(sdl_context->renderer, &still_picture, &still, vignette_tex, coin_tex_front);
+    if (still.any_in_flight) {
+      for (int i = 0; i < MAX_PLAYERS; i++)
+        render_coin_animation(sdl_context->renderer, &coin_anim[i]);
+      draw_still_panels(sdl_context->renderer, &still);
+    }
+
+    for (int8_t id = 0; id < MAX_PLAYERS; id++)
+      if (still.open_seat[id].w > 0 && open_seat_tw[id])
+        ui_widget_render(&open_seat_tw[id]->base);
+
+    ui_render_all(&registry);
+
+    if (turn_outline.w > 0) {
+      SDL_SetRenderDrawColor(sdl_context->renderer, 255, 215, 0, 255);
+      draw_rect_border(sdl_context->renderer, turn_outline);
+    }
+
+    if (game_state->round_opener_id >= 0 && game_state->round_opener_id < MAX_PLAYERS &&
+        nameplate_rects[game_state->round_opener_id].w > 0) {
+      SDL_Rect np = nameplate_rects[game_state->round_opener_id];
+      /* Center the glyph in the gutter left of where the turn outline sits
+       * (the outline's left edge is at content.x - 4 = np.x + zone_w). */
+      int zone_w = np_pad + opener_gutter - 4;
+      int opener_x = np.x + (zone_w - opener_tag->base.rect.w) / 2;
+      int opener_y = np.y + (np.h - opener_tag->base.rect.h) / 2;
+      ui_widget_place(&opener_tag->base, opener_x, opener_y);
+      ui_widget_render(&opener_tag->base);
+    }
+
+    if (indicator_game_name) {
+      ui_widget_render(&indicator_game_name->base);
+      if (client_state.deuces_wild)
+        ui_widget_render(&indicator_deuces_wild->base);
+    }
+
+    for (int i = 0; i < SIZEOF_STATUS_MSGS; i++)
+      ui_widget_render(&status_tw[i]->base);
+
+    /* Community card placeholders: a drop-shadow card in each undealt board slot
+     * until a real card is dealt there (req 5). */
+    if (community_start > 0) {
+      const int bp = starting_turn->id;
+      SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
+      for (int card_n = 0; card_n < MAX_HAND_SIZE; card_n++) {
+        if (client_state.game_choice->card_slot[card_n] != CARD_SLOT_COMMUNITY)
+          continue;
+        CardWidget_t *cw = &card_context[bp][card_n];
+        if (!cw->is_null || cw->base.rect.w == 0)
+          continue;
+        SDL_Rect r = cw->base.rect;
+        SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 90);
+        SDL_RenderFillRect(sdl_context->renderer, &(SDL_Rect){r.x + 4, r.y + 4, r.w, r.h});
+        SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 60);
+        SDL_RenderFillRect(sdl_context->renderer, &r);
+        SDL_SetRenderDrawColor(sdl_context->renderer, 255, 255, 255, 40);
+        draw_rect_border(sdl_context->renderer, r);
+      }
+      SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
+    }
+
+    Player_t *player_ptr = starting_turn;
+    for (int card_n = 0; card_n < MAX_HAND_SIZE; ++card_n) {
+      do {
+        // printf("%d\n", __LINE__);
+        CardWidget_t *cw = &card_context[player_ptr->id][card_n];
+        if (!cw->is_back || !still_backs)
+          ui_widget_render(&cw->base);
+
+        player_ptr = get_next_connected_client(players_array, player_ptr->id);
+      } while (player_ptr != starting_turn);
+    }
+
+    SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 120);
+    for (int8_t id = 0; id < MAX_PLAYERS; id++) {
+      if (!game_state->player[id].is_connected || game_state->player[id].in)
+        continue;
+      /* Only the player's own cards: a wider strip reaches the cards on the board. */
+      const int own_slots = community_start >= 0 ? community_start : MAX_HAND_SIZE;
+      int n_cards = 0;
+      for (int k = 0; k < own_slots; k++)
+        if (!DH_is_card_null(game_state->player[id].hand.card[k]))
+          n_cards = k + 1;
+      if (n_cards > 0) {
+        SDL_Rect card_area = {seat_pos[id].x, seat_pos[id].y,
+                              n_cards * (g_layout_cfg.card_w + g_layout_cfg.card_padding) -
+                                  g_layout_cfg.card_padding,
+                              g_layout_cfg.card_h};
+        SDL_RenderFillRect(sdl_context->renderer, &card_area);
+      }
+      if (nameplate_rects[id].w > 0)
+        SDL_RenderFillRect(sdl_context->renderer, &nameplate_rects[id]);
+    }
+    SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
+
+    if (client_state.play_coin_sound) {
+      ma_sound_start_checked(
+          &sound_context->coin_hit_sounds[pcg32_boundedrand_r(&rng, sound_context->coin_array_size)]
+               .sound);
+      client_state.play_coin_sound = false;
+    }
+
+    /* The bet-amount step scale, in the dashboard's left cell. */
+    bet_scale->active =
+        (*turn_id == my_id) && !client_state.do_discard_draw && !game_state->winner_declared;
+    step_scale_set_owed(bet_scale, client_state.owed);
+    step_scale_layout(bet_scale, dash_scale_cell);
+    ui_widget_render(&bet_scale->base);
 
     bool my_turn = *turn_id == my_id;
     if (client_state.turn_switch || game_state->winner_declared) {
@@ -1889,6 +2027,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   }
   SDL_DestroyTexture(vignette_tex);
   pot_text_destroy(&pot_text);
+  still_picture_discard(&still_picture);
   for (int i = 0; i < MAX_PLAYERS; i++)
     if (open_seat_tw[i])
       ui_widget_destroy(&open_seat_tw[i]->base);

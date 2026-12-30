@@ -43,6 +43,7 @@
   * bugfix: action buttons, game names, server messages and other labels stayed
     in English in other languages
   * bugfix: a folded player's shading could cover cards on the table
+  * Use much less CPU at the table when there is no hardware renderer
   * Windows, AppImage: include the licenses of the bundled libraries
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see

@@ -62,4 +62,9 @@ void card_widget_select_back_for_game(void);
 /* Use one particular card back. False if there is none with that index. */
 bool card_widget_select_back(int index);
 
+/* Whether the card back in use is animated, so that it must be drawn every frame. */
+bool card_widget_back_moves(void);
+
+void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect);
+
 #endif
