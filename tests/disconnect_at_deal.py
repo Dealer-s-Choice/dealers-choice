@@ -41,7 +41,9 @@ def main():
     # The first bot to join is the first dealer.
     victim = {"dealer": 0, "other": 1}[sys.argv[1]]
 
-    with tempfile.TemporaryDirectory() as tmp:
+    # The bots write to the log too, and leave just after the server does. Until
+    # then, Windows does not let us delete it.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         log = os.path.join(tmp, "server.log")
         server = start_server(build_root, port, ["--bots", "3", "--debug", "--log-file", log])
         try:
