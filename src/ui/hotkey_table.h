@@ -51,11 +51,12 @@
 #include <stddef.h>
 
 /* A configurable action: which player.conf key sets it, its built-in default,
- * and a short human description.  config_key is the player.conf entry name
- * (e.g. "hotkey_check"); strip the "hotkey_" prefix for the action label. */
+ * its name, and a short human description.  config_key is the player.conf entry name
+ * (e.g. "hotkey_check"). */
 typedef struct {
   const char *config_key;  /* player.conf key, e.g. "hotkey_check"          */
   const char *default_key; /* built-in default key name, e.g. "c"           */
+  const char *label;       /* name on the Hotkeys screen (marked with N_)    */
   const char *description; /* plain-English description (marked with N_)     */
 } HotkeyDef_t;
 

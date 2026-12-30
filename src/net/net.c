@@ -485,10 +485,15 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
     } break;
 
     case MSG_STATUS_MESSAGE: {
-      size_t msg_len = size - 2;
-      snprintf(client_state->server_status_str, sizeof(client_state->server_status_str), "%.*s",
-               (int)msg_len, (char *)&buffer[2]);
-      // fprintf(stderr, "[Status Message] %s\n", client_state->server_status_str);
+      const uint8_t *payload = buffer + OPCODE_SIZE;
+      const size_t len = size - OPCODE_SIZE;
+      if (len < STATUS_FIXED_SIZE)
+        break;
+      char nick[SIZEOF_NICK];
+      snprintf(nick, sizeof(nick), "%.*s", (int)(len - STATUS_FIXED_SIZE),
+               (const char *)payload + STATUS_FIXED_SIZE);
+      format_status(client_state->server_status_str, sizeof(client_state->server_status_str),
+                    payload[0], nick, tcpme_get_be32(payload + 2), payload[1]);
     } break;
 
     case MSG_CLOSE_REASON:

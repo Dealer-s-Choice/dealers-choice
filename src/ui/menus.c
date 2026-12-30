@@ -201,7 +201,8 @@ static int server_table_build(UITable_t *t, UIRegistry_t *owner, Font_t *font, i
    * centered in their cells, including the Connect column. */
 
   static const char *const hdr[SERVER_TABLE_COLS] = {
-      "Name", "IP", "Port", "Players", "Uptime (days)", "Ping", "Connect"};
+      N_("Name"), N_("IP"),   N_("Port"),   N_("Players"), N_("Uptime (days)"),
+      N_("Ping"), N_("Connect")};
   for (int c = 0; c < SERVER_TABLE_COLS; c++) {
     TextWidget_t *h = text_widget_create(_(hdr[c]), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
     if (h) {
@@ -459,7 +460,7 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
     connect_logo_dst.y = tw_title->base.rect.y + (tw_title->base.rect.h - connect_logo_sz) / 2;
 
   char version[64] = {0};
-  snprintf(version, sizeof(version), "Version " DEALERSCHOICE_VERSION);
+  snprintf(version, sizeof(version), _("Version %s"), DEALERSCHOICE_VERSION);
   TextWidget_t *tw_version =
       text_widget_create(version, font->fonts[FONT_VERSION], DC_TEXT_ON_DARK);
   if (tw_version)
@@ -1060,6 +1061,30 @@ static bool is_hotkey_entry(size_t i) {
   return strncmp(player_config_entries[i].key, "hotkey_", 7) == 0;
 }
 
+/* What the Settings and Hotkeys screens call an entry of player.conf. An entry
+ * that is missing here shows its config key. */
+static const char *setting_label(const char *key) {
+  static const struct {
+    const char *key, *label;
+  } labels[] = {
+      {"language", N_("Language")},
+      {"sound.volume", N_("Sound volume")},
+      {"sound.notify.turn", N_("Sound on your turn")},
+      {"connect.attempts", N_("Connection attempts")},
+      {"password", N_("Password")},
+      // TRANSLATORS: The address of a service that lists internet servers.
+      {"registry", N_("Server registry")},
+      {"lan_discovery_port", N_("LAN discovery port")},
+  };
+  for (size_t i = 0; i < ARRAY_SIZE(labels); i++)
+    if (strcmp(labels[i].key, key) == 0)
+      return _(labels[i].label);
+  for (size_t i = 0; i < g_hotkey_def_count; i++)
+    if (strcmp(g_hotkey_defs[i].config_key, key) == 0)
+      return _(g_hotkey_defs[i].label);
+  return key;
+}
+
 /* Group-aware conflict test for two action hotkeys.
  *
  * Two actions may safely share a key only when the in-game dispatch
@@ -1189,13 +1214,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     const char *field = (const char *)((const uint8_t *)player_config + e->offset);
     snprintf(row->keyname, sizeof(row->keyname), "%s", field);
 
-    char label[32];
-    const char *suffix = strncmp(e->key, "hotkey_", 7) == 0 ? e->key + 7 : e->key;
-    snprintf(label, sizeof(label), "%s", suffix);
-    if (label[0])
-      label[0] = (char)toupper((unsigned char)label[0]);
-
-    row->label = text_widget_create(label, font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+    row->label = text_widget_create(setting_label(e->key), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
     row->value = text_widget_create(key_label(row->keyname), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
@@ -1245,7 +1264,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
   ButtonWidget_t *btn_save =
       button_widget_create_styled(_("Save"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
   ButtonWidget_t *btn_defaults =
-      button_widget_create_styled(_("Load defaults"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
+      button_widget_create_styled(_("Load Defaults"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
   if (btn_save) {
     btn_save->base.rect.x = panel_x;
     btn_save->base.rect.y = buttons_y;
@@ -1448,7 +1467,7 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     if (tw_page) {
       tw_page->base.enabled = (n_pages > 1);
       char pbuf[32];
-      snprintf(pbuf, sizeof(pbuf), "Page %d / %d", page + 1, n_pages);
+      snprintf(pbuf, sizeof(pbuf), _("Page %d / %d"), page + 1, n_pages);
       text_widget_set_text(tw_page, pbuf);
       tw_page->base.rect.x = panel_x + (panel_w - tw_page->base.rect.w) / 2;
       tw_page->base.rect.y =
@@ -1575,7 +1594,7 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
     row->init_str[0] = '\0';
     row->init_checked = false;
 
-    row->label = text_widget_create(player_config_entries[i].key, font->fonts[FONT_DEFAULT],
+    row->label = text_widget_create(setting_label(player_config_entries[i].key), font->fonts[FONT_DEFAULT],
                                     DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
@@ -1634,7 +1653,7 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
     row->checkbox = NULL;
     row->init_str[0] = '\0';
     row->init_checked = false;
-    row->label = text_widget_create("hotkeys", font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+    row->label = text_widget_create(_("Hotkeys"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
     row->button = button_widget_create_styled(_("Edit"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
@@ -1984,7 +2003,7 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
     if (tw_page) {
       tw_page->base.enabled = (n_pages > 1);
       char pbuf[32];
-      snprintf(pbuf, sizeof(pbuf), "Page %d / %d", page + 1, n_pages);
+      snprintf(pbuf, sizeof(pbuf), _("Page %d / %d"), page + 1, n_pages);
       text_widget_set_text(tw_page, pbuf);
       tw_page->base.rect.x = panel_x + (panel_w - tw_page->base.rect.w) / 2;
       tw_page->base.rect.y =

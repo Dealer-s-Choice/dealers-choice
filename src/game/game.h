@@ -56,6 +56,26 @@ typedef enum {
   ACTION_FOLD = 0x05
 } EPlayerAction_t;
 
+/* What the server tells the table (MSG_STATUS_MESSAGE) besides player actions.
+ * Sent as a code, so that each client words it in its own language. Values are
+ * frozen, like the opcodes: only append new ones. */
+typedef enum {
+  STATUS_WINS = 1,           // amount
+  STATUS_WINS_WITH_HAND = 2, // amount, hand_rank
+  STATUS_BRINGS_IN = 3,      // amount
+  STATUS_OUT_OF_CARDS = 4,
+  STATUS_DISCONNECTED = 5,
+  STATUS_KICKED = 6,
+  STATUS_BANNED = 7,
+  STATUS_MADE_ROOM = 8,
+} EStatus_t;
+
+/* Write the sentence for a status: in the player's language in the client, and in
+ * English in the server's log, because the server never calls setlocale(). An
+ * unknown status, or an unknown hand rank, gives an empty string. */
+void format_status(char *out, size_t out_size, int status, const char *nick, uint32_t amount,
+                   int hand_rank);
+
 /* Past-tense action codes the server broadcasts (MSG_ACTION_ANNOUNCE); the
  * client maps each to a translated string so the server's locale never leaks
  * onto the wire (#74). Wire values are frozen — append only. */

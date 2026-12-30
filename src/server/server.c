@@ -470,14 +470,6 @@ static void send_game_settings(ArgsBroadcastGameState_t *args, tcpme_socket_t so
   free(data);
 }
 
-int send_status_message(tcpme_socket_t sock, const char *msg) {
-  size_t msg_len = strlen(msg);
-  if (msg_len > LEN_STATUS_STR)
-    msg_len = LEN_STATUS_STR;
-
-  return send_message(sock, MSG_STATUS_MESSAGE, (const uint8_t *)msg, msg_len);
-}
-
 /* Send the same framed message to every connected client, walking the seat ring
  * from the current turn. */
 static void broadcast_framed(const ArgsBroadcastGameState_t *args, uint16_t opcode,
@@ -515,11 +507,17 @@ void broadcast_action_announce(const ArgsBroadcastGameState_t *args, int8_t play
   broadcast_framed(args, MSG_ACTION_ANNOUNCE, buf, len);
 }
 
-void broadcast_status_message(const ArgsBroadcastGameState_t *args, const char *msg) {
-  size_t len = strlen(msg);
-  if (len > LEN_STATUS_STR)
-    len = LEN_STATUS_STR;
-  broadcast_framed(args, MSG_STATUS_MESSAGE, (const uint8_t *)msg, len);
+void broadcast_status(const ArgsBroadcastGameState_t *args, EStatus_t status, const char *nick,
+                      uint32_t amount, int hand_rank) {
+  uint8_t buf[STATUS_FIXED_SIZE + SIZEOF_NICK];
+  size_t nick_len = strlen(nick);
+  if (nick_len > SIZEOF_NICK - 1)
+    nick_len = SIZEOF_NICK - 1;
+  buf[0] = (uint8_t)status;
+  buf[1] = (uint8_t)hand_rank;
+  tcpme_put_be32(buf + 2, amount);
+  memcpy(buf + STATUS_FIXED_SIZE, nick, nick_len);
+  broadcast_framed(args, MSG_STATUS_MESSAGE, buf, STATUS_FIXED_SIZE + nick_len);
 }
 
 void broadcast_game_type(const ArgsBroadcastGameState_t *args) {
@@ -799,9 +797,7 @@ void remove_player(ArgsBroadcastGameState_t *args, const int8_t id, const EClose
 
   // If the disconnect happened during a game, not at the menu
   if (args->game_state->player_count > 0) {
-    char status_str[LEN_STATUS_STR] = {0};
-    snprintf(status_str, sizeof status_str, _("%s disconnected"), p->nick);
-    broadcast_status_message(args, status_str);
+    broadcast_status(args, STATUS_DISCONNECTED, p->nick, 0, 0);
 
     if (was_in) {
       args->game_state->player_count--;
@@ -833,12 +829,10 @@ void release_held_seat(ArgsBroadcastGameState_t *args, int8_t id) {
 }
 
 static void kick_player(ArgsBroadcastGameState_t *args, int8_t id) {
-  char status_str[LEN_STATUS_STR] = {0};
-  snprintf(status_str, sizeof status_str, _("%s was kicked"), args->game_state->player[id].nick);
   /* Before the removal, which broadcasts its own "disconnected" line and the
      resulting game state: the specific reason should lead, and a second full
      state broadcast right after it carries nothing new. */
-  broadcast_status_message(args, status_str);
+  broadcast_status(args, STATUS_KICKED, args->game_state->player[id].nick, 0, 0);
   remove_player(args, id, CLOSE_REASON_KICKED);
   release_held_seat(args, id);
   dc_log(DC_LOG_INFO, "Seat %d released: player was kicked", id);
@@ -853,9 +847,7 @@ static void ban_player(ArgsBroadcastGameState_t *args, int8_t id) {
       dc_log(DC_LOG_WARN, "Banned IP: %s", ip_str);
     }
   }
-  char status_str[LEN_STATUS_STR] = {0};
-  snprintf(status_str, sizeof status_str, _("%s was banned"), args->game_state->player[id].nick);
-  broadcast_status_message(args, status_str);
+  broadcast_status(args, STATUS_BANNED, args->game_state->player[id].nick, 0, 0);
   remove_player(args, id, CLOSE_REASON_BANNED);
   release_held_seat(args, id);
   dc_log(DC_LOG_INFO, "Seat %d released: player was banned", id);
@@ -1444,10 +1436,7 @@ static bool bot_made_room(ArgsBroadcastGameState_t *args, const PendingClient_t 
   const int8_t seat = bots_seat_to_give_up(args);
   if (seat == -1)
     return false;
-  char status_str[LEN_STATUS_STR] = {0};
-  snprintf(status_str, sizeof status_str, _("%s makes room for a player"),
-           args->game_state->player[seat].nick);
-  broadcast_status_message(args, status_str);
+  broadcast_status(args, STATUS_MADE_ROOM, args->game_state->player[seat].nick, 0, 0);
   remove_disconnected_player(args, seat);
   return true;
 }

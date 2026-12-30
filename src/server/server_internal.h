@@ -68,7 +68,8 @@ typedef struct ClosingList_t {
 /* Outbound messaging (broadcast.c lives in server.c for now). */
 void broadcast_game_state(ArgsBroadcastGameState_t *args);
 void broadcast_turn_id(const ArgsBroadcastGameState_t *args);
-void broadcast_status_message(const ArgsBroadcastGameState_t *args, const char *msg);
+void broadcast_status(const ArgsBroadcastGameState_t *args, EStatus_t status, const char *nick,
+                      uint32_t amount, int hand_rank);
 void broadcast_action_announce(const ArgsBroadcastGameState_t *args, int8_t player_id, int verb,
                               uint32_t amount);
 void broadcast_game_type(const ArgsBroadcastGameState_t *args);

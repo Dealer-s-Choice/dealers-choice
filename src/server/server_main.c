@@ -33,11 +33,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#ifdef ENABLE_NLS
-#include <libintl.h>
-#include <locale.h>
-#endif
-
 #include <sodium.h>
 
 #include "bots.h"
@@ -54,15 +49,8 @@ int main(int argc, char *argv[]) {
     return exit_code;
 #endif
 
-#ifdef ENABLE_NLS
-  char *locale_dir = getenv("DEALERSCHOICE_LOCALEDIR");
-  if (!locale_dir)
-    locale_dir = DEALERSCHOICE_LOCALEDIR;
-
-  setlocale(LC_ALL, "");
-  bindtextdomain(DEALERSCHOICE_NAME, locale_dir);
-  textdomain(DEALERSCHOICE_NAME);
-#endif
+  /* No setlocale(): the server's messages and logs are in English. Each client
+   * words what the table sees in its player's language. */
 
   Path_t path = {0};
   get_data_dir(&path);

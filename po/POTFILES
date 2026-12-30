@@ -1,10 +1,8 @@
 # Package source files
 
+src/game/game.c
 src/main.c
 src/pokeval/pokeval.c
-src/server/round.c
-src/server/server.c
-src/server/variants.c
 src/ui/client.c
 src/ui/game_logic.c
 src/ui/game_select.c

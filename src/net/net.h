@@ -98,7 +98,7 @@ typedef enum {
   MSG_DEAL_CARDS = 0x0006,   // Cards sent to player
   MSG_DRAW_REQUEST = 0x0007, // Player_t discards cards for draw
   MSG_DRAW_PROMPT = 0x0009,
-  MSG_STATUS_MESSAGE = 0x000A,
+  MSG_STATUS_MESSAGE = 0x000A, // [status:1][hand_rank:1][amount:4 BE][nick], see EStatus_t
   MSG_NEW_HAND = 0x000B,
   MSG_BET_CHECK_FOLD = 0x000C,
   MSG_CALL_RAISE_FOLD = 0x000D,
@@ -130,6 +130,9 @@ typedef enum {
   CLOSE_REASON_JOIN_FAILED, // closed before the join was complete, no reason given
   CLOSE_REASON_LOST,        // closed after the join, no reason given
 } ECloseReason_t;
+
+/* The part of MSG_STATUS_MESSAGE before the nick. */
+#define STATUS_FIXED_SIZE 6
 
 #define DEFAULT_PORT "22777"
 

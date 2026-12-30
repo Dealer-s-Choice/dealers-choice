@@ -40,7 +40,7 @@
 // the game protocol version must also be changed.
 const GameChoice_t game_choices[] = {
     {FIVE_CARD_DRAW,
-     "5-card draw",
+     N_("5-card draw"),
      0x01,
      game_five_card_draw,
      5,
@@ -51,7 +51,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {FIVE_CARD_DOUBLE_DRAW,
-     "5-card double draw",
+     N_("5-card double draw"),
      0x02,
      game_five_card_draw,
      5,
@@ -62,7 +62,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {FIVE_CARD_TRIPLE_DRAW,
-     "5-card triple draw",
+     N_("5-card triple draw"),
      0x0B,
      game_five_card_draw,
      5,
@@ -73,7 +73,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {FIVE_CARD_STUD,
-     "5-card stud",
+     N_("5-card stud"),
      0x03,
      game_stud,
      5,
@@ -84,7 +84,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {SIX_CARD_STUD,
-     "6-card stud",
+     N_("6-card stud"),
      0x04,
      game_stud,
      6,
@@ -95,7 +95,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_HOLE, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {SEVEN_CARD_STUD,
-     "7-card stud",
+     N_("7-card stud"),
      0x05,
      game_stud,
      7,
@@ -106,7 +106,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_FACE_UP, CARD_SLOT_HOLE, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {FIVE_CARD_SHOWDOWN,
-     "5-card showdown",
+     N_("5-card showdown"),
      0x06,
      game_five_card_draw,
      5,
@@ -117,7 +117,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      true},
     {CALIFORNIA_LOWBALL,
-     "California lowball",
+     N_("California lowball"),
      0x07,
      game_five_card_draw,
      5,
@@ -130,7 +130,7 @@ const GameChoice_t game_choices[] = {
     {TEXAS_HOLDEM,
      // TRANSLATORS: Name of a poker variant. Usually left
      // untranslated.
-     "Texas Hold'em",
+     N_("Texas Hold'em"),
      0x08,
      game_texas_holdem,
      7,
@@ -143,7 +143,7 @@ const GameChoice_t game_choices[] = {
     {OMAHA,
      // TRANSLATORS: Name of a poker variant. Usually left
      // untranslated.
-     "Omaha",
+     N_("Omaha"),
      0x09,
      game_omaha,
      9,
@@ -154,7 +154,7 @@ const GameChoice_t game_choices[] = {
       CARD_SLOT_COMMUNITY, CARD_SLOT_COMMUNITY, CARD_SLOT_COMMUNITY, CARD_SLOT_COMMUNITY},
      false},
     {SEVEN_CARD_NO_PEEK,
-     "7-card no peek",
+     N_("7-card no peek"),
      0x0A,
      game_seven_card_no_peek,
      7,
@@ -164,6 +164,47 @@ const GameChoice_t game_choices[] = {
      {CARD_SLOT_HOLE, CARD_SLOT_HOLE, CARD_SLOT_HOLE, CARD_SLOT_HOLE, CARD_SLOT_HOLE,
       CARD_SLOT_HOLE, CARD_SLOT_HOLE, CARD_SLOT_UNUSED, CARD_SLOT_UNUSED},
      false}};
+
+void format_status(char *out, size_t out_size, int status, const char *nick, uint32_t amount,
+                   int hand_rank) {
+  out[0] = '\0';
+  switch (status) {
+  case STATUS_WINS:
+    // TRANSLATORS: In this and the messages that follow, %s is a player's
+    // nick and %u is a number of coins.
+    snprintf(out, out_size, _("%s wins %u"), nick, (unsigned)amount);
+    break;
+  case STATUS_WINS_WITH_HAND:
+    if (hand_rank < 0 || hand_rank >= NUM_HAND_RANKS)
+      break;
+    // TRANSLATORS: The last %s is a poker hand, such as "Two Pair".
+    snprintf(out, out_size, _("%s wins %u with %s"), nick, (unsigned)amount,
+             _(POKEVAL_rank[hand_rank]));
+    break;
+  case STATUS_BRINGS_IN:
+    // TRANSLATORS: The "bring-in" is the forced first bet in stud poker.
+    snprintf(out, out_size, _("%s brings in for %u"), nick, (unsigned)amount);
+    break;
+  case STATUS_OUT_OF_CARDS:
+    snprintf(out, out_size, _("%s ran out of cards"), nick);
+    break;
+  case STATUS_DISCONNECTED:
+    snprintf(out, out_size, _("%s disconnected"), nick);
+    break;
+  case STATUS_KICKED:
+    snprintf(out, out_size, _("%s was kicked"), nick);
+    break;
+  case STATUS_BANNED:
+    snprintf(out, out_size, _("%s was banned"), nick);
+    break;
+  case STATUS_MADE_ROOM:
+    // TRANSLATORS: A bot leaves because a person wants to join.
+    snprintf(out, out_size, _("%s makes room for a player"), nick);
+    break;
+  default:
+    break;
+  }
+}
 
 const GameChoice_t *find_game_choice_by_type(const uint8_t type) {
   for (size_t i = 0; i < sizeof(game_choices) / sizeof(game_choices[0]); ++i) {

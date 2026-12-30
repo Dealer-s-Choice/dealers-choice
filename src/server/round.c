@@ -273,7 +273,7 @@ ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const i
 }
 
 static EPlayerAction_t handle_check(PlayerActionMsg_t *action) {
-  action->str = _("checked");
+  action->str = "checked";
   action->verb = ANNOUNCE_CHECKED;
   return ACTION_CHECK;
 }
@@ -289,7 +289,7 @@ static EPlayerAction_t handle_fold(GameState_t *game_state, POKEVAL_Hand_9 *real
   game_state->player_count--;
   if (game_state->player_count > 1 && turn == *starting_turn)
     *starting_turn = get_next_player(game_state->player, turn->id);
-  action->str = _("folded");
+  action->str = "folded";
   action->verb = ANNOUNCE_FOLDED;
   return ACTION_FOLD;
 }
@@ -363,10 +363,9 @@ void determine_winner(ArgsBroadcastGameState_t *args, RoundResults *results) {
                           ? POKEVAL_evaluate_hand_wild(need_comparing[i].hand_5, DH_CARD_TWO)
                           : POKEVAL_evaluate_hand(need_comparing[i].hand_5);
     char status_str[LEN_STATUS_STR];
-    snprintf(status_str, sizeof status_str, "%s wins %" PRIu32 " with %s", winner->nick, share,
-             POKEVAL_rank[hand_rank]);
-
-    broadcast_status_message(args, status_str);
+    format_status(status_str, sizeof status_str, STATUS_WINS_WITH_HAND, winner->nick, share,
+                  hand_rank);
+    broadcast_status(args, STATUS_WINS_WITH_HAND, winner->nick, share, hand_rank);
 
     if (args->cli_args->server_log_game_results_file) {
       FILE *fp = fopen(args->cli_args->server_log_game_results_file, "a");
@@ -395,8 +394,8 @@ void award_last_player_in_game(ArgsBroadcastGameState_t *args, Player_t *turn,
   }
   turn->winner = true;
   char status_str[LEN_STATUS_STR] = {0};
-  snprintf(status_str, sizeof(status_str), "%s wins %d", turn->nick, args->game_state->pot);
-  broadcast_status_message(args, status_str);
+  format_status(status_str, sizeof(status_str), STATUS_WINS, turn->nick, args->game_state->pot, 0);
+  broadcast_status(args, STATUS_WINS, turn->nick, args->game_state->pot, 0);
   if (args->cli_args->server_log_game_results_file) {
     FILE *fp = fopen(args->cli_args->server_log_game_results_file, "a");
     if (!fp)
@@ -518,7 +517,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
               case ACTION_BET:
                 server_handle_bet(args->game_state, &player_total_paid[turn->id], turn->id,
                                   action.amount, &total_bets_plus_raises);
-                action.str = (opcode == MSG_COMPLETE_CHECK_FOLD) ? _("completed ") : _("bet ");
+                action.str = (opcode == MSG_COMPLETE_CHECK_FOLD) ? "completed " : "bet ";
                 action.verb = (opcode == MSG_COMPLETE_CHECK_FOLD) ? ANNOUNCE_COMPLETED : ANNOUNCE_BET;
                 break;
               case ACTION_FOLD:
@@ -534,7 +533,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
               case ACTION_CALL:
                 server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
                                    &total_bets_plus_raises);
-                action.str = _("called");
+                action.str = "called";
                 action.verb = ANNOUNCE_CALLED;
                 break;
               case ACTION_BET:
@@ -542,13 +541,13 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                 if (opcode == MSG_CALL_COMPLETE_FOLD) {
                   server_handle_bet(args->game_state, &player_total_paid[turn->id], turn->id,
                                     action.amount, &total_bets_plus_raises);
-                  action.str = _("completed ");
+                  action.str = "completed ";
                   action.verb = ANNOUNCE_COMPLETED;
                 } else {
                   fputs("BET received unexpectedly; treating as call\n", stderr);
                   server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
                                      &total_bets_plus_raises);
-                  action.str = _("called");
+                  action.str = "called";
                   action.verb = ANNOUNCE_CALLED;
                 }
                 break;
@@ -560,12 +559,12 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                             action.amount, args->game_state->prev_bet_amount, turn->id);
                     server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
                                        &total_bets_plus_raises);
-                    action.str = _("called");
+                    action.str = "called";
                     action.verb = ANNOUNCE_CALLED;
                   } else {
                     server_handle_raise(args->game_state, &player_total_paid[turn->id], turn->id,
                                         action.amount, &total_bets_plus_raises);
-                    action.str = _("raised ");
+                    action.str = "raised ";
                     action.verb = ANNOUNCE_RAISED;
                   }
                 } else {
@@ -574,7 +573,7 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                         stderr);
                   server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
                                      &total_bets_plus_raises);
-                  action.str = _("called");
+                  action.str = "called";
                   action.verb = ANNOUNCE_CALLED;
                 }
                 break;

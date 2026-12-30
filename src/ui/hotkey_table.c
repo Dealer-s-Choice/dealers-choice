@@ -36,18 +36,18 @@
  * F1 overlay and in keys.md.  Defaults mirror the HK(...) rows in
  * src/dc_config.c player_config_entries[] — keep the two in sync. */
 const HotkeyDef_t g_hotkey_defs[] = {
-    {"hotkey_check", "c", N_("Check (pass without betting)")},
-    {"hotkey_bet", "b", N_("Bet (open the betting)")},
-    {"hotkey_fold", "f", N_("Fold (give up the hand)")},
+    {"hotkey_check", "c", N_("Check"), N_("Check (pass without betting)")},
+    {"hotkey_bet", "b", N_("Bet"), N_("Bet (open the betting)")},
+    {"hotkey_fold", "f", N_("Fold"), N_("Fold (give up the hand)")},
     /* call shares "c" with check and complete shares "r" with raise; this is
      * safe because the betting modes that offer each pair are mutually
      * exclusive in game_logic.c.  Keep in sync with src/dc_config.c. */
-    {"hotkey_call", "c", N_("Call (match the current bet)")},
-    {"hotkey_raise", "r", N_("Raise (increase the bet)")},
-    {"hotkey_complete", "r", N_("Complete (finish a partial bet)")},
-    {"hotkey_discard", "d", N_("Discard (draw new cards)")},
-    {"hotkey_hand_rank", "h", N_("Show your current best hand")},
-    {"hotkey_mute", "m", N_("Turn the sound off or on")},
+    {"hotkey_call", "c", N_("Call"), N_("Call (match the current bet)")},
+    {"hotkey_raise", "r", N_("Raise"), N_("Raise (increase the bet)")},
+    {"hotkey_complete", "r", N_("Complete"), N_("Complete (finish a partial bet)")},
+    {"hotkey_discard", "d", N_("Discard"), N_("Discard (draw new cards)")},
+    {"hotkey_hand_rank", "h", N_("Best hand"), N_("Show your current best hand")},
+    {"hotkey_mute", "m", N_("Sound on/off"), N_("Turn the sound off or on")},
 };
 
 const size_t g_hotkey_def_count = sizeof(g_hotkey_defs) / sizeof(g_hotkey_defs[0]);

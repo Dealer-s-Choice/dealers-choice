@@ -183,10 +183,7 @@ void game_stud(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck 
         bringin->coins -= (int32_t)args->config->bringin_amount;
         args->game_state->pot += args->config->bringin_amount;
 
-        char bringin_str[LEN_STATUS_STR] = {0};
-        snprintf(bringin_str, sizeof(bringin_str), _("%s brings in for %u"), bringin->nick,
-                 args->config->bringin_amount);
-        broadcast_status_message(args, bringin_str);
+        broadcast_status(args, STATUS_BRINGS_IN, bringin->nick, args->config->bringin_amount, 0);
 
         // Action starts with the player to the left of the bring-in player.
         *args->starting_turn = get_next_player(players_array, bringin->id);
@@ -390,9 +387,7 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
       if (out == *args->starting_turn)
         *args->starting_turn = get_next_player(players_array, out->id);
 
-      char status_str[LEN_STATUS_STR] = {0};
-      snprintf(status_str, sizeof status_str, _("%s ran out of cards"), out->nick);
-      broadcast_status_message(args, status_str);
+      broadcast_status(args, STATUS_OUT_OF_CARDS, out->nick, 0, 0);
 
       if (args->game_state->player_count == 1) {
         award_last_player_in_game(args, next_turn, &results);
@@ -491,7 +486,7 @@ void play_game(ArgsBroadcastGameState_t *args, DH_Deck *deck) {
   if (args->cli_args->server_log_game_results_file) {
     maybe_log_day_header(args->cli_args->server_log_game_results_file);
     char tmp[LEN_STATUS_STR] = {0};
-    snprintf(tmp, sizeof(tmp), _("Game: %s%s"), choice->str,
+    snprintf(tmp, sizeof(tmp), "Game: %s%s", choice->str,
              args->deuces_wild ? " / Deuces Wild" : "");
     FILE *fp = fopen(args->cli_args->server_log_game_results_file, "a");
     if (!fp)

@@ -728,7 +728,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     int th = 0;
     for (int gi = 0; gi < MAX_CHOICES; gi++) {
       int tw = 0;
-      if (TTF_SizeUTF8(font->fonts[FONT_BOLD], game_choices[gi].str, &tw, &th) == 0 &&
+      if (TTF_SizeUTF8(font->fonts[FONT_BOLD], _(game_choices[gi].str), &tw, &th) == 0 &&
           tw > static_gamename_w)
         static_gamename_w = tw;
     }
@@ -1126,7 +1126,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     if (!indicator_game_name && client_state.game_choice) {
       indicator_game_name =
-          create_indicator_colored(client_state.game_choice->str, font->fonts[FONT_BOLD],
+          create_indicator_colored(_(client_state.game_choice->str), font->fonts[FONT_BOLD],
                                    DC_INDICATOR_GAME_BG, DC_INDICATOR_GAME_FG);
       ui_register(&registry, &indicator_game_name->base);
       indicator_game_name->base.enabled = false; /* drawn by the dashboard */

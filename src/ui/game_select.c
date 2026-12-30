@@ -84,7 +84,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
   ui_register(&registry, &button_deuces_wild->base);
 
   for (int i = 0; i < MAX_CHOICES; i++) {
-    game_choice_button[i] = button_widget_create_styled(game_choices[i].str, &ROLE_PRIMARY,
+    game_choice_button[i] = button_widget_create_styled(_(game_choices[i].str), &ROLE_PRIMARY,
                                                         font->fonts, (SDL_Keycode)0);
     ui_register(&registry, &game_choice_button[i]->base);
   }
@@ -210,7 +210,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
   ui_register(&registry, &ping_label_tw->base);
 
   char version_str[64] = {0};
-  snprintf(version_str, sizeof(version_str), "Version " DEALERSCHOICE_VERSION);
+  snprintf(version_str, sizeof(version_str), _("Version %s"), DEALERSCHOICE_VERSION);
   TextWidget_t *tw_version_lobby =
       text_widget_create(version_str, font->fonts[FONT_VERSION], DC_TEXT_ON_DARK);
   if (tw_version_lobby) {
