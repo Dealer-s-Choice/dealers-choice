@@ -33,6 +33,9 @@
 #include "text.h"
 #include "ui_widget.h"
 
+/* A pill filled with slowly moving light and shade, around a text. Its border
+ * waves and fades in and out, reaching beyond base.rect by up to 0.41 of half its
+ * height. base.rect may be made wider than the text needs. */
 typedef struct {
   UIWidget_t base;
 
@@ -41,10 +44,6 @@ typedef struct {
   SDL_Renderer *renderer;
 
   SDL_Color bg_color;
-
-  int cx, cy;    // oval center
-  int rx, ry;    // oval radii
-  bool animated; // false = static fill (e.g. a greyed / inactive indicator)
 } Indicator_t;
 /*
 ChatGPT:

@@ -403,16 +403,6 @@ static void layout_coins(CoinInPot_t *coins, SDL_Point *p, int count) {
   }
 }
 
-static void layout_indicator(Indicator_t *ind, int x, int y) {
-  ui_widget_place(&ind->base, x, y); // sets base.rect.x/y
-
-  ind->rx = ind->base.rect.w / 2;
-  ind->ry = ind->base.rect.h / 2;
-
-  ind->cx = ind->base.rect.x + ind->rx;
-  ind->cy = ind->base.rect.y + ind->ry;
-}
-
 /* Dark-green 3D bevel bar — a dashboard cell / row / inter-button divider. */
 static void draw_dash_divider(SDL_Renderer *r, SDL_Rect d) {
   SDL_Color b = DC_DASH_DIVIDER;
@@ -1264,28 +1254,18 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
        * float with a gap when the wild cell is absent. */
       int n_cells = client_state.deuces_wild ? 2 : 1;
       int sy = dash_top - g_layout_cfg.margin - n_cells * cell_h;
-      SDL_Rect cells[2];
-      Indicator_t *inds[2];
-      cells[0] = (SDL_Rect){sx, sy, cell_w, cell_h};
-      inds[0] = indicator_game_name;
-      if (n_cells == 2) {
-        cells[1] = (SDL_Rect){sx, sy + cell_h, cell_w, cell_h};
-        inds[1] = indicator_deuces_wild;
-      }
+      const SDL_Rect box = {sx, sy, cell_w, n_cells * cell_h};
+      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+      SDL_SetRenderDrawColor(r, DC_DASH_BG.r, DC_DASH_BG.g, DC_DASH_BG.b, DC_DASH_BG.a);
+      SDL_RenderFillRect(r, &box);
+      SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+      draw_3d_border(r, box, 10);
+
+      Indicator_t *inds[] = {indicator_game_name, indicator_deuces_wild};
       for (int k = 0; k < n_cells; k++) {
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-        SDL_SetRenderDrawColor(r, DC_DASH_BG.r, DC_DASH_BG.g, DC_DASH_BG.b, DC_DASH_BG.a);
-        SDL_RenderFillRect(r, &cells[k]);
-        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-        draw_3d_border(r, cells[k], 10);
-      }
-      for (int k = 0; k < n_cells; k++) {
-        if (inds[k] == indicator_deuces_wild) {
-          indicator_deuces_wild->bg_color = DC_INDICATOR_WILD_BG;
-          indicator_deuces_wild->animated = true;
-        }
-        layout_indicator(inds[k], cells[k].x + (cells[k].w - inds[k]->base.rect.w) / 2,
-                         cells[k].y + (cells[k].h - inds[k]->base.rect.h) / 2);
+        inds[k]->base.rect.w = cell_w - 2 * icp;
+        ui_widget_place(&inds[k]->base, sx + icp,
+                        sy + k * cell_h + (cell_h - inds[k]->base.rect.h) / 2);
         ui_widget_render(&inds[k]->base);
       }
     }

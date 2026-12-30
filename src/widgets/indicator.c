@@ -33,59 +33,97 @@
 #include "text.h"
 #include "ui_widget.h"
 
-// render function (non-static so we can assign pointer)
-void indicator_render(UIWidget_t *w) {
+/* The pill is a grid of COLS by ROWS points: CAP columns for each round end, and
+ * the rest for the straight part. From the top and from the bottom, the rows are:
+ *   0  the outside of the border, transparent, so that the border ends softly
+ *      (SDL does not antialias shapes)
+ *   1  the border, which waves and fades
+ *   2  the edge of the solid middle, which the text stays inside */
+enum { CAP = 10, COLS = 2 * CAP + 26, ROWS = 9 };
+
+/* Distances from the center, where 1 is half the pill's height. */
+#define SOLID 0.72f
+#define BORDER 0.94f
+#define WAVE 0.17f
+#define SOFT 0.30f
+
+/* How far a color may move toward black (negative) or white. Within these limits,
+ * white on DC_INDICATOR_WILD_BG and black on DC_INDICATOR_GAME_BG keep a contrast
+ * of at least 5:1. */
+#define DARKEST -0.30f
+#define LIGHTEST 0.28f
+
+/* Slow waves of light and shade at a point (x and y in units of the pill's height,
+ * from its center) after t seconds. Between -1 and 1. */
+static float flow(float x, float y, float t) {
+  const float bend = 0.7f * sinf(1.1f * x - 0.5f * t);
+  return 0.6f * sinf(1.7f * x + 2.2f * (y + bend) + 0.9f * t) +
+         0.4f * sinf(2.9f * x - 1.6f * y - 0.6f * t);
+}
+
+static void indicator_render(UIWidget_t *w) {
   Indicator_t *ind = (Indicator_t *)w;
-  SDL_Renderer *r = ind->renderer;
+  const float ry = (float)w->rect.h / 2, rx = (float)w->rect.w / 2;
+  const float cx = (float)w->rect.x + rx, cy = (float)w->rect.y + ry;
+  const float straight = rx - ry; /* half the length between the round ends */
+  const float t = (float)SDL_GetTicks() * 0.001f;
 
-  // Drop shadow (drawn before clip is set so it appears behind the oval)
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  SDL_SetRenderDrawColor(r, 0, 0, 0, 90);
-  gfx_fill_ellipse(r, ind->cx + 5, ind->cy + 6, ind->rx + 2, ind->ry + 2);
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-
-  // Clip all drawing to the indicator's bounding box
-  SDL_Rect clip = {ind->cx - ind->rx, ind->cy - ind->ry, ind->rx * 2, ind->ry * 2};
-  SDL_RenderSetClipRect(r, &clip);
-
-  // White base fill
-  SDL_SetRenderDrawColor(r, 255, 255, 255, 255);
-  gfx_fill_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
-
-  // Swirling mist layers tinted by bg_color
-  static const struct {
-    float speed, phase, fx, fy;
-    Uint8 alpha;
-  } layers[] = {
-      {0.40f, 0.00f, 0.45f, 0.35f, 180}, {0.55f, 1.26f, 0.40f, 0.45f, 160},
-      {0.30f, 2.51f, 0.50f, 0.30f, 150}, {0.65f, 3.77f, 0.35f, 0.40f, 170},
-      {0.45f, 5.03f, 0.42f, 0.38f, 155}, {0.35f, 0.63f, 0.48f, 0.32f, 130},
-      {0.60f, 4.40f, 0.38f, 0.42f, 145},
-  };
-
-  SDL_Color base = ind->bg_color;
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-  if (ind->animated) {
-    float t = SDL_GetTicks() * 0.001f;
-    for (int i = 0; i < 7; i++) {
-      float a = t * layers[i].speed + layers[i].phase;
-      int ox = (int)(sinf(a) * ind->rx * layers[i].fx);
-      int oy = (int)(cosf(a * 0.7f) * ind->ry * layers[i].fy);
-      SDL_SetRenderDrawColor(r, base.r, base.g, base.b, layers[i].alpha);
-      gfx_fill_ellipse(r, ind->cx + ox, ind->cy + oy, ind->rx, ind->ry);
+  SDL_Vertex v[COLS * ROWS];
+  int idx[(COLS - 1) * (ROWS - 1) * 6];
+  int n = 0;
+  for (int i = 0; i < COLS; i++) {
+    /* The angle goes from -90 to 0 degrees in the left end and from 0 to 90 in the
+     * right one; between them it stays 0 while mid advances. */
+    float mid = 0, angle = 0;
+    if (i < CAP) {
+      mid = -straight;
+      angle = ((float)i / (CAP - 1) - 1) * (float)M_PI / 2;
+    } else if (i >= COLS - CAP) {
+      mid = straight;
+      angle = (float)(i - (COLS - CAP)) / (CAP - 1) * (float)M_PI / 2;
+    } else {
+      mid = straight * (2.0f * (float)(i - CAP + 1) / (COLS - 2 * CAP + 1) - 1);
     }
-  } else {
-    /* inactive: a single static tint, no motion */
-    SDL_SetRenderDrawColor(r, base.r, base.g, base.b, 175);
-    gfx_fill_ellipse(r, ind->cx, ind->cy, ind->rx, ind->ry);
+    for (int j = 0; j < ROWS; j++) {
+      const int from_edge = SDL_min(j, ROWS - 1 - j);
+      const float side = SDL_clamp(2.0f * (float)(j - 2) / (ROWS - 5) - 1, -1.0f, 1.0f);
+      /* The place on the edge, which is the same for the top and the bottom at the
+       * tips, so that the waves meet there. */
+      const float ex = mid / ry + sinf(angle), ey = side * cosf(angle);
+      float radius = SOLID, alpha = 1;
+      if (from_edge < 2) {
+        const float wave =
+            0.7f * sinf(1.4f * ex + 1.5f * ey - 1.6f * t) + 0.3f * sinf(2.3f * ex - ey + 1.1f * t);
+        radius = BORDER + WAVE * wave;
+        alpha = 0.55f + 0.45f * sinf(0.8f * ex - 1.3f * ey + 1.2f * t);
+      }
+      if (from_edge == 0) {
+        radius += SOFT;
+        alpha = 0;
+      }
+      const float dx = mid + radius * ry * sinf(angle), dy = side * radius * ry * cosf(angle);
+      /* Lit from above. */
+      float light = -0.12f * dy / ry + 0.18f * flow(dx / ry / 2, dy / ry / 2, t);
+      light = SDL_clamp(light, DARKEST, LIGHTEST);
+      if (from_edge < 2)
+        light = 0.35f; /* a glow: there is no text on it */
+      v[i * ROWS + j] =
+          (SDL_Vertex){.position = {cx + dx, cy + dy},
+                       .color = gfx_shade(ind->bg_color, light, (Uint8)(255 * alpha))};
+      if (i > 0 && j > 0) {
+        const int p = i * ROWS + j;
+        const int quad[] = {p, p - 1, p - ROWS, p - 1, p - ROWS, p - ROWS - 1};
+        SDL_memcpy(idx + n, quad, sizeof(quad));
+        n += 6;
+      }
+    }
   }
-  SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+  SDL_SetRenderDrawBlendMode(ind->renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(ind->renderer, NULL, v, COLS * ROWS, idx, n);
+  SDL_SetRenderDrawBlendMode(ind->renderer, SDL_BLENDMODE_NONE);
 
-  SDL_RenderSetClipRect(r, NULL);
-
-  // render text centered in oval
-  ind->text->base.rect.x = ind->cx - ind->text->base.rect.w / 2;
-  ind->text->base.rect.y = ind->cy - ind->text->base.rect.h / 2;
+  ind->text->base.rect.x = w->rect.x + (w->rect.w - ind->text->base.rect.w) / 2;
+  ind->text->base.rect.y = w->rect.y + (w->rect.h - ind->text->base.rect.h) / 2;
   ui_widget_render(&ind->text->base);
 }
 
@@ -101,7 +139,6 @@ static Indicator_t *indicator_init(const char *text, TTF_Font *font, SDL_Color b
 
   ind->renderer = renderer;
   ind->bg_color = bg_color;
-  ind->animated = true;
 
   ind->text = text_widget_create(text, font, fg_color);
   if (!ind->text) {
@@ -115,9 +152,6 @@ static Indicator_t *indicator_init(const char *text, TTF_Font *font, SDL_Color b
   int pad_y = text_h / 3;
   ind->base.rect.w = text_w + pad_x * 2;
   ind->base.rect.h = text_h + pad_y * 2;
-
-  ind->rx = ind->base.rect.w / 2;
-  ind->ry = ind->base.rect.h / 2;
 
   ind->base.render = indicator_render;
   ind->base.destroy = text_wrapper_destroy;
