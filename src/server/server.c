@@ -1231,10 +1231,9 @@ static int verify_client_password(tcpme_socket_t sock, const char *stored_passwo
   return -1;
 }
 
-/* Answer one pending LAN discovery query, if any (non-blocking). Called from
- * the lobby (in_progress=false) and between actions during a hand
- * (in_progress=true) so the game stays findable throughout. */
-static void service_lan_discovery(ArgsBroadcastGameState_t *args, bool in_progress) {
+/* Answer one pending LAN discovery query, if any (non-blocking). Called from the
+ * lobby and between actions during a hand, so the game stays findable throughout. */
+static void service_lan_discovery(ArgsBroadcastGameState_t *args) {
   if (!args->lan_discovery_set)
     return;
   if (tcpme_check_sockets(args->lan_discovery_set, 0) <= 0)
@@ -1247,7 +1246,7 @@ static void service_lan_discovery(ArgsBroadcastGameState_t *args, bool in_progre
   info.player_count = count_active_clients(args->slot_taken);
   info.max_players = MAX_CLIENTS;
   info.password_protected = (args->config->password[0] != '\0');
-  info.in_progress = in_progress;
+  info.in_progress = !args->game_state->at_menu;
   info.instance_id = args->instance_id;
   /* No operator-set name: LAN clients have no registry to assign one, so they
    * fall back to showing the IP. info is {0}, so name stays empty. */
@@ -1503,7 +1502,7 @@ static ELoop_t service_pending_handshakes(ArgsBroadcastGameState_t *args) {
 }
 
 ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
-  service_lan_discovery(args, true);
+  service_lan_discovery(args);
   service_registry_publish(args);
   service_closing_connections(args->closing);
   bots_service(args);
@@ -1897,10 +1896,6 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
     memcpy(args_broadcast_game_state.ban_list, session_ban_list, sizeof(session_ban_list));
     memcpy(args_broadcast_game_state.player_timeouts, session_player_timeouts,
            sizeof(session_player_timeouts));
-
-    /* Answer any pending LAN discovery query (non-blocking), so the game is
-     * findable even while the lobby is still empty. */
-    service_lan_discovery(&args_broadcast_game_state, false);
 
     uint8_t active_clients = count_active_clients(slot_taken);
     int8_t *dealer_id = &game_state.dealer_id;
