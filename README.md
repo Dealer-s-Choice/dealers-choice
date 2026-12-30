@@ -37,7 +37,7 @@ file for details.
 
 ## Games available
 
-* [5-card single and double draw](https://en.wikipedia.org/wiki/Draw_poker)
+* [5-card single, double and triple draw](https://en.wikipedia.org/wiki/Draw_poker)
 * 5-card showdown (Similar to 5-card draw, but with no discard/draw round)
 * [5-card stud](https://en.wikipedia.org/wiki/Five-card_stud)
 * [6-card stud](https://en.wikipedia.org/wiki/Stud_poker#Six-card_stud)
@@ -50,6 +50,14 @@ file for details.
 Most of the games above can be played with the [Deuces (Twos) Wild
 option](https://dealer-s-choice.github.io/docs/GAME_PLAY.html#using-wild-cards)
 enabled.
+
+The dealer normally chooses the game and whether deuces are wild. The person who
+runs the server can set [both for everyone](docs/SERVER.md#allowed-games):
+
+* `--game-only [n]` allows only one game. Every game has a number, and
+  `--list-games` prints the games with their numbers.
+* `--deuces-wild [dealer|off|on]` lets the dealer choose (the default), or turns
+  wild deuces off or on.
 
 ## Computer Opponents
 
@@ -85,7 +93,7 @@ reachable at all). Restricting the rules to your local network is a good idea.
 The client machine's firewall must also allow the server's discovery reply, so
 a strict firewall there can block discovery too.
 
-See [docs/CONFIG.md](docs/CONFIG.md) for server configuration options including
+See [docs/SERVER.md](docs/SERVER.md) for server configuration options including
 password protection.
 
 ## Client
@@ -114,7 +122,8 @@ headless servers.
 
 ## Player Config
 
-See [docs/CONFIG.md](docs/CONFIG.md) for details.
+See [docs/CONFIG.md](docs/CONFIG.md) for the settings, and
+[docs/FILES.md](docs/FILES.md) for where the game keeps its files.
 
 ## Dedicated Servers
 

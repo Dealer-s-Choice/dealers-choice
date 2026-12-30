@@ -8,8 +8,8 @@ see the same list on screen.
 
 ## Action keys (you can change these)
 
-These keys are set in your [`player.conf`](CONFIG.md#files) file. The defaults are shown
-below. You can also change them from the Settings screen.
+These keys are set in your [`player.conf`](FILES.md#your-files) file. The
+defaults are shown below. You can also change them from the Settings screen.
 
 | Action | Default key | What it does |
 |---|---|---|
@@ -20,8 +20,8 @@ below. You can also change them from the Settings screen.
 | Raise | `r` | Raise (increase the bet) |
 | Complete | `r` | Complete (finish a partial bet) |
 | Discard | `d` | Discard (draw new cards) |
-| Hand rank | `h` | Show your current best hand |
-| Mute | `m` | Turn the sound off or on |
+| Best hand | `h` | Show your current best hand |
+| Sound on/off | `m` | Turn the sound off or on |
 
 To change a key, edit its line in `player.conf`, for example:
 
@@ -38,7 +38,8 @@ hotkey_mute = m
 ```
 
 A key value can be a single letter or an SDL key name (for example
-`Space`, `Up`, or `Home`). Each action needs its own key.
+`Space`, `Up`, or `Home`). Two actions can share a key only if the game
+never offers both at the same time, like Check and Call.
 
 ## Fixed keys (you cannot change these)
 

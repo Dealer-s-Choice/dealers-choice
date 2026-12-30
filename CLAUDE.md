@@ -350,4 +350,4 @@ Name proposals so far:
 Whatever it lands on, these all reference it and must change together: `meson.build`,
 the GUI `--server` deprecation message (`src/cli.c`), `tests/game_logic.py`,
 `scripts/_harness_common.sh`, `docker/docker-compose.yml`, and the docs
-(`README.md`, `docs/CONFIG.md`, `tests/README.md`).
+(`README.md`, `docs/SERVER.md`, `tests/README.md`).

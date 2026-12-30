@@ -25,7 +25,20 @@ In some cases, you may need to include your **country code** as well.
 msginit -l nl_BE
 ```
 
-This will create a new `.po` file in the current directory.
+This will create a new `.po` file in the current directory. Add your language
+code to `po/LINGUAS`, or the game will not include the translation.
+
+## Correcting a Translation
+
+An LLM translated most of the texts in the existing `.po` files, and no native
+speaker has checked them. If you see a mistake, please correct it.
+
+To add new texts from the source code to every `.po` file, run this in the
+build directory:
+
+```
+meson compile dealers-choice-update-po
+```
 
 ## Important: UTF-8 Charset
 

@@ -7,7 +7,7 @@ There is no separate program to install, and a bot does not need a password.
 
 An admin sees an **Add bot** button next to the Kick and Ban buttons. The button
 is there in the lobby and during a game, while there is an empty seat at the
-table. A player who joins with the [server password](CONFIG.md#password) is an
+table. A player who joins with the [server password](SERVER.md#password) is an
 admin.
 
 To remove a bot, select it in the player list and use **Kick**. Ban does the
@@ -21,7 +21,7 @@ Use the `--bots` option:
 ./dealers-choice-server --bots 2
 ```
 
-Or set the number in [server.conf](CONFIG.md):
+Or set the number in [`server.conf`](SERVER.md#settings-file):
 
 ```
 bots = 2

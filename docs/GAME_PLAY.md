@@ -13,14 +13,13 @@ selecting any cards.
 ## Player action timeouts
 
 If a player is at their turn but doesn't select an action (e.g. bet, discard)
-within 20 seconds, the client will enact a default.
+within 30 seconds, the client will enact a default.
 
 If there has been no bet, the default action is "check".
 
 If there has been a bet, the default action is "fold".
 
-The timeout is defined in
-[server.conf](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/data/server.conf).
+The timeout is `action_timeout` in [`server.conf`](SERVER.md#settings-file).
 
 If a player times out repeatedly, they will be disconnected from the game ('0'
 to disable; see `action_timeout_max` in server.conf).

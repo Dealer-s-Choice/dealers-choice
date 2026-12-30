@@ -7,8 +7,8 @@ or the
 [Dockerfile](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/docker/Dockerfile)
 that builds on Alpine Linux. There is also a [script that installs
 dependencies](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/scripts/install_ubuntu_deps.sh)
-on Ubuntu Linux. The FreeBSD dependencies are listed in
-[cirrus.yml](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/.cirrus.yml).
+on Ubuntu Linux. The FreeBSD and OpenBSD dependencies are listed in
+[bsd.yml](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/.github/workflows/bsd.yml).
 
 [Meson](https://mesonbuild.com/) is used for the build system.
 
@@ -23,7 +23,7 @@ build directory, use:
 
     meson configure
 
-To build only the server and the bot, without the game client, use
+To build only the server, without the game client, use
 `-Dgui=false`. SDL2 is not needed for this build:
 
     meson setup _build -Dgui=false
@@ -34,6 +34,6 @@ can update them by using:
     meson subprojects update
 
 while in the repo root directory. If you encounter an error when updating,
-it's usually simplest to remove the subproject directory associate with the
-error (e.g. canfigger) and re-running `ninja` or `meson compile` in
+it's usually simplest to remove the subproject directory associated with the
+error (e.g. canfigger) and re-run `ninja` or `meson compile` in
 the build directory.

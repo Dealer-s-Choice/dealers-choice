@@ -101,8 +101,10 @@ A JSON array; each entry is one verified server:
 ```json
 [
   {"ip":"203.0.113.5","port":22777,"name":"My Table","players":2,"max":5,
-   "password":true,"in_progress":false}
+   "password":true,"in_progress":false,"start_time":1767225600}
 ]
 ```
+
+`start_time` is when the server started, in Unix seconds. 0 means unknown.
 
 A server name can be anything an operator sets, so the widget HTML-escapes it.

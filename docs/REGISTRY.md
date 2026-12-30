@@ -59,7 +59,7 @@ By default no registry is set, and the game only finds servers on your local
 network.
 
 **Players:** set the registry in the game's Settings, or in
-[`player.conf`](CONFIG.md#files). The connect screen then shows the internet
+[`player.conf`](FILES.md#your-files). The connect screen then shows the internet
 servers listed there:
 
 ```ini
