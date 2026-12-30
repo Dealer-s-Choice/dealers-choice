@@ -1,0 +1,43 @@
+--- a/miniaudio/miniaudio.h
++++ b/miniaudio/miniaudio.h
+@@ -17126,7 +17126,39 @@
+     #define ma_atomic_compare_exchange_weak_explicit_32(dst, expected, replacement, successOrder, failureOrder) ma_atomic_compare_exchange_strong_explicit_32(dst, expected, replacement, successOrder, failureOrder)
+     #define ma_atomic_compare_exchange_weak_explicit_64(dst, expected, replacement, successOrder, failureOrder) ma_atomic_compare_exchange_strong_explicit_64(dst, expected, replacement, successOrder, failureOrder)
+ #endif
+-#if defined(MA_64BIT)
++#if defined(__FILC__)
++    /* Fil-C pointers lose their bounds when stored as integers. */
++    static MA_INLINE ma_bool32 ma_atomic_is_lock_free_ptr(void* const volatile* ptr)
++    {
++        (void)ptr;
++        return 1;
++    }
++    static MA_INLINE void* ma_atomic_load_explicit_ptr(void* const volatile* ptr, ma_atomic_memory_order order)
++    {
++        return __atomic_load_n(ptr, order);
++    }
++    static MA_INLINE void ma_atomic_store_explicit_ptr(void* volatile* dst, void* src, ma_atomic_memory_order order)
++    {
++        __atomic_store_n(dst, src, order);
++    }
++    static MA_INLINE void* ma_atomic_exchange_explicit_ptr(void* volatile* dst, void* src, ma_atomic_memory_order order)
++    {
++        return __atomic_exchange_n(dst, src, order);
++    }
++    static MA_INLINE ma_bool32 ma_atomic_compare_exchange_strong_explicit_ptr(void* volatile* dst, void** expected, void* replacement, ma_atomic_memory_order successOrder, ma_atomic_memory_order failureOrder)
++    {
++        return __atomic_compare_exchange_n(dst, expected, replacement, 0, successOrder, failureOrder);
++    }
++    static MA_INLINE ma_bool32 ma_atomic_compare_exchange_weak_explicit_ptr(void* volatile* dst, void** expected, void* replacement, ma_atomic_memory_order successOrder, ma_atomic_memory_order failureOrder)
++    {
++        return __atomic_compare_exchange_n(dst, expected, replacement, 1, successOrder, failureOrder);
++    }
++    static MA_INLINE void* ma_atomic_compare_and_swap_ptr(void* volatile* dst, void* expected, void* replacement)
++    {
++        __atomic_compare_exchange_n(dst, &expected, replacement, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
++        return expected;
++    }
++#elif defined(MA_64BIT)
+     static MA_INLINE ma_bool32 ma_atomic_is_lock_free_ptr(void* const volatile* ptr)
+     {
+         return ma_atomic_is_lock_free_64((volatile ma_uint64*)ptr);
