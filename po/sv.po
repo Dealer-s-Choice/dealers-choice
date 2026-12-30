@@ -3,12 +3,15 @@
 # This file is distributed under the same license as the dealers-choice package.
 # Andy <arch_stanton5995@proton.me>, 2026.
 #
+# Most of these texts were translated by an LLM (Claude Opus 5.6) in 2026, and no
+# native speaker has checked them. Corrections are welcome.
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: dealers-choice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-30 08:59-0500\n"
-"PO-Revision-Date: 2026-03-08 15:06-0500\n"
+"POT-Creation-Date: 2026-12-30 06:17-0600\n"
+"PO-Revision-Date: 2026-12-30 06:19-0600\n"
 "Last-Translator: Andy <arch_stanton5995@proton.me>\n"
 "Language-Team: \n"
 "Language: sv\n"
@@ -17,187 +20,308 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/server/round.c:247 src/ui/game_logic.c:316
-#, fuzzy
-msgid "checked"
-msgstr "Passa"
+#: src/game/game.c:43
+msgid "5-card draw"
+msgstr "5-card draw"
 
-#: src/server/round.c:263 src/ui/game_logic.c:317
-msgid "folded"
-msgstr ""
+#: src/game/game.c:54
+msgid "5-card double draw"
+msgstr "5-card double draw"
 
-#: src/server/round.c:461 src/server/round.c:485
-msgid "completed "
-msgstr ""
+#: src/game/game.c:65
+msgid "5-card triple draw"
+msgstr "5-card triple draw"
 
-#: src/server/round.c:461
-msgid "bet "
-msgstr ""
+#: src/game/game.c:76
+msgid "5-card stud"
+msgstr "5-card stud"
 
-#: src/server/round.c:477 src/server/round.c:499 src/ui/game_logic.c:317
-msgid "called"
-msgstr ""
+#: src/game/game.c:87
+msgid "6-card stud"
+msgstr "6-card stud"
 
-#: src/server/round.c:504
-#, fuzzy
-msgid "raised "
-msgstr "Höj"
+#: src/game/game.c:98
+msgid "7-card stud"
+msgstr "7-card stud"
 
-#: src/server/server.c:677
+#: src/game/game.c:109
+msgid "5-card showdown"
+msgstr "5-card showdown"
+
+#: src/game/game.c:120
+msgid "California lowball"
+msgstr "California lowball"
+
+#. TRANSLATORS: Name of a poker variant. Usually left
+#. untranslated.
+#: src/game/game.c:133
+msgid "Texas Hold'em"
+msgstr "Texas Hold'em"
+
+#. TRANSLATORS: Name of a poker variant. Usually left
+#. untranslated.
+#: src/game/game.c:146
+msgid "Omaha"
+msgstr "Omaha"
+
+#: src/game/game.c:157
+msgid "7-card no peek"
+msgstr "7-card no peek"
+
+#. TRANSLATORS: In this and the messages that follow, %s is a player's
+#. nick and %u is a number of coins.
+#: src/game/game.c:175
 #, c-format
-msgid "%s disconnected"
-msgstr ""
+msgid "%s wins %u"
+msgstr "%s vinner %u"
 
-#: src/server/server.c:702
+#. TRANSLATORS: The last %s is a poker hand, such as "Two Pair".
+#: src/game/game.c:181
 #, c-format
-msgid "%s was kicked"
-msgstr ""
+msgid "%s wins %u with %s"
+msgstr "%s vinner %u (%s)"
 
-#: src/server/server.c:721
-#, c-format
-msgid "%s was banned"
-msgstr ""
-
-#: src/server/variants.c:186
+#. TRANSLATORS: The "bring-in" is the forced first bet in stud poker.
+#: src/game/game.c:186
 #, c-format
 msgid "%s brings in for %u"
-msgstr ""
+msgstr "%s betalar bring-in: %u"
 
-#: src/server/variants.c:382
+#: src/game/game.c:189
 #, c-format
 msgid "%s ran out of cards"
-msgstr ""
+msgstr "%s har inga kort kvar"
 
-#: src/server/variants.c:482
+#: src/game/game.c:192
 #, c-format
-msgid "Game: %s%s"
-msgstr ""
+msgid "%s disconnected"
+msgstr "%s kopplade från"
 
-#: src/ui/client.c:240 src/ui/graphics.c:146
+#: src/game/game.c:195
+#, c-format
+msgid "%s was kicked"
+msgstr "%s blev utkastad"
+
+#: src/game/game.c:198
+#, c-format
+msgid "%s was banned"
+msgstr "%s blev bannlyst"
+
+#. TRANSLATORS: A bot leaves because a person wants to join.
+#: src/game/game.c:202
+#, c-format
+msgid "%s makes room for a player"
+msgstr "%s lämnar plats åt en spelare"
+
+#. TRANSLATORS: "High Card" to "Royal Flush" are the names of poker hands.
+#: src/pokeval/pokeval.c:39
+msgid "High Card"
+msgstr "Högt kort"
+
+#: src/pokeval/pokeval.c:40
+msgid "Pair"
+msgstr "Par"
+
+#: src/pokeval/pokeval.c:41
+msgid "Two Pair"
+msgstr "Två par"
+
+#: src/pokeval/pokeval.c:42
+msgid "Three-of-a-Kind"
+msgstr "Triss"
+
+#: src/pokeval/pokeval.c:43
+msgid "Straight"
+msgstr "Stege"
+
+#: src/pokeval/pokeval.c:44
+msgid "Flush"
+msgstr "Färg"
+
+#: src/pokeval/pokeval.c:45
+msgid "Full House"
+msgstr "Kåk"
+
+#: src/pokeval/pokeval.c:46
+msgid "Four-of-a-Kind"
+msgstr "Fyrtal"
+
+#: src/pokeval/pokeval.c:47
+msgid "Straight Flush"
+msgstr "Färgstege"
+
+#: src/pokeval/pokeval.c:48
+msgid "Five-of-a-Kind"
+msgstr "Femtal"
+
+#: src/pokeval/pokeval.c:49
+msgid "Royal Flush"
+msgstr "Royal flush"
+
+#. TRANSLATORS: Shown on screen while the player has muted the game.
+#: src/ui/client.c:79
+msgid "Sound off"
+msgstr "Ljud av"
+
+#: src/ui/client.c:268 src/ui/graphics.c:152
 msgid "Cancel"
-msgstr ""
+msgstr "Avbryt"
 
-#: src/ui/client.c:246 src/ui/client.c:261
+#: src/ui/client.c:274 src/ui/client.c:289
 #, c-format
 msgid "Attempting connection to: %s... (%d/%d)"
-msgstr ""
+msgstr "Ansluter till %s... (%d/%d)"
 
-#: src/ui/game_logic.c:316
+#: src/ui/game_logic.c:307 src/ui/menus.c:1078
 msgid "Check"
 msgstr "Passa"
 
-#: src/ui/game_logic.c:316
+#: src/ui/game_logic.c:307
+msgid "checked"
+msgstr "passar"
+
+#: src/ui/game_logic.c:307 src/ui/menus.c:1079
 msgid "Bet"
 msgstr "Satsa"
 
-#: src/ui/game_logic.c:316
-#, fuzzy
+#: src/ui/game_logic.c:307
 msgid "bet"
-msgstr "Satsa"
+msgstr "satsar"
 
-#: src/ui/game_logic.c:317
+#: src/ui/game_logic.c:308 src/ui/menus.c:1080
 msgid "Fold"
 msgstr "Lägg dig"
 
-#: src/ui/game_logic.c:317
+#: src/ui/game_logic.c:308
+msgid "folded"
+msgstr "lägger sig"
+
+#: src/ui/game_logic.c:308 src/ui/menus.c:1081
 msgid "Call"
 msgstr "Syna"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:308
+msgid "called"
+msgstr "synar"
+
+#: src/ui/game_logic.c:309 src/ui/menus.c:1082
 msgid "Raise"
 msgstr "Höj"
 
-#: src/ui/game_logic.c:318
-#, fuzzy
+#: src/ui/game_logic.c:309
 msgid "raised"
-msgstr "Höj"
+msgstr "höjer med"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:309 src/ui/menus.c:1083
 msgid "Complete"
-msgstr ""
+msgstr "Fyll upp"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:309
 msgid "completed"
-msgstr ""
+msgstr "fyller upp till"
 
-#: src/ui/game_logic.c:319
+#: src/ui/game_logic.c:310 src/ui/menus.c:1084
 msgid "Discard"
 msgstr "Kasta"
 
-#: src/ui/game_logic.c:319
+#: src/ui/game_logic.c:310
 msgid "drew"
-msgstr ""
+msgstr "byter"
 
-#: src/ui/game_logic.c:731 src/ui/game_select.c:209
+#: src/ui/game_logic.c:691 src/ui/game_select.c:243
 msgid "Kick"
-msgstr ""
+msgstr "Kasta ut"
 
-#: src/ui/game_logic.c:733 src/ui/game_select.c:211
+#: src/ui/game_logic.c:693 src/ui/game_select.c:245
 msgid "Ban"
-msgstr ""
+msgstr "Bannlys"
 
-#: src/ui/game_logic.c:751 src/ui/game_select.c:67
+#: src/ui/game_logic.c:695 src/ui/game_select.c:252
+msgid "Add bot"
+msgstr "Lägg till bot"
+
+#: src/ui/game_logic.c:717 src/ui/game_select.c:74 src/ui/game_select.c:177
 msgid "Deuces Wild"
-msgstr ""
+msgstr "Tvåor är jokrar"
+
+#: src/ui/game_logic.c:757
+msgid "Open"
+msgstr "Ledig"
+
+#: src/ui/game_logic.c:1494
+#, c-format
+msgid "You may only discard a maximum of %d cards"
+msgstr "Du får kasta högst %d kort"
+
+#. TRANSLATORS: Shown in place of a poker hand name ("Pair", "Flush") when
+#. the player has folded or has not seen any of their cards yet.
+#: src/ui/game_logic.c:1611
+msgid "No hand"
+msgstr "Ingen hand"
 
 #. Screen title, centered up top. Yellow text on a translucent black pill
 #. (drawn in the render loop) for contrast against the felt.
-#: src/ui/game_select.c:87
+#: src/ui/game_select.c:94
 msgid "Choose a Game"
-msgstr ""
+msgstr "Välj ett spel"
 
-#: src/ui/game_select.c:112
+#: src/ui/game_select.c:119
 msgid "Draw"
-msgstr ""
+msgstr "Draw"
 
-#: src/ui/game_select.c:115
+#: src/ui/game_select.c:122
 msgid "Stud"
-msgstr ""
+msgstr "Stud"
 
-#: src/ui/game_select.c:116
+#: src/ui/game_select.c:123
 msgid "Community"
-msgstr ""
+msgstr "Gemensamma kort"
 
-#: src/ui/game_select.c:117
+#: src/ui/game_select.c:124
 msgid "Showdown"
-msgstr ""
+msgstr "Showdown"
 
-#: src/ui/game_select.c:151
+#: src/ui/game_select.c:177
 msgid "Wild card:"
-msgstr ""
+msgstr "Joker:"
 
-#: src/ui/game_select.c:174
+#: src/ui/game_select.c:201 src/ui/menus.c:204
 msgid "Players"
-msgstr ""
+msgstr "Spelare"
 
-#: src/ui/game_select.c:178
+#: src/ui/game_select.c:205
 msgid "Dealer"
-msgstr ""
+msgstr "Giv"
 
-#: src/ui/game_select.c:182
+#: src/ui/game_select.c:209 src/ui/menus.c:205
 msgid "Ping"
-msgstr ""
+msgstr "Ping"
 
-#: src/ui/game_select.c:196
+#: src/ui/game_select.c:213 src/ui/menus.c:463
+#, c-format
+msgid "Version %s"
+msgstr "Version %s"
+
+#: src/ui/game_select.c:230
 msgid "Waiting for more players..."
-msgstr ""
+msgstr "Väntar på fler spelare..."
 
-#: src/ui/game_select.c:202
+#: src/ui/game_select.c:236
 msgid "Waiting for dealer to select game..."
-msgstr ""
+msgstr "Given väljer ett spel..."
 
 #. Show dealing screen immediately after click
-#: src/ui/game_select.c:600
+#: src/ui/game_select.c:659
 msgid "Dealing..."
 msgstr "Delar ut..."
 
-#: src/ui/graphics.c:144
+#: src/ui/graphics.c:150
 msgid "Are you sure you want to quit?"
-msgstr ""
+msgstr "Vill du verkligen avsluta?"
 
-#: src/ui/graphics.c:148
+#: src/ui/graphics.c:154
 msgid "Quit"
-msgstr ""
+msgstr "Avsluta"
 
 #. inner padding around the content
 #. vertical space after each line
@@ -205,176 +329,260 @@ msgstr ""
 #. TRANSLATORS: Title of the F1 panel that lists keyboard shortcuts.
 #: src/ui/hotkey_overlay.c:83
 msgid "Keys"
-msgstr ""
+msgstr "Tangenter"
 
 #. TRANSLATORS: Section heading. "Settings" is the name of the Settings menu
 #. button/screen; translate it the same way it is translated there.
 #: src/ui/hotkey_overlay.c:86
 msgid "Action keys (set in Settings)"
-msgstr ""
+msgstr "Speltangenter (ändras i Inställningar)"
 
 #. TRANSLATORS: Section heading for keys the player cannot change.
 #: src/ui/hotkey_overlay.c:88
 msgid "Fixed keys"
-msgstr ""
+msgstr "Fasta tangenter"
 
 #: src/ui/hotkey_table.c:39
 msgid "Check (pass without betting)"
-msgstr ""
+msgstr "Passa (gå vidare utan att satsa)"
 
 #: src/ui/hotkey_table.c:40
 msgid "Bet (open the betting)"
-msgstr ""
+msgstr "Satsa (öppna satsningen)"
 
 #: src/ui/hotkey_table.c:41
 msgid "Fold (give up the hand)"
-msgstr ""
+msgstr "Lägg dig (ge upp handen)"
 
 #. call shares "c" with check and complete shares "r" with raise; this is
 #. * safe because the betting modes that offer each pair are mutually
 #. * exclusive in game_logic.c.  Keep in sync with src/dc_config.c.
 #: src/ui/hotkey_table.c:45
 msgid "Call (match the current bet)"
-msgstr ""
+msgstr "Syna (betala den aktuella satsningen)"
 
 #: src/ui/hotkey_table.c:46
 msgid "Raise (increase the bet)"
-msgstr ""
+msgstr "Höj (öka satsningen)"
 
 #: src/ui/hotkey_table.c:47
 msgid "Complete (finish a partial bet)"
-msgstr ""
+msgstr "Fyll upp (gör en delsatsning hel)"
 
 #: src/ui/hotkey_table.c:48
 msgid "Discard (draw new cards)"
-msgstr ""
+msgstr "Kasta (ta nya kort)"
 
 #: src/ui/hotkey_table.c:49
 msgid "Show your current best hand"
-msgstr ""
+msgstr "Visa din bästa hand just nu"
 
-#: src/ui/hotkey_table.c:57
-msgid "Pick cards to discard during a draw"
-msgstr ""
+#: src/ui/hotkey_table.c:50
+msgid "Turn the sound off or on"
+msgstr "Stäng av eller sätt på ljudet"
 
 #: src/ui/hotkey_table.c:58
-msgid "Choose the bet or raise amount"
-msgstr ""
+msgid "Pick cards to discard during a draw"
+msgstr "Välj kort att byta"
 
 #: src/ui/hotkey_table.c:59
-msgid "Show or hide this key list"
-msgstr ""
+msgid "Choose the bet or raise amount"
+msgstr "Välj hur mycket du satsar eller höjer"
 
 #: src/ui/hotkey_table.c:60
-msgid "Toggle fullscreen"
-msgstr ""
+msgid "Show or hide this key list"
+msgstr "Visa eller dölj den här listan"
 
 #: src/ui/hotkey_table.c:61
+msgid "Toggle fullscreen"
+msgstr "Växla helskärm"
+
+#: src/ui/hotkey_table.c:62
 msgid "Close this list, or leave the screen"
-msgstr ""
+msgstr "Stäng listan eller lämna skärmen"
 
 #. TRANSLATORS: "Discord", "Lazarus Project" should not be translated
 #: src/ui/links.c:9
 msgid "Discord Channel (on Lazarus Project Server)"
 msgstr "Discord-kanal (på Lazarus Project-servern)"
 
-#. TRANSLATORS: "Zulip" is a brand name; do not translate it
-#: src/ui/links.c:12
-msgid "Zulip Chat"
-msgstr ""
-
-#: src/ui/links.c:13
+#: src/ui/links.c:11
 msgid "Website"
 msgstr "Webbplats"
 
-#: src/ui/menus.c:289
+#: src/ui/menus.c:204
+msgid "Name"
+msgstr "Namn"
+
+#: src/ui/menus.c:204
+msgid "IP"
+msgstr "IP"
+
+#: src/ui/menus.c:204
+msgid "Port"
+msgstr "Port"
+
+#: src/ui/menus.c:204
+msgid "Uptime (days)"
+msgstr "Drifttid (dagar)"
+
+#: src/ui/menus.c:205 src/ui/menus.c:320
 msgid "Connect"
 msgstr "Anslut"
 
-#: src/ui/menus.c:291 src/ui/menus.c:1634
+#: src/ui/menus.c:293
+msgid "The server is full."
+msgstr "Servern är full."
+
+#: src/ui/menus.c:295
+msgid "You are banned from this server."
+msgstr "Du är bannlyst från den här servern."
+
+#: src/ui/menus.c:297
+msgid "You connected too many times. Wait a minute and try again."
+msgstr "Du har anslutit för många gånger. Vänta en minut och försök igen."
+
+#: src/ui/menus.c:299
+msgid "There are too many connections from your address."
+msgstr "Det finns för många anslutningar från din adress."
+
+#: src/ui/menus.c:301
+msgid "You were kicked by an admin."
+msgstr "En administratör kastade ut dig."
+
+#: src/ui/menus.c:303
+msgid "You were disconnected because you ran out of time too often."
+msgstr "Du kopplades från eftersom din tid tog slut för många gånger."
+
+#: src/ui/menus.c:305
+msgid "The connection to the server was lost."
+msgstr "Anslutningen till servern bröts."
+
+#: src/ui/menus.c:307
+msgid "Could not connect to the server."
+msgstr "Det gick inte att ansluta till servern."
+
+#: src/ui/menus.c:309
+msgid "The server uses a different protocol version."
+msgstr "Servern använder en annan protokollversion."
+
+#: src/ui/menus.c:313
+msgid "The server closed the connection before you could join."
+msgstr "Servern stängde anslutningen innan du hann gå med."
+
+#: src/ui/menus.c:322 src/ui/menus.c:1751
 msgid "Settings"
-msgstr ""
+msgstr "Inställningar"
 
 #. Manual-entry table (settings style): a dark panel with a "nick" row and a
 #. "host" + "port" row. Light labels read on the dark panel.
-#: src/ui/menus.c:313
+#: src/ui/menus.c:344
 msgid "nick:"
-msgstr ""
+msgstr "namn:"
 
-#: src/ui/menus.c:314
+#: src/ui/menus.c:345
 msgid "host:"
-msgstr ""
+msgstr "server:"
 
-#: src/ui/menus.c:315
+#: src/ui/menus.c:346
 msgid "port:"
-msgstr ""
+msgstr "port:"
 
-#: src/ui/menus.c:382 src/ui/menus.c:1175 src/ui/menus.c:1596
+#: src/ui/menus.c:413 src/ui/menus.c:1271 src/ui/menus.c:1713
 msgid "Save"
-msgstr ""
+msgstr "Spara"
 
-#: src/ui/menus.c:392 src/ui/menus.c:1606
+#: src/ui/menus.c:423 src/ui/menus.c:1273 src/ui/menus.c:1723
 msgid "Load Defaults"
-msgstr ""
+msgstr "Standardvärden"
 
-#: src/ui/menus.c:444
+#: src/ui/menus.c:491
+msgid "The registry in Settings is not valid."
+msgstr "Registret i Inställningar är ogiltigt."
+
+#: src/ui/menus.c:504
 msgid "Servers on LAN"
-msgstr ""
+msgstr "Servrar i det lokala nätverket"
 
-#: src/ui/menus.c:509
+#: src/ui/menus.c:570
 msgid "Internet servers"
-msgstr ""
+msgstr "Servrar på internet"
 
-#: src/ui/menus.c:1160 src/ui/menus.c:1578
+#: src/ui/menus.c:1070
+msgid "Language"
+msgstr "Språk"
+
+#: src/ui/menus.c:1071
+msgid "Sound volume"
+msgstr "Ljudvolym"
+
+#: src/ui/menus.c:1072
+msgid "Sound on your turn"
+msgstr "Ljud när det är din tur"
+
+#: src/ui/menus.c:1073
+msgid "Connection attempts"
+msgstr "Anslutningsförsök"
+
+#: src/ui/menus.c:1074
+msgid "Password"
+msgstr "Lösenord"
+
+#. TRANSLATORS: The address of a service that lists internet servers.
+#: src/ui/menus.c:1076
+msgid "Server registry"
+msgstr "Serverregister"
+
+#: src/ui/menus.c:1077
+msgid "LAN discovery port"
+msgstr "Port för LAN-sökning"
+
+#: src/ui/menus.c:1085
+msgid "Best hand"
+msgstr "Bästa hand"
+
+#: src/ui/menus.c:1086
+msgid "Sound on/off"
+msgstr "Ljud på/av"
+
+#: src/ui/menus.c:1256 src/ui/menus.c:1695
 msgid "Prev"
-msgstr ""
+msgstr "Föregående"
 
-#: src/ui/menus.c:1162 src/ui/menus.c:1580
+#: src/ui/menus.c:1258 src/ui/menus.c:1697
 msgid "Next"
-msgstr ""
-
-#: src/ui/menus.c:1177
-msgid "Load defaults"
-msgstr ""
+msgstr "Nästa"
 
 #. Hint above the table (registered so it auto-renders/destroys).
-#: src/ui/menus.c:1197 src/ui/menus.c:1329
+#: src/ui/menus.c:1293 src/ui/menus.c:1425
 msgid "Click an action, then press a key"
-msgstr ""
+msgstr "Klicka på en åtgärd och tryck sedan på en tangent"
 
-#: src/ui/menus.c:1206
+#: src/ui/menus.c:1302 src/ui/menus.c:1662
 msgid "Hotkeys"
-msgstr ""
+msgstr "Kortkommandon"
 
-#: src/ui/menus.c:1244
+#: src/ui/menus.c:1340
 msgid "That key is reserved - pick another"
-msgstr ""
+msgstr "Tangenten är reserverad - välj en annan"
 
-#: src/ui/menus.c:1273
+#: src/ui/menus.c:1369
 msgid "That key is already used - pick another"
-msgstr ""
+msgstr "Tangenten används redan - välj en annan"
 
-#: src/ui/menus.c:1308
+#: src/ui/menus.c:1404
 msgid "Defaults restored"
-msgstr ""
+msgstr "Standardvärden återställda"
 
-#: src/ui/menus.c:1327
+#: src/ui/menus.c:1423
 msgid "press a key..."
-msgstr ""
+msgstr "tryck på en tangent..."
 
-#: src/ui/menus.c:1548
-msgid "Edit"
-msgstr ""
-
-#~ msgid "Exchange"
-#~ msgstr "Byt"
-
-#~ msgid "Click a 2, then choose value and suit to assign."
-#~ msgstr "Klicka på en tvåa och välj sedan valör och färg att tilldela."
-
-#~ msgid "Connected players:"
-#~ msgstr "Anslutna spelare:"
-
+#: src/ui/menus.c:1476 src/ui/menus.c:2012
 #, c-format
-#~ msgid "port: %<PRIu16>"
-#~ msgstr "port: %<PRIu16>"
+msgid "Page %d / %d"
+msgstr "Sida %d / %d"
+
+#: src/ui/menus.c:1665
+msgid "Edit"
+msgstr "Ändra"

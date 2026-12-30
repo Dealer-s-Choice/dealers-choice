@@ -3,12 +3,15 @@
 # This file is distributed under the same license as the dealers-choice package.
 # Automatically generated, 2025.
 #
+# Most of these texts were translated by an LLM (Claude Opus 5.6) in 2026, and no
+# native speaker has checked them. Corrections are welcome.
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: dealers-choice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-06-30 08:59-0500\n"
-"PO-Revision-Date: 2025-07-02 00:18-0500\n"
+"POT-Creation-Date: 2026-12-30 06:17-0600\n"
+"PO-Revision-Date: 2026-12-30 06:19-0600\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: uk\n"
@@ -18,187 +21,308 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: src/server/round.c:247 src/ui/game_logic.c:316
-#, fuzzy
-msgid "checked"
-msgstr "Чек"
+#: src/game/game.c:43
+msgid "5-card draw"
+msgstr "5-картковий дро"
 
-#: src/server/round.c:263 src/ui/game_logic.c:317
-msgid "folded"
-msgstr ""
+#: src/game/game.c:54
+msgid "5-card double draw"
+msgstr "5-картковий дабл-дро"
 
-#: src/server/round.c:461 src/server/round.c:485
-msgid "completed "
-msgstr ""
+#: src/game/game.c:65
+msgid "5-card triple draw"
+msgstr "5-картковий трипл-дро"
 
-#: src/server/round.c:461
-msgid "bet "
-msgstr ""
+#: src/game/game.c:76
+msgid "5-card stud"
+msgstr "5-картковий стад"
 
-#: src/server/round.c:477 src/server/round.c:499 src/ui/game_logic.c:317
-msgid "called"
-msgstr ""
+#: src/game/game.c:87
+msgid "6-card stud"
+msgstr "6-картковий стад"
 
-#: src/server/round.c:504
-#, fuzzy
-msgid "raised "
-msgstr "Рейз"
+#: src/game/game.c:98
+msgid "7-card stud"
+msgstr "7-картковий стад"
 
-#: src/server/server.c:677
+#: src/game/game.c:109
+msgid "5-card showdown"
+msgstr "5-картковий шоудаун"
+
+#: src/game/game.c:120
+msgid "California lowball"
+msgstr "Каліфорнійський лоубол"
+
+#. TRANSLATORS: Name of a poker variant. Usually left
+#. untranslated.
+#: src/game/game.c:133
+msgid "Texas Hold'em"
+msgstr "Техаський холдем"
+
+#. TRANSLATORS: Name of a poker variant. Usually left
+#. untranslated.
+#: src/game/game.c:146
+msgid "Omaha"
+msgstr "Омаха"
+
+#: src/game/game.c:157
+msgid "7-card no peek"
+msgstr "7 карт наосліп"
+
+#. TRANSLATORS: In this and the messages that follow, %s is a player's
+#. nick and %u is a number of coins.
+#: src/game/game.c:175
 #, c-format
-msgid "%s disconnected"
-msgstr ""
+msgid "%s wins %u"
+msgstr "%s виграє %u"
 
-#: src/server/server.c:702
+#. TRANSLATORS: The last %s is a poker hand, such as "Two Pair".
+#: src/game/game.c:181
 #, c-format
-msgid "%s was kicked"
-msgstr ""
+msgid "%s wins %u with %s"
+msgstr "%s виграє %u (%s)"
 
-#: src/server/server.c:721
-#, c-format
-msgid "%s was banned"
-msgstr ""
-
-#: src/server/variants.c:186
+#. TRANSLATORS: The "bring-in" is the forced first bet in stud poker.
+#: src/game/game.c:186
 #, c-format
 msgid "%s brings in for %u"
-msgstr ""
+msgstr "%s вносить бринг-ін: %u"
 
-#: src/server/variants.c:382
+#: src/game/game.c:189
 #, c-format
 msgid "%s ran out of cards"
-msgstr ""
+msgstr "%s: карти закінчилися"
 
-#: src/server/variants.c:482
+#: src/game/game.c:192
 #, c-format
-msgid "Game: %s%s"
-msgstr ""
+msgid "%s disconnected"
+msgstr "%s: з'єднання розірвано"
 
-#: src/ui/client.c:240 src/ui/graphics.c:146
+#: src/game/game.c:195
+#, c-format
+msgid "%s was kicked"
+msgstr "%s: вилучено із сервера"
+
+#: src/game/game.c:198
+#, c-format
+msgid "%s was banned"
+msgstr "%s: заблоковано"
+
+#. TRANSLATORS: A bot leaves because a person wants to join.
+#: src/game/game.c:202
+#, c-format
+msgid "%s makes room for a player"
+msgstr "%s поступається місцем гравцеві"
+
+#. TRANSLATORS: "High Card" to "Royal Flush" are the names of poker hands.
+#: src/pokeval/pokeval.c:39
+msgid "High Card"
+msgstr "Старша карта"
+
+#: src/pokeval/pokeval.c:40
+msgid "Pair"
+msgstr "Пара"
+
+#: src/pokeval/pokeval.c:41
+msgid "Two Pair"
+msgstr "Дві пари"
+
+#: src/pokeval/pokeval.c:42
+msgid "Three-of-a-Kind"
+msgstr "Сет"
+
+#: src/pokeval/pokeval.c:43
+msgid "Straight"
+msgstr "Стріт"
+
+#: src/pokeval/pokeval.c:44
+msgid "Flush"
+msgstr "Флеш"
+
+#: src/pokeval/pokeval.c:45
+msgid "Full House"
+msgstr "Фул-хаус"
+
+#: src/pokeval/pokeval.c:46
+msgid "Four-of-a-Kind"
+msgstr "Каре"
+
+#: src/pokeval/pokeval.c:47
+msgid "Straight Flush"
+msgstr "Стріт-флеш"
+
+#: src/pokeval/pokeval.c:48
+msgid "Five-of-a-Kind"
+msgstr "Покер"
+
+#: src/pokeval/pokeval.c:49
+msgid "Royal Flush"
+msgstr "Роял-флеш"
+
+#. TRANSLATORS: Shown on screen while the player has muted the game.
+#: src/ui/client.c:79
+msgid "Sound off"
+msgstr "Звук вимкнено"
+
+#: src/ui/client.c:268 src/ui/graphics.c:152
 msgid "Cancel"
-msgstr ""
+msgstr "Скасувати"
 
-#: src/ui/client.c:246 src/ui/client.c:261
+#: src/ui/client.c:274 src/ui/client.c:289
 #, c-format
 msgid "Attempting connection to: %s... (%d/%d)"
-msgstr ""
+msgstr "Підключення до %s... (%d/%d)"
 
-#: src/ui/game_logic.c:316
+#: src/ui/game_logic.c:307 src/ui/menus.c:1078
 msgid "Check"
 msgstr "Чек"
 
-#: src/ui/game_logic.c:316
+#: src/ui/game_logic.c:307
+msgid "checked"
+msgstr "каже «чек»"
+
+#: src/ui/game_logic.c:307 src/ui/menus.c:1079
 msgid "Bet"
 msgstr "Ставка"
 
-#: src/ui/game_logic.c:316
-#, fuzzy
+#: src/ui/game_logic.c:307
 msgid "bet"
-msgstr "Ставка"
+msgstr "ставить"
 
-#: src/ui/game_logic.c:317
+#: src/ui/game_logic.c:308 src/ui/menus.c:1080
 msgid "Fold"
 msgstr "Пас"
 
-#: src/ui/game_logic.c:317
+#: src/ui/game_logic.c:308
+msgid "folded"
+msgstr "пасує"
+
+#: src/ui/game_logic.c:308 src/ui/menus.c:1081
 msgid "Call"
 msgstr "Кол"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:308
+msgid "called"
+msgstr "відповідає на ставку"
+
+#: src/ui/game_logic.c:309 src/ui/menus.c:1082
 msgid "Raise"
 msgstr "Рейз"
 
-#: src/ui/game_logic.c:318
-#, fuzzy
+#: src/ui/game_logic.c:309
 msgid "raised"
-msgstr "Рейз"
+msgstr "підвищує на"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:309 src/ui/menus.c:1083
 msgid "Complete"
-msgstr ""
+msgstr "Доповнити"
 
-#: src/ui/game_logic.c:318
+#: src/ui/game_logic.c:309
 msgid "completed"
-msgstr ""
+msgstr "доповнює до"
 
-#: src/ui/game_logic.c:319
+#: src/ui/game_logic.c:310 src/ui/menus.c:1084
 msgid "Discard"
 msgstr "Скинути"
 
-#: src/ui/game_logic.c:319
+#: src/ui/game_logic.c:310
 msgid "drew"
-msgstr ""
+msgstr "міняє карт:"
 
-#: src/ui/game_logic.c:731 src/ui/game_select.c:209
+#: src/ui/game_logic.c:691 src/ui/game_select.c:243
 msgid "Kick"
-msgstr ""
+msgstr "Вилучити"
 
-#: src/ui/game_logic.c:733 src/ui/game_select.c:211
+#: src/ui/game_logic.c:693 src/ui/game_select.c:245
 msgid "Ban"
-msgstr ""
+msgstr "Заблокувати"
 
-#: src/ui/game_logic.c:751 src/ui/game_select.c:67
+#: src/ui/game_logic.c:695 src/ui/game_select.c:252
+msgid "Add bot"
+msgstr "Додати бота"
+
+#: src/ui/game_logic.c:717 src/ui/game_select.c:74 src/ui/game_select.c:177
 msgid "Deuces Wild"
-msgstr ""
+msgstr "Двійки - джокери"
+
+#: src/ui/game_logic.c:757
+msgid "Open"
+msgstr "Вільно"
+
+#: src/ui/game_logic.c:1494
+#, c-format
+msgid "You may only discard a maximum of %d cards"
+msgstr "Можна скинути не більше ніж %d карт"
+
+#. TRANSLATORS: Shown in place of a poker hand name ("Pair", "Flush") when
+#. the player has folded or has not seen any of their cards yet.
+#: src/ui/game_logic.c:1611
+msgid "No hand"
+msgstr "Немає руки"
 
 #. Screen title, centered up top. Yellow text on a translucent black pill
 #. (drawn in the render loop) for contrast against the felt.
-#: src/ui/game_select.c:87
+#: src/ui/game_select.c:94
 msgid "Choose a Game"
-msgstr ""
+msgstr "Виберіть гру"
 
-#: src/ui/game_select.c:112
+#: src/ui/game_select.c:119
 msgid "Draw"
-msgstr ""
+msgstr "Дро"
 
-#: src/ui/game_select.c:115
+#: src/ui/game_select.c:122
 msgid "Stud"
-msgstr ""
+msgstr "Стад"
 
-#: src/ui/game_select.c:116
+#: src/ui/game_select.c:123
 msgid "Community"
-msgstr ""
+msgstr "Зі спільними картами"
 
-#: src/ui/game_select.c:117
+#: src/ui/game_select.c:124
 msgid "Showdown"
-msgstr ""
+msgstr "Шоудаун"
 
-#: src/ui/game_select.c:151
+#: src/ui/game_select.c:177
 msgid "Wild card:"
-msgstr ""
+msgstr "Джокер:"
 
-#: src/ui/game_select.c:174
+#: src/ui/game_select.c:201 src/ui/menus.c:204
 msgid "Players"
-msgstr ""
+msgstr "Гравці"
 
-#: src/ui/game_select.c:178
+#: src/ui/game_select.c:205
 msgid "Dealer"
-msgstr ""
+msgstr "Дилер"
 
-#: src/ui/game_select.c:182
+#: src/ui/game_select.c:209 src/ui/menus.c:205
 msgid "Ping"
-msgstr ""
+msgstr "Пінг"
 
-#: src/ui/game_select.c:196
+#: src/ui/game_select.c:213 src/ui/menus.c:463
+#, c-format
+msgid "Version %s"
+msgstr "Версія %s"
+
+#: src/ui/game_select.c:230
 msgid "Waiting for more players..."
-msgstr ""
+msgstr "Очікування інших гравців..."
 
-#: src/ui/game_select.c:202
+#: src/ui/game_select.c:236
 msgid "Waiting for dealer to select game..."
-msgstr ""
+msgstr "Дилер вибирає гру..."
 
 #. Show dealing screen immediately after click
-#: src/ui/game_select.c:600
+#: src/ui/game_select.c:659
 msgid "Dealing..."
-msgstr ""
+msgstr "Роздача..."
 
-#: src/ui/graphics.c:144
+#: src/ui/graphics.c:150
 msgid "Are you sure you want to quit?"
-msgstr ""
+msgstr "Ви справді хочете вийти?"
 
-#: src/ui/graphics.c:148
+#: src/ui/graphics.c:154
 msgid "Quit"
-msgstr ""
+msgstr "Вийти"
 
 #. inner padding around the content
 #. vertical space after each line
@@ -206,167 +330,260 @@ msgstr ""
 #. TRANSLATORS: Title of the F1 panel that lists keyboard shortcuts.
 #: src/ui/hotkey_overlay.c:83
 msgid "Keys"
-msgstr ""
+msgstr "Клавіші"
 
 #. TRANSLATORS: Section heading. "Settings" is the name of the Settings menu
 #. button/screen; translate it the same way it is translated there.
 #: src/ui/hotkey_overlay.c:86
 msgid "Action keys (set in Settings)"
-msgstr ""
+msgstr "Клавіші дій (змінюються в налаштуваннях)"
 
 #. TRANSLATORS: Section heading for keys the player cannot change.
 #: src/ui/hotkey_overlay.c:88
 msgid "Fixed keys"
-msgstr ""
+msgstr "Постійні клавіші"
 
 #: src/ui/hotkey_table.c:39
 msgid "Check (pass without betting)"
-msgstr ""
+msgstr "Чек (продовжити без ставки)"
 
 #: src/ui/hotkey_table.c:40
 msgid "Bet (open the betting)"
-msgstr ""
+msgstr "Ставка (відкрити торги)"
 
 #: src/ui/hotkey_table.c:41
 msgid "Fold (give up the hand)"
-msgstr ""
+msgstr "Пас (скинути карти)"
 
 #. call shares "c" with check and complete shares "r" with raise; this is
 #. * safe because the betting modes that offer each pair are mutually
 #. * exclusive in game_logic.c.  Keep in sync with src/dc_config.c.
 #: src/ui/hotkey_table.c:45
 msgid "Call (match the current bet)"
-msgstr ""
+msgstr "Кол (зрівняти поточну ставку)"
 
 #: src/ui/hotkey_table.c:46
 msgid "Raise (increase the bet)"
-msgstr ""
+msgstr "Рейз (підвищити ставку)"
 
 #: src/ui/hotkey_table.c:47
 msgid "Complete (finish a partial bet)"
-msgstr ""
+msgstr "Доповнити (довести ставку до повної)"
 
 #: src/ui/hotkey_table.c:48
 msgid "Discard (draw new cards)"
-msgstr ""
+msgstr "Скинути (взяти нові карти)"
 
 #: src/ui/hotkey_table.c:49
 msgid "Show your current best hand"
-msgstr ""
+msgstr "Показати вашу найкращу комбінацію"
 
-#: src/ui/hotkey_table.c:57
-msgid "Pick cards to discard during a draw"
-msgstr ""
+#: src/ui/hotkey_table.c:50
+msgid "Turn the sound off or on"
+msgstr "Вимкнути або ввімкнути звук"
 
 #: src/ui/hotkey_table.c:58
-msgid "Choose the bet or raise amount"
-msgstr ""
+msgid "Pick cards to discard during a draw"
+msgstr "Вибрати карти для обміну"
 
 #: src/ui/hotkey_table.c:59
-msgid "Show or hide this key list"
-msgstr ""
+msgid "Choose the bet or raise amount"
+msgstr "Вибрати розмір ставки або підвищення"
 
 #: src/ui/hotkey_table.c:60
-msgid "Toggle fullscreen"
-msgstr ""
+msgid "Show or hide this key list"
+msgstr "Показати або сховати цей список"
 
 #: src/ui/hotkey_table.c:61
+msgid "Toggle fullscreen"
+msgstr "Повноекранний режим"
+
+#: src/ui/hotkey_table.c:62
 msgid "Close this list, or leave the screen"
-msgstr ""
+msgstr "Закрити список або вийти з екрана"
 
 #. TRANSLATORS: "Discord", "Lazarus Project" should not be translated
 #: src/ui/links.c:9
-#, fuzzy
 msgid "Discord Channel (on Lazarus Project Server)"
-msgstr " Канал Discord (на сервері проєкту Lazarus) "
+msgstr "Канал Discord (на сервері Lazarus Project)"
 
-#. TRANSLATORS: "Zulip" is a brand name; do not translate it
-#: src/ui/links.c:12
-msgid "Zulip Chat"
-msgstr ""
-
-#: src/ui/links.c:13
+#: src/ui/links.c:11
 msgid "Website"
-msgstr ""
+msgstr "Вебсайт"
 
-#: src/ui/menus.c:289
+#: src/ui/menus.c:204
+msgid "Name"
+msgstr "Ім'я"
+
+#: src/ui/menus.c:204
+msgid "IP"
+msgstr "IP"
+
+#: src/ui/menus.c:204
+msgid "Port"
+msgstr "Порт"
+
+#: src/ui/menus.c:204
+msgid "Uptime (days)"
+msgstr "Працює (днів)"
+
+#: src/ui/menus.c:205 src/ui/menus.c:320
 msgid "Connect"
 msgstr "Підключитися"
 
-#: src/ui/menus.c:291 src/ui/menus.c:1634
+#: src/ui/menus.c:293
+msgid "The server is full."
+msgstr "Сервер заповнений."
+
+#: src/ui/menus.c:295
+msgid "You are banned from this server."
+msgstr "Вас заблоковано на цьому сервері."
+
+#: src/ui/menus.c:297
+msgid "You connected too many times. Wait a minute and try again."
+msgstr "Забагато підключень. Зачекайте хвилину і спробуйте знову."
+
+#: src/ui/menus.c:299
+msgid "There are too many connections from your address."
+msgstr "З вашої адреси забагато підключень."
+
+#: src/ui/menus.c:301
+msgid "You were kicked by an admin."
+msgstr "Адміністратор вилучив вас із сервера."
+
+#: src/ui/menus.c:303
+msgid "You were disconnected because you ran out of time too often."
+msgstr "Вас від'єднано: час на хід вичерпувався надто часто."
+
+#: src/ui/menus.c:305
+msgid "The connection to the server was lost."
+msgstr "З'єднання із сервером втрачено."
+
+#: src/ui/menus.c:307
+msgid "Could not connect to the server."
+msgstr "Не вдалося підключитися до сервера."
+
+#: src/ui/menus.c:309
+msgid "The server uses a different protocol version."
+msgstr "На сервері інша версія протоколу."
+
+#: src/ui/menus.c:313
+msgid "The server closed the connection before you could join."
+msgstr "Сервер закрив з'єднання до вашого входу."
+
+#: src/ui/menus.c:322 src/ui/menus.c:1751
 msgid "Settings"
-msgstr ""
+msgstr "Налаштування"
 
 #. Manual-entry table (settings style): a dark panel with a "nick" row and a
 #. "host" + "port" row. Light labels read on the dark panel.
-#: src/ui/menus.c:313
+#: src/ui/menus.c:344
 msgid "nick:"
-msgstr ""
+msgstr "ім'я:"
 
-#: src/ui/menus.c:314
+#: src/ui/menus.c:345
 msgid "host:"
-msgstr ""
+msgstr "сервер:"
 
-#: src/ui/menus.c:315
+#: src/ui/menus.c:346
 msgid "port:"
-msgstr ""
+msgstr "порт:"
 
-#: src/ui/menus.c:382 src/ui/menus.c:1175 src/ui/menus.c:1596
+#: src/ui/menus.c:413 src/ui/menus.c:1271 src/ui/menus.c:1713
 msgid "Save"
-msgstr ""
+msgstr "Зберегти"
 
-#: src/ui/menus.c:392 src/ui/menus.c:1606
+#: src/ui/menus.c:423 src/ui/menus.c:1273 src/ui/menus.c:1723
 msgid "Load Defaults"
-msgstr ""
+msgstr "Типові значення"
 
-#: src/ui/menus.c:444
+#: src/ui/menus.c:491
+msgid "The registry in Settings is not valid."
+msgstr "Реєстр у налаштуваннях указано неправильно."
+
+#: src/ui/menus.c:504
 msgid "Servers on LAN"
-msgstr ""
+msgstr "Сервери в локальній мережі"
 
-#: src/ui/menus.c:509
+#: src/ui/menus.c:570
 msgid "Internet servers"
-msgstr ""
+msgstr "Сервери в інтернеті"
 
-#: src/ui/menus.c:1160 src/ui/menus.c:1578
+#: src/ui/menus.c:1070
+msgid "Language"
+msgstr "Мова"
+
+#: src/ui/menus.c:1071
+msgid "Sound volume"
+msgstr "Гучність звуку"
+
+#: src/ui/menus.c:1072
+msgid "Sound on your turn"
+msgstr "Звук, коли ваш хід"
+
+#: src/ui/menus.c:1073
+msgid "Connection attempts"
+msgstr "Спроби підключення"
+
+#: src/ui/menus.c:1074
+msgid "Password"
+msgstr "Пароль"
+
+#. TRANSLATORS: The address of a service that lists internet servers.
+#: src/ui/menus.c:1076
+msgid "Server registry"
+msgstr "Реєстр серверів"
+
+#: src/ui/menus.c:1077
+msgid "LAN discovery port"
+msgstr "Порт пошуку в мережі"
+
+#: src/ui/menus.c:1085
+msgid "Best hand"
+msgstr "Найкраща комбінація"
+
+#: src/ui/menus.c:1086
+msgid "Sound on/off"
+msgstr "Звук увімк/вимк"
+
+#: src/ui/menus.c:1256 src/ui/menus.c:1695
 msgid "Prev"
-msgstr ""
+msgstr "Назад"
 
-#: src/ui/menus.c:1162 src/ui/menus.c:1580
+#: src/ui/menus.c:1258 src/ui/menus.c:1697
 msgid "Next"
-msgstr ""
-
-#: src/ui/menus.c:1177
-msgid "Load defaults"
-msgstr ""
+msgstr "Далі"
 
 #. Hint above the table (registered so it auto-renders/destroys).
-#: src/ui/menus.c:1197 src/ui/menus.c:1329
+#: src/ui/menus.c:1293 src/ui/menus.c:1425
 msgid "Click an action, then press a key"
-msgstr ""
+msgstr "Клацніть дію, потім натисніть клавішу"
 
-#: src/ui/menus.c:1206
+#: src/ui/menus.c:1302 src/ui/menus.c:1662
 msgid "Hotkeys"
-msgstr ""
+msgstr "Гарячі клавіші"
 
-#: src/ui/menus.c:1244
+#: src/ui/menus.c:1340
 msgid "That key is reserved - pick another"
-msgstr ""
+msgstr "Ця клавіша зарезервована - виберіть іншу"
 
-#: src/ui/menus.c:1273
+#: src/ui/menus.c:1369
 msgid "That key is already used - pick another"
-msgstr ""
+msgstr "Ця клавіша вже використовується - виберіть іншу"
 
-#: src/ui/menus.c:1308
+#: src/ui/menus.c:1404
 msgid "Defaults restored"
-msgstr ""
+msgstr "Типові значення відновлено"
 
-#: src/ui/menus.c:1327
+#: src/ui/menus.c:1423
 msgid "press a key..."
-msgstr ""
+msgstr "натисніть клавішу..."
 
-#: src/ui/menus.c:1548
+#: src/ui/menus.c:1476 src/ui/menus.c:2012
+#, c-format
+msgid "Page %d / %d"
+msgstr "Сторінка %d / %d"
+
+#: src/ui/menus.c:1665
 msgid "Edit"
-msgstr ""
-
-#~ msgid "Connected players:"
-#~ msgstr "Підключені гравці:"
+msgstr "Змінити"

@@ -30,6 +30,8 @@
     not end with a newline
   * bugfix: a late click could count as your answer in the next betting round,
     or cost you your draw and disconnect you
+  + Complete draft translations for all languages, and Dutch added. They were
+    machine-made; corrections are welcome
   * bugfix: action buttons, game names, server messages and other labels stayed
     in English in other languages
   * bugfix: a folded player's shading could cover cards on the table
