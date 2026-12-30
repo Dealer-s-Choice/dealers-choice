@@ -377,6 +377,53 @@ static int compute_lowball_strength(const DH_Card *cards, int n) {
   return 2;
 }
 
+/* How promising a hand without a pair is while cards are still to come, from 0 to 5:
+ * high cards, and cards that could grow into a flush or a straight. */
+static int compute_prospects(const DH_Card *cards, int n) {
+  int suit_count[4] = {0};
+  int face_bits = 0; /* bit i = face value i present; an ace sets bits 1 and 14 */
+  int best = 0, second = 0, n_seen = 0;
+  for (int i = 0; i < n; i++) {
+    const DH_Card c = cards[i];
+    if (DH_is_card_null(c) || DH_is_card_back(c))
+      continue;
+    n_seen++;
+    suit_count[c.suit]++;
+    face_bits |= 1 << c.face_val;
+    const int face = c.face_val == DH_CARD_ACE ? POKEVAL_ACE : c.face_val;
+    face_bits |= 1 << face;
+    if (face > best) {
+      second = best;
+      best = face;
+    } else if (face > second) {
+      second = face;
+    }
+  }
+
+  int most_suited = 0, most_close = 0;
+  for (int i = 0; i < 4; i++)
+    if (suit_count[i] > most_suited)
+      most_suited = suit_count[i];
+  for (int low = 1; low <= 10; low++) {
+    int close = 0;
+    for (int f = low; f < low + 5; f++)
+      close += (face_bits >> f) & 1;
+    if (close > most_close)
+      most_close = close;
+  }
+
+  const int enough = n_seen <= 2 ? 2 : 3;
+  return (best == POKEVAL_ACE ? 2 : best >= DH_CARD_QUEEN) + (second >= 10) +
+         (most_suited >= enough) + (most_close >= enough);
+}
+
+/* How often, in percent, to call with no pair. The better the prospects and the
+ * smaller the bet is next to the pot, the more often. */
+static int high_card_call_pct(int prospects, int pot_odds_pct, int active_opponents) {
+  const int pct = 45 + 12 * prospects - pot_odds_pct - (active_opponents >= 3 ? 10 : 0);
+  return pct < 0 ? 0 : pct;
+}
+
 /* Send a betting action, and log it with the reason if --verbose was given. */
 static int play(ClientState_t *client_state, tcpme_socket_t sock, const char *nick, uint8_t action,
                 uint32_t amount, const char *reason, ...) {
@@ -435,6 +482,7 @@ int bot_run(const char *host, uint16_t port, const char *nick,
   uint32_t action_after = 0;      /* dc_get_ticks() time after which we may act */
   bool was_aggressor = false;   /* true if we bet/raised this hand (for c-bet logic) */
   bool checked_strong = false;  /* true if we checked a strong hand to set up a check-raise */
+  int draws_made = 0;           /* in this hand of a draw game */
 
   while (true) {
     dc_sleep_ms(BOT_POLL_MS);
@@ -472,6 +520,9 @@ int bot_run(const char *host, uint16_t port, const char *nick,
 
     /* Reset the game-select guard each time the server returns to the menu */
     if (game_state.at_menu) {
+      was_aggressor = false;
+      checked_strong = false;
+      draws_made = 0;
       if (!game_select_sent) {
         /* Schedule a random 4–10 s delay before dealing, but only once per
            menu session and only when there is at least one other player. */
@@ -487,8 +538,6 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       } else {
         game_select_sent = false;
         game_select_after = 0;
-        was_aggressor = false; /* new hand */
-        checked_strong = false;
       }
     }
 
@@ -598,6 +647,15 @@ int bot_run(const char *host, uint16_t port, const char *nick,
     int opp_visible_strength = compute_opp_visible_strength(
         game_state.player, my_id, client_state.game_choice, client_state.deuces_wild);
 
+    /* Will our hand still change? */
+    bool cards_to_come = false;
+    if (client_state.game_choice) {
+      cards_to_come = draws_made < client_state.game_choice->n_draws;
+      for (int i = 0; i < client_state.game_choice->hand_size; i++)
+        if (DH_is_card_null(game_state.player[my_id].hand.card[i]))
+          cards_to_come = true;
+    }
+
     /* Count opponents who are still active in this hand. */
     int active_opponents = 0;
     for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -619,12 +677,15 @@ int bot_run(const char *host, uint16_t port, const char *nick,
                            ? (int)(100u * call_cost / (game_state.pot + call_cost))
                            : 0;
 
+    const int prospects =
+        cards_to_come ? compute_prospects(game_state.player[my_id].hand.card, MAX_HAND_SIZE) : 0;
+
     if (verbose)
       dc_log(DC_LOG_INFO,
-             "%s's hand: strength=%d draw=%d opp_vis=%d opponents=%d to_call=%" PRIu32
+             "%s's hand: strength=%d draw=%d prospects=%d opp_vis=%d opponents=%d to_call=%" PRIu32
              " pot=%" PRIu32 " pot_odds=%d%%",
-             nick, strength, draw_strength, opp_visible_strength, active_opponents, call_cost,
-             game_state.pot, pot_odds_pct);
+             nick, strength, draw_strength, prospects, opp_visible_strength, active_opponents,
+             call_cost, game_state.pot, pot_odds_pct);
 
     bool can_raise = (game_state.raises_remaining > 0);
     /* Pick the smallest configured amount that meets the minimum-raise requirement.
@@ -760,7 +821,7 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         }
       } else if (strength == 2) {
         /* Two pair: call unless pot odds are poor; tighten with more opponents */
-        int fold_pct = 10 + active_opponents * 8; /* ~18% hu, 26% vs 2, 34% vs 3+ */
+        int fold_pct = active_opponents * 4;
         if (pot_odds_pct > 45 || (int)pcg32_boundedrand_r(&rng, 100) < fold_pct) {
           rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
                     "two pair, pot_odds=%d%% fold_pct=%d", pot_odds_pct, fold_pct);
@@ -777,6 +838,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
           was_aggressor = true;
         } else {
           int equity_pct = (active_opponents <= 1) ? 38 : (active_opponents == 2 ? 26 : 18);
+          if (cards_to_come)
+            equity_pct += 10; /* the pair can improve */
           if (pot_odds_pct > equity_pct) {
             rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
                       "pair, pot_odds=%d%% > equity=%d%%", pot_odds_pct, equity_pct);
@@ -791,7 +854,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
          * C-bet line:  raise 22%, call 35%,         fold 43%.
          * Flush draw:  raise 30%+ (semi-bluff).
          * OESD:        raise 18%+ (semi-bluff).
-         * Multiway:    halve raise pct, reduce float. */
+         * Multiway:    halve raise pct, reduce float.
+         * Cards to come: call more, see high_card_call_pct(). */
         int raise_pct = was_aggressor ? 22 : 7;
         int call_pct = was_aggressor ? 35 : 20;
         if (draw_strength == 2 && raise_pct < 30)
@@ -802,6 +866,11 @@ int bot_run(const char *host, uint16_t port, const char *nick,
           raise_pct = raise_pct / 2;
           call_pct = call_pct * 2 / 3;
         }
+        if (cards_to_come) {
+          const int pct = high_card_call_pct(prospects, pot_odds_pct, active_opponents);
+          if (pct > call_pct)
+            call_pct = pct;
+        }
         int r = (int)pcg32_boundedrand_r(&rng, 100);
         if (can_raise && r < raise_pct) {
           rc = play(&client_state, socket_ctx.sock, nick, ACTION_RAISE, bet_amount,
@@ -810,7 +879,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         } else if (r < raise_pct + call_pct) {
           rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "high card float");
         } else {
-          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0, "high card");
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
+                    "high card, call_pct=%d", call_pct);
           was_aggressor = false;
         }
       }
@@ -838,8 +908,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         break; /* pair: usually call */
       default:
         raise_pct = 7;
-        call_pct = 20;
-        break; /* high card: mostly fold */
+        call_pct = high_card_call_pct(prospects, pot_odds_pct, active_opponents);
+        break;
       }
       if (draw_strength == 2)
         raise_pct += 15; /* flush draw: semi-bluff */
@@ -929,6 +999,7 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         dc_log(DC_LOG_INFO, "%s discards %d", nick, n_discards);
       rc = send_discards_request_new_cards(socket_ctx.sock, discard_indices, n_discards);
       client_state.do_discard_draw = false;
+      draws_made++;
     }
     if (rc != 0) {
       fputs("Failed to send action; disconnecting\n", stderr);
