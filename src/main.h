@@ -46,7 +46,7 @@ typedef struct {
   bool card_preview;
   bool bots_given; /* server: --bots N; overrides server.conf */
   uint8_t bots;
-  uint8_t only_game;   /* server: --game-only; a GameChoice_t game_type, 0 = any */
+  uint8_t only_game;   /* server: --game-type; a GameChoice_t game_type, 0 = any */
   uint8_t deuces_rule; /* server: --deuces-wild; EDeucesRule_t */
   bool disable_publish; /* server: don't announce to any registry (#33) */
   bool disable_lan_discovery; /* server: don't answer LAN discovery probes

@@ -54,8 +54,8 @@ enabled.
 The dealer normally chooses the game and whether deuces are wild. The person who
 runs the server can set [both for everyone](docs/SERVER.md#allowed-games):
 
-* `--game-only [n]` allows only one game. Every game has a number, and
-  `--list-games` prints the games with their numbers.
+* `--game-type [n]` allows only one type of game. Each type has a number,
+  which you can see with `--list-games`.
 * `--deuces-wild [dealer|off|on]` lets the dealer choose (the default), or turns
   wild deuces off or on.
 

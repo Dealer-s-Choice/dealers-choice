@@ -50,7 +50,7 @@
 
 #include "util.h"
 
-/* False for every game but one on a server started with --game-only. */
+/* False for every game but one on a server started with --game-type. */
 static bool game_allowed(const GameSettings_t *settings, EMenuOption_t game) {
   return settings->only_game == 0 || settings->only_game == game_choices[game].game_type;
 }

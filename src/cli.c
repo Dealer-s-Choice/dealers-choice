@@ -61,7 +61,7 @@ static uint8_t parse_game(const char *arg) {
   if (find_game_choice_by_type((uint8_t)type))
     return (uint8_t)type;
 
-  fprintf(stderr, "--game-only: there is no game %lu. The games are:\n", type);
+  fprintf(stderr, "--game-type: there is no game %lu. The games are:\n", type);
   list_games(stderr);
   exit(EXIT_FAILURE);
 }
@@ -212,7 +212,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
     OPT_DISABLE_TIMEOUT,
     OPT_AUTODEAL,
     OPT_BOTS,
-    OPT_GAME_ONLY,
+    OPT_GAME_TYPE,
     OPT_LIST_GAMES,
     OPT_DEUCES_WILD,
     OPT_DISABLE_PUBLISH,
@@ -233,7 +233,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       {"disable-timeout", GLOPT_NO_ARG, OPT_DISABLE_TIMEOUT, 0},
       {"autodeal", GLOPT_NO_ARG, OPT_AUTODEAL, 0},
       {"bots", GLOPT_REQUIRED_ARG, OPT_BOTS, 0},
-      {"game-only", GLOPT_REQUIRED_ARG, OPT_GAME_ONLY, 0},
+      {"game-type", GLOPT_REQUIRED_ARG, OPT_GAME_TYPE, 0},
       {"list-games", GLOPT_NO_ARG, OPT_LIST_GAMES, 0},
       {"deuces-wild", GLOPT_REQUIRED_ARG, OPT_DEUCES_WILD, 0},
       {"disable-publish", GLOPT_NO_ARG, OPT_DISABLE_PUBLISH, 0},
@@ -307,7 +307,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       list_games(stdout);
       exit(EXIT_SUCCESS);
       break;
-    case OPT_GAME_ONLY:
+    case OPT_GAME_TYPE:
       cli_args.only_game = parse_game(parser.optarg);
       break;
     case OPT_DEUCES_WILD:
@@ -331,8 +331,8 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
             "  --discovery-port [port]    LAN discovery UDP port (overrides server.conf)\n"
             "  --disable-lan-discovery    Do not answer LAN discovery probes\n"
             "  --bots [n]                 Start with this many bots at the table\n"
-            "  --game-only [n]            Allow only game number n (see --list-games)\n"
-            "  --list-games               Print the games and their numbers\n"
+            "  --game-type [n]            Allow only this type of game (see --list-games)\n"
+            "  --list-games               List every type of game with its number\n"
             "  --deuces-wild [rule]       dealer: the dealer chooses (default)\n"
             "                             off: never wild\n"
             "                             on: wild in every game that supports it\n"
