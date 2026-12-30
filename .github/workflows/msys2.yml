@@ -148,6 +148,9 @@ jobs:
         done
         cp -r "$installed_data/." _staging/data/
         ls -R _staging/data
+        installed_doc=$(dirname "$(find _install -path '*/doc/*' -name LICENSE -print -quit)")
+        mkdir -p _staging/licenses
+        cp -r "$installed_doc/LICENSE" "$installed_doc/licenses/." _staging/licenses/
         # Collect DLLs for every staged exe. The server links libdc_core
         # only, so its needs are a subset of the client's today -- but relying
         # on that silently ships a broken exe the moment it gains a
@@ -180,6 +183,16 @@ jobs:
       run: |
         iscc /DVERSION=$env:VERSION /DARCH=$env:ARCH packaging\windows\dealers-choice.iss
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    # Install it and compare the result with what meson installs, so that a
+    # program, DLL or data file missing from the installer fails here.
+    - name: Check installer
+      if: matrix.platform == 'UCRT64'
+      shell: msys2 {0}
+      timeout-minutes: 10
+      run: |
+        bash packaging/windows/check-installer.sh \
+          "dealers-choice-$VERSION-windows-$ARCH-setup.exe" _install
 
     - name: Checksum
       if: matrix.platform == 'UCRT64'

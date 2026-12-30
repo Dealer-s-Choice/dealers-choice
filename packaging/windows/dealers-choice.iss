@@ -53,8 +53,15 @@ Source: "..\..\_staging\*.dll";     DestDir: "{app}"; Flags: ignoreversion
 ; Game data (fonts, images, sounds, server.conf)
 Source: "..\..\_staging\data\*"; DestDir: "{app}\data"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
+; Our license, and those of the libraries, fonts, images and sounds
+Source: "..\..\_staging\licenses\*"; DestDir: "{app}\licenses"; \
+  Flags: ignoreversion recursesubdirs createallsubdirs
 ; Icon
 Source: "..\..\icons\dealers-choice.ico"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; Installed up to v0.0.15. The server runs the bots now.
+Type: files; Name: "{app}\dealers-choice-bot.exe"
 
 [Icons]
 Name: "{group}\{#AppName}";           Filename: "{app}\{#AppExe}"; IconFilename: "{app}\dealers-choice.ico"
