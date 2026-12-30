@@ -443,8 +443,17 @@ static int play(ClientState_t *client_state, tcpme_socket_t sock, const char *ni
   return send_player_action(client_state, sock, action, amount);
 }
 
+/* The time at which a bot that starts to wait now may act. */
+static uint32_t wait_until(int32_t delay_ms, uint32_t normal_min_ms, uint32_t normal_max_ms) {
+  const uint32_t wait_ms =
+      delay_ms != BOT_DELAY_NORMAL
+          ? (uint32_t)delay_ms
+          : normal_min_ms + pcg32_boundedrand_r(&rng, normal_max_ms - normal_min_ms + 1);
+  return dc_get_ticks() + wait_ms;
+}
+
 int bot_run(const char *host, uint16_t port, const char *nick,
-            unsigned char token[RECONNECT_TOKEN_LEN]) {
+            unsigned char token[RECONNECT_TOKEN_LEN], int32_t delay_ms) {
   /* Not pcg_srand_auto(): it goes by the clock, and bots started in the same
    * second would all make the same choices. */
   uint64_t seed[2];
@@ -492,16 +501,14 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       break; /* the server removed this bot, or stopped */
     }
 
-    /* ---- Action delay timer (3–15 s) ---- */
+    /* ---- Action delay timer ---- */
     bool any_action = (client_state.bet_check_fold || client_state.call_raise_fold ||
                        client_state.call_complete_fold || client_state.complete_check_fold ||
                        client_state.do_discard_draw);
     if (!any_action)
       action_after = 0;
-    else if (action_after == 0) {
-      uint32_t delay_ms = 2000 + pcg32_boundedrand_r(&rng, 4001); /* 2000–6000 ms */
-      action_after = dc_get_ticks() + delay_ms;
-    }
+    else if (action_after == 0)
+      action_after = wait_until(delay_ms, 2000, 6000);
 
     /* Nothing received and no action timer has fired: nothing to do —
      * UNLESS we have a pending dealer game-select that's now due to
@@ -524,17 +531,15 @@ int bot_run(const char *host, uint16_t port, const char *nick,
       checked_strong = false;
       draws_made = 0;
       if (!game_select_sent) {
-        /* Schedule a random 4–10 s delay before dealing, but only once per
-           menu session and only when there is at least one other player. */
+        /* Schedule the wait before dealing, but only once per menu session and
+           only when there is at least one other player. */
         int n_connected = 0;
         for (int i = 0; i < MAX_CLIENTS; i++) {
           if (game_state.player[i].is_connected)
             n_connected++;
         }
-        if (game_select_after == 0 && n_connected >= 2) {
-          uint32_t delay_ms = 4000 + pcg32_boundedrand_r(&rng, 6001); /* 4000–10000 ms */
-          game_select_after = dc_get_ticks() + delay_ms;
-        }
+        if (game_select_after == 0 && n_connected >= 2)
+          game_select_after = wait_until(delay_ms, 4000, 10000);
       } else {
         game_select_sent = false;
         game_select_after = 0;

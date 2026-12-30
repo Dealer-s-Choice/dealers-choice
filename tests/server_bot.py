@@ -4,7 +4,7 @@ both.
 
 The evidence is the server's --log-game-results file: it lists the players when
 a hand starts, so both nicks there mean that both bots joined and that one of
-them dealt. Bots wait 4-10 s before dealing.
+them dealt. --bot-delay 0 keeps the test short.
 """
 
 import os
@@ -36,7 +36,8 @@ def main():
 
     with tempfile.TemporaryDirectory() as tmp:
         results = os.path.join(tmp, "results.md")
-        server = start_server(build_root, port, ["--bots", "2", "--log-game-results", results])
+        server = start_server(build_root, port, ["--bots", "2", "--bot-delay", "0",
+                                                  "--log-game-results", results])
         try:
             error = wait_for_deal(results, server)
         finally:

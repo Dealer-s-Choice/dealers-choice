@@ -48,7 +48,7 @@ from a parent dir means `/dc-*` won't resolve (`cd`-ing in afterward doesn't fix
 it; the project root is fixed at launch). Available:
 
 - `/dc-verify` — gcc `-Werror` gate + clang ASan/UBSan build + full meson tests.
-- `/dc-soak` — short (~5 min) sanitized bot soak (run after server-side changes).
+- `/dc-soak` — short (~90 s) sanitized bot soak (run after server-side changes).
 - `/dc-gate` — pre-merge gate: runs `/dc-verify` then `/dc-soak`, one PASS/FAIL.
 
 ## Design ethos (scope)

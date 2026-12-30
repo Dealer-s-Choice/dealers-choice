@@ -1,16 +1,16 @@
 ---
-description: Short (~5 min) sanitized bot soak of the server (run after server-side changes)
+description: Short (~90 s) sanitized bot soak of the server (run after server-side changes)
 allowed-tools: Bash
 ---
 Run a short sanitized soak of the server (sustained play + bot churn + the
 0-player showdown path, ASan/UBSan armed). Needs `_build_asan` built first — run
 `/dc-verify` or `meson compile -C _build_asan` if it isn't.
 
-Run it backgrounded (the phases take minutes):
+Run it backgrounded:
 
 ```sh
 DC_BUILD=$PWD/_build_asan DC_PORT=24905 \
-  BOTS=3 P1_MIN=2 P2_MIN=2 P3_ROUNDS=3 \
+  BOTS=3 P1_MIN=0 P2_MIN=1 P3_ROUNDS=3 NORMAL_MIN=0 \
   LOG=/tmp/dc_soak.log SRVLOG=/tmp/dc_soak_srv.log \
   bash scripts/soak.sh
 ```

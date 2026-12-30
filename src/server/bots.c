@@ -49,7 +49,8 @@
 
 #define N_PROCS ((int)ARRAY_SIZE(((Bots_t *)0)->proc))
 
-void bots_init(Bots_t *bots, const char *bind_address, uint16_t port, int to_start) {
+void bots_init(Bots_t *bots, const char *bind_address, uint16_t port, int to_start,
+               int32_t delay_ms) {
   memset(bots, 0, sizeof(*bots));
   if (!bind_address || strcmp(bind_address, "0.0.0.0") == 0)
     bind_address = "127.0.0.1";
@@ -58,6 +59,7 @@ void bots_init(Bots_t *bots, const char *bind_address, uint16_t port, int to_sta
   snprintf(bots->host, sizeof(bots->host), "%s", bind_address);
   bots->port = port;
   bots->to_start = to_start;
+  bots->delay_ms = delay_ms;
 }
 
 static int count_joining(const Bots_t *bots) {
@@ -75,6 +77,8 @@ static int count_joining(const Bots_t *bots) {
 /* The log settings, which a forked bot would have inherited. */
 #define BOT_VERBOSE_ENV "DC_BOT_VERBOSE" /* "1" for --verbose, "2" for --debug */
 #define BOT_LOG_FILE_ENV "DC_BOT_LOG_FILE"
+/* Set only if --bot-delay was given. */
+#define BOT_DELAY_ENV "DC_BOT_DELAY"
 
 static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, const char *nick) {
   const Bots_t *bots = args->bots;
@@ -93,6 +97,9 @@ static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, con
   sodium_memzero(token_hex, sizeof(token_hex));
   SetEnvironmentVariableA(BOT_VERBOSE_ENV, dc_debug ? "2" : verbose ? "1" : NULL);
   SetEnvironmentVariableA(BOT_LOG_FILE_ENV, dc_log_get_file());
+  char delay[16];
+  snprintf(delay, sizeof(delay), "%d", (int)bots->delay_ms);
+  SetEnvironmentVariableA(BOT_DELAY_ENV, bots->delay_ms != BOT_DELAY_NORMAL ? delay : NULL);
   STARTUPINFOA si = {.cb = sizeof(si)};
   PROCESS_INFORMATION pi = {0};
   /* No inherited handles, or the bot would keep other players' sockets open. */
@@ -119,6 +126,13 @@ bool bots_run_child(int argc, char *argv[], int *exit_code) {
   const char *log_file = getenv(BOT_LOG_FILE_ENV);
   if (log_file)
     dc_log_set_file(log_file);
+  int32_t delay_ms = BOT_DELAY_NORMAL;
+  const char *delay = getenv(BOT_DELAY_ENV);
+  if (delay) {
+    unsigned long ms;
+    parse_unsigned(delay, UINT16_MAX, &ms);
+    delay_ms = (int32_t)ms;
+  }
   unsigned char token[RECONNECT_TOKEN_LEN];
   size_t token_len = 0;
   unsigned long port;
@@ -128,7 +142,7 @@ bool bots_run_child(int argc, char *argv[], int *exit_code) {
           0 ||
       token_len != sizeof(token))
     return true;
-  *exit_code = bot_run(argv[1], (uint16_t)port, argv[3], token);
+  *exit_code = bot_run(argv[1], (uint16_t)port, argv[3], token, delay_ms);
   tcpme_quit();
   return true;
 }
@@ -161,7 +175,8 @@ static bool spawn_bot(const ArgsBroadcastGameState_t *args, BotProc_t *proc, con
   }
   if (pid == 0) {
     close_inherited_sockets(args);
-    const int rc = bot_run(args->bots->host, args->bots->port, nick, proc->token);
+    const int rc =
+        bot_run(args->bots->host, args->bots->port, nick, proc->token, args->bots->delay_ms);
     fflush(NULL);
     _exit(rc);
   }

@@ -1771,7 +1771,7 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
   char bound_ip[TCPME_ADDRSTRLEN];
   Bots_t bots;
   bots_init(&bots, host && tcpme_get_local_ip(server, bound_ip, sizeof(bound_ip)) ? bound_ip : NULL,
-            port, config.bots);
+            port, config.bots, cli_args->bot_delay_ms);
 
   printf("Server listening on ");
   print_socket_addr(server);

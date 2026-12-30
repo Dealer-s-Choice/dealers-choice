@@ -231,7 +231,8 @@ cd <builddir>
 Server flags worth knowing: `--debug` (per-opcode trace), `--log-file PATH`,
 `--disable-lan-discovery` (do not answer probes on a real network),
 `--disable-publish` (undocumented but implemented; scripted server spawns pass
-it), `--autodeal` and `--disable-timeout` for unattended runs.
+it), `--autodeal` and `--disable-timeout` for unattended runs, `--bot-delay 0` for
+bots that act at once.
 
 To exercise the **installed** layout — which no CI job builds, since every CI
 `meson setup` passes `-Dregistry=true` — install to a scratch destdir:
@@ -304,11 +305,12 @@ not break anything.
 
 ## Longer runs
 
-`scripts/soak.sh` drives bots against a server for several minutes; run it after
-server-side changes and **read the log**, not just the exit status. Background
-long runs and tee to a log file so progress can be watched with `tail -f`.
+`scripts/soak.sh` drives bots against a server, for about 90 s with the settings
+in `/dc-soak` and over 10 minutes with its defaults; run it after server-side
+changes and **read the log**, not just the exit status. Background long runs and
+tee to a log file so progress can be watched with `tail -f`.
 
-Two things it needs on this machine:
+Things to know:
 
 - `DC_BUILD` defaults to `_build_asan`. Point it at the build you actually made:
   `DC_BUILD=<repo>/_build_dealers_choice ./scripts/soak.sh`.
@@ -316,11 +318,10 @@ Two things it needs on this machine:
   launched through `stdbuf`, which preloads a library ahead of GCC's shared ASan
   runtime. If you set `ASAN_OPTIONS` yourself, include it, or the driver log says
   only `server failed to start` and the reason is in `$SRVLOG`.
-- **`DONE: all phases passed` means the server survived, not that hands were
-  played.** `soak.sh` never checks for play. Count it in the server log:
-  `grep -c 'Received action' "$SRVLOG"`. Bots act slowly, so expect tens of
-  actions in 5 minutes, not thousands (38 in one such run); zero means the soak
-  tested nothing.
+- **It fails if no hand is finished**, and logs the number of hands (13 in a
+  90 s run). Its bots act after 0.3 s, and it removes them just after the first
+  action of a hand. With `--bot-delay 0` they left between hands, so the 0-player
+  path went untested while the log said that the server survived.
 - **Bots are child processes of the server** and write to its log. List them with
   `pgrep -P <server pid>`; the server log has each one's pid (`Started Bot1
   (process N)`). With `--debug` they explain each decision.

@@ -267,17 +267,19 @@ Do a quick gcc pass first:
 `scripts/soak.sh` drives a sanitized server + bots through sustained play, bot
 churn, and the 0-player showdown path, with ASan/UBSan armed to abort on the
 first violation. `DC_REPO` defaults to the repo root, so it works from any
-clone/worktree. Override the phase lengths for a ~5-minute run:
+clone/worktree. The bots act after 0.3 s (`--bot-delay 300`), and leave in the middle
+of a hand. By default a second server also plays at normal speed, at the same time.
+Override the phase lengths for a 90-second run:
 
     DC_BUILD=$PWD/_build_asan DC_PORT=24770 \
-      BOTS=3 P1_MIN=2 P2_MIN=2 P3_ROUNDS=3 \
+      BOTS=3 P1_MIN=0 P2_MIN=1 P3_ROUNDS=3 NORMAL_MIN=0 \
       LOG=/tmp/soak.log bash scripts/soak.sh
 
 **Verify by reading the log, not the exit code.** A real pass ends with
 `DONE: all phases passed`. (The script has reported exit 0 while the server
 never started, and backgrounding it can surface a harmless non-zero code.)
 Check `/tmp/soak.log` and grep the `SRVLOG` for `runtime error` /
-`AddressSanitizer`.
+`AddressSanitizer`. The normal-speed server logs to `$SRVLOG.normal`.
 
 ### scripts/flaky-loop.sh — flush timing flakes under CPU load
 

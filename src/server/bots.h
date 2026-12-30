@@ -64,6 +64,7 @@ typedef struct BotProc_t {
 typedef struct Bots_t {
   char host[TCPME_ADDRSTRLEN];
   uint16_t port;
+  int32_t delay_ms; /* see bot_run() */
   int to_start; /* bots from server.conf or --bots that have yet to be started */
   bool seated[MAX_CLIENTS];
   /* Twice the seats: a bot that was removed may still be exiting when the next
@@ -73,8 +74,9 @@ typedef struct Bots_t {
 
 /* bind_address is the numeric address that the server listens on, or NULL when it
  * listens on all interfaces. to_start is the number of bots to begin with; after
- * those, only an admin can add one. */
-void bots_init(Bots_t *bots, const char *bind_address, uint16_t port, int to_start);
+ * those, only an admin can add one. delay_ms is passed on to bot_run(). */
+void bots_init(Bots_t *bots, const char *bind_address, uint16_t port, int to_start,
+               int32_t delay_ms);
 
 /* Notice bots that have exited, and start the ones the server begins with. Call
  * it regularly; it never waits. */

@@ -33,9 +33,14 @@
 
 #include "types.h"
 
+/* Bots wait a random time, about as long as a person would. */
+#define BOT_DELAY_NORMAL (-1)
+
 /* Join a server and play until the connection closes. This is what a bot process
- * does; src/server/bots.c starts them. Clears the token. Returns an exit code. */
+ * does; src/server/bots.c starts them. delay_ms is the wait before each
+ * action and before picking a game, or BOT_DELAY_NORMAL. Clears the token.
+ * Returns an exit code. */
 int bot_run(const char *host, uint16_t port, const char *nick,
-            unsigned char token[RECONNECT_TOKEN_LEN]);
+            unsigned char token[RECONNECT_TOKEN_LEN], int32_t delay_ms);
 
 #endif

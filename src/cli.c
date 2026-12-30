@@ -33,6 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "bot.h"
 #include "cli.h"
 #include "config.h"
 #include "game.h"
@@ -212,6 +213,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
     OPT_DISABLE_TIMEOUT,
     OPT_AUTODEAL,
     OPT_BOTS,
+    OPT_BOT_DELAY,
     OPT_GAME_TYPE,
     OPT_LIST_GAMES,
     OPT_DEUCES_WILD,
@@ -233,6 +235,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       {"disable-timeout", GLOPT_NO_ARG, OPT_DISABLE_TIMEOUT, 0},
       {"autodeal", GLOPT_NO_ARG, OPT_AUTODEAL, 0},
       {"bots", GLOPT_REQUIRED_ARG, OPT_BOTS, 0},
+      {"bot-delay", GLOPT_REQUIRED_ARG, OPT_BOT_DELAY, 0},
       {"game-type", GLOPT_REQUIRED_ARG, OPT_GAME_TYPE, 0},
       {"list-games", GLOPT_NO_ARG, OPT_LIST_GAMES, 0},
       {"deuces-wild", GLOPT_REQUIRED_ARG, OPT_DEUCES_WILD, 0},
@@ -245,6 +248,7 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
   glopt_init(&parser, options);
   CliArgs_t cli_args = {0};
   cli_args.run_server_flag = true;
+  cli_args.bot_delay_ms = BOT_DELAY_NORMAL;
 
   /* Deterministic test mode (fixed deck, short timeouts) is enabled via the
    * DC_TEST environment variable, not a user-facing flag. */
@@ -303,6 +307,12 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
       cli_args.bots_given = true;
       break;
     }
+    case OPT_BOT_DELAY: {
+      unsigned long ms;
+      parse_unsigned(parser.optarg, UINT16_MAX, &ms);
+      cli_args.bot_delay_ms = (int32_t)ms;
+      break;
+    }
     case OPT_LIST_GAMES:
       list_games(stdout);
       exit(EXIT_SUCCESS);
@@ -347,7 +357,8 @@ CliArgs_t parse_server_args(int argc, char *argv[]) {
             "  --log-hands [path]\n"
             "  --disable-timeout          Do not disconnect players who exceed the action "
             "timeout\n"
-            "  --autodeal                 Auto-deal hands (implies --disable-timeout)\n",
+            "  --autodeal                 Auto-deal hands (implies --disable-timeout)\n"
+            "  --bot-delay [ms]           How long bots wait before they act or pick a game\n",
             stderr);
       exit(EXIT_FAILURE);
     }
