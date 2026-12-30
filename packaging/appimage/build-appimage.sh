@@ -128,7 +128,9 @@ test -s "$BUILD_DIR/packages"
 while read -r pkg; do
   LC_ALL=C pacman -Qi "$pkg" | sed -n 's/^\(Name\|Version\|URL\|Licenses\) *: /\1: /p'
   echo
-  if [ -d "/usr/share/licenses/$pkg" ]; then
+  # The license files of xz are links to /usr/share/doc, which Arch's container
+  # images leave out. Its library is 0BSD, which does not ask for a notice.
+  if [ "$pkg" != xz ] && [ -d "/usr/share/licenses/$pkg" ]; then
     cp -RL "/usr/share/licenses/$pkg" "$LICENSES/"
   fi
 done < "$BUILD_DIR/packages" > "$LICENSES/packages.txt"
