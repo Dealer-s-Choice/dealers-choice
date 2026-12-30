@@ -1,0 +1,96 @@
+name: Fil-C archive
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+    branches: trunk
+    paths: &shared_paths
+    - '**'
+    - '!**.md'
+    - '!HomebrewFormula/**'
+    - '!**.yml'
+    - '!docker/Dockerfile-build-env_**'
+    - 'packaging/filc/**'
+    - '**/filc.yml'
+
+  pull_request:
+    branches: trunk
+    paths: *shared_paths
+
+jobs:
+  # The client and server as static programs, built with Fil-C, in one archive.
+  # packaging/filc/README.md explains the parts.
+  build-filc-archive:
+    name: x86_64-filc-archive
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    container: ghcr.io/dealer-s-choice/build_env:build-env-filc
+    env:
+      COMMIT: ${{ github.sha }}
+      DEPS: /opt/filc-client
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) echo "VERSION=${GITHUB_REF#refs/tags/}" ;;
+            *) echo "VERSION=snapshot" ;;
+          esac >> "$GITHUB_ENV"
+
+      - name: Install gettext and patch
+        run: apt-get update && apt-get install -y --no-install-recommends gettext patch
+
+      # X11, SDL2 and libpulse take several minutes to build and seldom change.
+      - name: Cache the libraries
+        id: deps
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.DEPS }}
+          key: filc-0.687-${{ hashFiles('packaging/filc/build-deps.sh', 'packaging/filc/patches/pulseaudio*') }}
+
+      - name: Build the libraries
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: packaging/filc/build-deps.sh "$DEPS" /tmp/filc-deps
+
+      - name: Build the archive
+        run: packaging/filc/build-archive.sh "$DEPS" "$PWD/_filc"
+
+      - if: ${{ github.ref != 'refs/heads/trunk' }}
+        name: Upload the archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: dealers-choice-linux-x86_64-filc
+          path: _filc/out/*
+          if-no-files-found: error
+
+      - name: Release (Tagged)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "_filc/out/*"
+          allowUpdates: true
+          prerelease: false
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - if: ${{ github.ref == 'refs/heads/trunk' }}
+        name: 'Prerelease'
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "_filc/out/*"
+          body: "Dealer's Choice Snapshot Release"
+          allowUpdates: true
+          prerelease: true
+          removeArtifacts: false
+          replacesArtifacts: true
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          tag: snapshot

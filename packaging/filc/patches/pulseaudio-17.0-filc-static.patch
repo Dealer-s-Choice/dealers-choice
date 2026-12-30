@@ -1,0 +1,166 @@
+Based on the PulseAudio patch from filnix
+(https://github.com/mbrock/filnix, ports/patch/pulseaudio-17.0.patch).
+Fil-C carries nearly the same patch
+(https://github.com/pizlonator/fil-c, projects/pulseaudio.projeny).
+This copy has further changes for a static, client-only libpulse.
+
+diff -ru pulseaudio-17.0/meson.build ../../src/pulseaudio-17.0/meson.build
+--- pulseaudio-17.0/meson.build	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/meson.build	2026-12-28 06:51:59.763213244 -0600
+@@ -898,7 +898,7 @@
+ 
+   # CMake files
+ 
+-  m4 = find_program('m4', required: true)
++  m4 = find_program('m4', required: get_option('daemon'))
+ 
+   cmakedir = join_paths(libdir, 'cmake', 'PulseAudio')
+ 
+@@ -908,6 +908,7 @@
+     configuration: cdata,
+   )
+ 
++  if m4.found()
+   custom_target('PulseAudioConfig.cmake',
+     input : cmake_template_file,
+     output : 'PulseAudioConfig.cmake',
+@@ -917,6 +918,7 @@
+     install : true,
+     install_dir : cmakedir,
+   )
++  endif
+ 
+   configure_file(
+     input : 'PulseAudioConfigVersion.cmake.in',
+diff -ru pulseaudio-17.0/src/meson.build ../../src/pulseaudio-17.0/src/meson.build
+--- pulseaudio-17.0/src/meson.build	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/meson.build	2026-12-28 06:51:06.856831202 -0600
+@@ -198,7 +198,7 @@
+   libpulse_dep = dependency('libpulse', required : true)
+   libpulse_simple_dep = dependency('libpulse-simple', required : true)
+ else
+-  libpulsecommon = shared_library('pulsecommon-' + pa_version_major_minor,
++  libpulsecommon = library('pulsecommon-' + pa_version_major_minor,
+     libpulsecommon_sources,
+     libpulsecommon_headers,
+     include_directories : [configinc, topinc],
+diff -ru pulseaudio-17.0/src/pulse/map-file ../../src/pulseaudio-17.0/src/pulse/map-file
+--- pulseaudio-17.0/src/pulse/map-file	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/pulse/map-file	2026-12-28 06:51:06.847250607 -0600
+@@ -388,6 +388,11 @@
+ pa_xrealloc;
+ pa_xstrdup;
+ pa_xstrndup;
++  /* Fil-C pizlonation exports pizlonated_<name> aliases for every exported
++   * function; consumers (gnome-shell's vendored gvc, pavucontrol-style
++   * clients, the g-ir dumper) reference those aliases directly and they must
++   * not be caught by "local: *". */
++  pizlonated*;
+ local:
+ *;
+ };
+diff -ru pulseaudio-17.0/src/pulse/meson.build ../../src/pulseaudio-17.0/src/pulse/meson.build
+--- pulseaudio-17.0/src/pulse/meson.build	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/pulse/meson.build	2026-12-28 06:51:06.857071164 -0600
+@@ -80,7 +80,7 @@
+   versioning_link_args = []
+ endif
+ 
+-libpulse = shared_library('pulse',
++libpulse = library('pulse',
+   libpulse_sources,
+   libpulse_headers,
+   version : libpulse_version,
+@@ -101,7 +101,7 @@
+   subdir : 'pulse'
+ )
+ 
+-libpulse_simple = shared_library('pulse-simple',
++libpulse_simple = library('pulse-simple',
+   'simple.c',
+   'simple.h',
+   version : libpulse_simple_version,
+@@ -116,7 +116,7 @@
+ libpulse_simple_dep = declare_dependency(link_with: libpulse_simple)
+ 
+ if glib_dep.found()
+-  libpulse_mainloop_glib = shared_library('pulse-mainloop-glib',
++  libpulse_mainloop_glib = library('pulse-mainloop-glib',
+     'glib-mainloop.c',
+     'glib-mainloop.h',
+     version : libpulse_mainloop_glib_version,
+diff -ru pulseaudio-17.0/src/pulse/util.c ../../src/pulseaudio-17.0/src/pulse/util.c
+--- pulseaudio-17.0/src/pulse/util.c	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/pulse/util.c	2026-12-28 06:51:06.848579899 -0600
+@@ -280,7 +280,7 @@
+         memset(tcomm, 0, sizeof(tcomm));
+ 
+         /* This works on Linux only */
+-        if (prctl(PR_GET_NAME, (unsigned long) tcomm, 0, 0, 0) == 0)
++        if (prctl(PR_GET_NAME, tcomm, 0, 0, 0) == 0)
+             return pa_strlcpy(s, tcomm, l);
+ 
+     }
+diff -ru pulseaudio-17.0/src/pulsecore/atomic.h ../../src/pulseaudio-17.0/src/pulsecore/atomic.h
+--- pulseaudio-17.0/src/pulsecore/atomic.h	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/pulsecore/atomic.h	2026-12-28 06:51:06.847369932 -0600
+@@ -103,6 +103,34 @@
+     return __sync_bool_compare_and_swap(&a->value, old_i, new_i);
+ }
+ 
++/* Fil-C: keep the atomic slot a real pointer, not a uintptr_t.  Upstream
++ * round-trips pointers through an integer slot, which under Fil-C strips the
++ * pointer's object metadata; loading such a value back into a pa_mutex* (via
++ * pa_static_mutex_get) and dereferencing it panics ("cannot read pointer with
++ * null object" in pa_mutex_unlock).  A void* slot with the same __atomic/
++ * __sync builtins keeps the metadata; the struct stays 8 bytes / same
++ * alignment, so all the embedded uses (pa_static_mutex, pa_flist, asyncq
++ * cells, pa_memblock data, semaphores) are layout-identical. */
++#if defined(__FILC__)
++typedef struct pa_atomic_ptr {
++    void *volatile value;
++} pa_atomic_ptr_t;
++
++#define PA_ATOMIC_PTR_INIT(v) { .value = (v) }
++
++static inline void* pa_atomic_ptr_load(const pa_atomic_ptr_t *a) {
++    return __atomic_load_n(&a->value, __ATOMIC_SEQ_CST);
++}
++
++static inline void pa_atomic_ptr_store(pa_atomic_ptr_t *a, void* p) {
++    __atomic_store_n(&a->value, p, __ATOMIC_SEQ_CST);
++}
++
++static inline bool pa_atomic_ptr_cmpxchg(pa_atomic_ptr_t *a, void *old_p, void* new_p) {
++    return __sync_bool_compare_and_swap(&a->value, old_p, new_p);
++}
++#else /* !__FILC__ */
++
+ typedef struct pa_atomic_ptr {
+     volatile uintptr_t value;
+ } pa_atomic_ptr_t;
+@@ -138,6 +166,7 @@
+ static inline bool pa_atomic_ptr_cmpxchg(pa_atomic_ptr_t *a, void *old_p, void* new_p) {
+     return __sync_bool_compare_and_swap(&a->value, (uintptr_t) old_p, (uintptr_t) new_p);
+ }
++#endif /* !__FILC__ */
+ 
+ #elif defined(__NetBSD__) && defined(HAVE_SYS_ATOMIC_H)
+ 
+diff -ru pulseaudio-17.0/src/pulsecore/macro.h ../../src/pulseaudio-17.0/src/pulsecore/macro.h
+--- pulseaudio-17.0/src/pulsecore/macro.h	2024-01-12 11:22:09.000000000 -0600
++++ pulseaudio-17.0/src/pulsecore/macro.h	2026-12-28 06:51:06.847468308 -0600
+@@ -224,7 +224,12 @@
+ #define PA_PATH_SEP_CHAR '/'
+ #endif
+ 
+-#if defined(__GNUC__) && defined(__ELF__)
++/* Fil-C: the .gnu.warning.* module-level asm is not something the Fil-C
++ * pizlonator can parse (its module-asm tokenizer knows only the .globl-style
++ * aliases it emits itself) and cc aborts with "Error parsing module asm".
++ * The sections only make ld print a deprecation warning when the symbol is
++ * referenced, so drop them under Fil-C. */
++#if defined(__GNUC__) && defined(__ELF__) && !defined(__FILC__)
+ 
+ #define PA_WARN_REFERENCE(sym, msg)                  \
+     __asm__(".section .gnu.warning." #sym);          \
