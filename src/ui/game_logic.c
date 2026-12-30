@@ -58,7 +58,7 @@
 #include "util.h"
 
 #define FRAME_HITCH_WARN_MS 250 /* a frame gap >= this => UI stalled (#307) */
-#define MAX_POT_COINS 60
+#define MAX_POT_COINS 120
 
 static const uint8_t coin_px = 96;
 
@@ -258,6 +258,7 @@ typedef struct {
   SDL_Point end;
   uint32_t start_time;
   uint32_t duration; // in milliseconds
+  int coin;          // its place in the pile
   bool active;
 } CoinAnimation_t;
 
@@ -744,7 +745,10 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   CoinInPot_t coin_in_pot[MAX_POT_COINS] = {0};
 
   uint8_t coins = 0;
-  CoinAnimation_t coin_anim = {0};
+  /* Half the minimum bet, so that a small ante or bring-in adds a coin too. */
+  const uint32_t pot_per_coin = SDL_max(game_settings->bet_amounts[0] / 2, 1);
+  /* One per seat: the antes arrive almost together, and each needs its own flight. */
+  CoinAnimation_t coin_anim[MAX_PLAYERS] = {0};
   bool prev_winner_declared = game_state->winner_declared;
 
   for (int i = 0; i < SIZEOF_STATUS_MSGS; i++) {
@@ -845,6 +849,17 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                      client_state.action_announce_amount);
           else
             snprintf(client_state.server_status_str, LEN_STATUS_STR, "%s %s", nick, verb_str);
+        } else if (client_state.action_announce_verb == ANNOUNCE_ANTED && aid >= 0 &&
+                   aid < MAX_PLAYERS) {
+          Player_t *payer = &game_state->player[aid];
+          // TRANSLATORS: The "ante" is what each player pays before a hand starts.
+          snprintf(client_state.server_status_str, LEN_STATUS_STR, _("%s antes %u"), payer->nick,
+                   (unsigned)client_state.action_announce_amount);
+          /* The next game state has all antes at once. Count this one now, so that
+           * its coin comes from the player who paid; that state then replaces
+           * these figures with the same ones. */
+          payer->coins -= client_state.action_announce_amount;
+          game_state->pot += client_state.action_announce_amount;
         }
       }
     }
@@ -1046,11 +1061,12 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     if (prev_winner_declared != game_state->winner_declared) {
       coins = 0;
-      coin_anim.active = false;
+      memset(coin_anim, 0, sizeof coin_anim);
     }
     prev_winner_declared = game_state->winner_declared;
 
-    if (game_state->pot > coins * game_settings->bet_amounts[0] && coins < MAX_POT_COINS) {
+    /* All at once: the next frame may have another player's ante. */
+    while (game_state->pot > coins * pot_per_coin && coins < MAX_POT_COINS) {
       int pr = g_layout.pot_radius - coin_px / 2; /* leave room for the coin's own size */
       uint32_t pb = (uint32_t)(pr > 0 ? 2 * pr : 0);
       uint32_t boundary = pb - (pb * 3 / 4) * coins / MAX_POT_COINS;
@@ -1089,26 +1105,32 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       int last = coins - 1;
 
       // NOW rect is valid
-      coin_anim = (CoinAnimation_t){
+      coin_anim[last_bettor_id] = (CoinAnimation_t){
           .texture = coin_tex_front,
           .start = (SDL_Point){seat_pos[last_bettor_id].x, seat_pos[last_bettor_id].y},
           .end = (SDL_Point){coin_in_pot[last].rect.x, coin_in_pot[last].rect.y},
           .start_time = SDL_GetTicks(),
           .duration = 300,
+          .coin = last,
           .active = true,
       };
       new_coin = false;
     }
 
+    bool in_flight[MAX_POT_COINS] = {0};
+    for (int i = 0; i < MAX_PLAYERS; i++)
+      if (coin_anim[i].active)
+        in_flight[coin_anim[i].coin] = true;
+
     for (int i = 0; i < coins; i++) {
-      if (i == coins - 1 && coin_anim.active) {
-        continue; // last coin is currently animated
-      }
+      if (in_flight[i])
+        continue;
       SDL_RenderCopyEx(sdl_context->renderer, coin_tex_front, NULL, &coin_in_pot[i].rect,
                        coin_in_pot[i].angle, NULL, SDL_FLIP_NONE);
     }
 
-    render_coin_animation(sdl_context->renderer, &coin_anim);
+    for (int i = 0; i < MAX_PLAYERS; i++)
+      render_coin_animation(sdl_context->renderer, &coin_anim[i]);
 
     if (!indicator_game_name && client_state.game_choice) {
       indicator_game_name =

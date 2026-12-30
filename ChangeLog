@@ -24,7 +24,8 @@
     toggled by a configurable hotkey (default "h")
   * Add and improve card backs
   + A key to turn the sound off and on during a game (default "m")
-  + Show each player's ante in the message window
+  + Show each player's ante in the message window, with a coin that comes from
+    that player
   * bugfix: the language chosen in the settings was ignored on systems with
     musl, such as Alpine Linux
   * bugfix: client froze on leaving a game if the sound output had been

@@ -84,7 +84,7 @@ void server_handle_ante(ArgsBroadcastGameState_t *args) {
       continue;
     p->coins -= amount;
     args->game_state->pot += amount;
-    broadcast_status(args, STATUS_ANTED, p->nick, amount, 0);
+    broadcast_action_announce(args, p->id, ANNOUNCE_ANTED, amount);
   }
 }
 

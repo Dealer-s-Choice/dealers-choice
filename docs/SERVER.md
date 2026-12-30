@@ -89,7 +89,7 @@ bet_amounts = list, 100, 250, 500
 ```
 
 Up to 8 values are supported. The hotkeys `1`–`8` map to each amount in
-order. The first value is also used to scale the coin display in the pot.
+order. The pile in the pot gets one coin for each half of the first value.
 
 ## Logs
 
