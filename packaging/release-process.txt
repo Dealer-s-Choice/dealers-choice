@@ -11,10 +11,6 @@ test locally with simulated lag
 
 ## Every release
 
-- Refresh subprojects/pcg if any changes were made to the deckhandler pcg subproject
-  `meson wrap promote subprojects/deckhandler/subprojects/pcg`
-  https://github.com/mesonbuild/meson/issues/12489
-
 - Pin the git subprojects so the bundled source is reproducible: each
   subprojects/<name>.wrap must use [wrap-git] with revision = vX.Y.Z (a
   tag/commit, NOT a branch or HEAD). The pinned .wrap is the contract.
@@ -32,6 +28,10 @@ test locally with simulated lag
   distro can package against.
 
 - Ensure all CI workflows are passing on trunk
+- Check the Windows installer from the snapshot release by hand. CI (msys2.yml)
+  installs it, compares the files and starts the programs, but does not check:
+    - the icons of the installer, the program and the shortcuts
+    - an upgrade over the last release
 - Checkout release branch
 - Update ChangeLog: set the release date and version (replace "in progress")
 - Bump version in meson.build (remove -dev suffix)
@@ -67,9 +67,9 @@ test locally with simulated lag
 
     *Attach source tarball and sha256sum*
 
-- The Windows, Debian, and AppImage builds run automatically on the release
-  tag (like the AppImage) and attach to the release -- no manual
-  workflow_dispatch needed. Confirm they finished and the artifacts attached.
+- The Windows, Debian, AppImage and Fil-C builds run automatically on the
+  release tag and attach to the release -- no manual workflow_dispatch needed.
+  Confirm they finished and the artifacts attached.
 
 - Bump the Homebrew formula (HomebrewFormula/dealers-choice.rb): set url to
   the new release tarball and sha256 to the value in its attached
