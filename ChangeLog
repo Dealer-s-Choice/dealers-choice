@@ -89,6 +89,7 @@
     their cards were dealt
   * bugfix: bots in Omaha folded to cards on the board as if another player
     held them
+  * bugfix: client quit when a coin image was damaged
   * bugfix: bots folded too often
   * bugfix: memory corruption in the server on a malformed draw request
   * bugfix: kicking or banning a player on their turn stalled the table

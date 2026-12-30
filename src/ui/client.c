@@ -104,6 +104,8 @@ void detect_player_changes(const GameState_t *gs, bool was_connected[MAX_PLAYERS
   }
 }
 
+/* NULL if the image can't be read. Not load_texture(), which ends the program:
+ * the game can be played without a coin image. */
 static SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_path,
                                       const char *coin) {
   const char *subdir = "/images/";
@@ -112,7 +114,9 @@ static SDL_Texture *load_coin_texture(SDL_Renderer *renderer, const char *base_p
   char *full_path = calloc_wrap(len, 1);
   snprintf(full_path, len, "%s%s%s", base_path, subdir, coin);
 
-  SDL_Texture *tex = load_texture(renderer, full_path);
+  SDL_Texture *tex = IMG_LoadTexture(renderer, full_path);
+  if (!tex)
+    dc_log(DC_LOG_ERROR, "Skipping coin image %s: %s", full_path, IMG_GetError());
   free(full_path);
   return tex;
 }
@@ -133,7 +137,9 @@ static bool load_one_coin(const char *name, void *data) {
   }
   char rel[512];
   snprintf(rel, sizeof rel, "coins/%s", name);
-  load->out[load->count++] = load_coin_texture(load->renderer, load->base_path, rel);
+  SDL_Texture *tex = load_coin_texture(load->renderer, load->base_path, rel);
+  if (tex)
+    load->out[load->count++] = tex;
   return true;
 }
 

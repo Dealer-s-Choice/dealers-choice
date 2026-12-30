@@ -907,7 +907,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       game_coin_widgets[id] = image_widget_from_texture(coin_tex_front, coin_px / 2, coin_px / 2);
       game_coins_tw[id] = text_widget_create(coins_str, font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
       ui_register(&registry, &game_nick_widgets[id]->base);
-      ui_register(&registry, &game_coin_widgets[id]->base);
+      if (game_coin_widgets[id]) /* NULL without coin images */
+        ui_register(&registry, &game_coin_widgets[id]->base);
       ui_register(&registry, &game_coins_tw[id]->base);
       prev_coins[id] = game_state->player[id].coins;
     }
@@ -1130,14 +1131,15 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     }
 
     // First pass: find max column widths across all connected players
-    int max_col_w[3] = {0};
+    int max_col_w[3] = {0, coin_px / 2, 0}; /* the coin's column stays even without its image */
     for (int8_t id = 0; id < MAX_PLAYERS; id++) {
-      if (!game_nick_widgets[id] || !game_coin_widgets[id] || !game_coins_tw[id])
+      if (!game_nick_widgets[id] || !game_coins_tw[id])
         continue;
       UITable_t t = {0};
       ui_table_begin(&t, 0, 0, 3);
       ui_table_add(&t, 0, 0, &game_nick_widgets[id]->base);
-      ui_table_add(&t, 0, 1, &game_coin_widgets[id]->base);
+      if (game_coin_widgets[id])
+        ui_table_add(&t, 0, 1, &game_coin_widgets[id]->base);
       ui_table_add(&t, 0, 2, &game_coins_tw[id]->base);
       for (int c = 0; c < 3; c++)
         if (t.col_width[c] > max_col_w[c])
@@ -1159,7 +1161,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     SDL_Rect turn_outline = {0};
     SDL_Rect nameplate_rects[MAX_PLAYERS] = {0};
     for (int8_t id = 0; id < MAX_PLAYERS; id++) {
-      if (!game_nick_widgets[id] || !game_coin_widgets[id] || !game_coins_tw[id])
+      if (!game_nick_widgets[id] || !game_coins_tw[id])
         continue;
       UITable_t player_table = {0};
       /* Local player's nameplate centers on the window; opponents anchor to
@@ -1172,7 +1174,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         player_table.col_width[c] = max_col_w[c];
       player_table.col_align[0] = 1; // left-align nick
       ui_table_add(&player_table, 0, 0, &game_nick_widgets[id]->base);
-      ui_table_add(&player_table, 0, 1, &game_coin_widgets[id]->base);
+      if (game_coin_widgets[id])
+        ui_table_add(&player_table, 0, 1, &game_coin_widgets[id]->base);
       ui_table_add(&player_table, 0, 2, &game_coins_tw[id]->base);
       ui_table_layout(&player_table);
       nameplate_rects[id] = (SDL_Rect){
