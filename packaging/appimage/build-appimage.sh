@@ -112,6 +112,27 @@ chmod +x "$WORKDIR/quick-sharun"
   /usr/bin/dealers-choice-server
 # AppRun.sh sources every bin/*.hook at startup.
 cp show-programs.hook "$APPDIR/bin/"
+
+# License files: ours, and those of the libraries quick-sharun bundled. Arch
+# keeps the text of common licenses (GPL, LGPL, ...) in one shared folder, and
+# packages.txt says which package uses which.
+LICENSES="$APPDIR/share/licenses"
+mkdir -p "$LICENSES/dealers-choice"
+cp -R "$SOURCE_ROOT/LICENSE" "$SOURCE_ROOT/licenses/." "$LICENSES/dealers-choice/"
+cp -R /usr/share/licenses/spdx "$LICENSES/"
+find "$APPDIR/shared/lib/" -type f -name '*.so*' -printf '%f\n' | sort -u |
+  while read -r lib; do
+    pacman -Qqo "/usr/lib/$lib" 2>/dev/null || true
+  done | sort -u > "$BUILD_DIR/packages"
+test -s "$BUILD_DIR/packages"
+while read -r pkg; do
+  LC_ALL=C pacman -Qi "$pkg" | sed -n 's/^\(Name\|Version\|URL\|Licenses\) *: /\1: /p'
+  echo
+  if [ -d "/usr/share/licenses/$pkg" ]; then
+    cp -RL "/usr/share/licenses/$pkg" "$LICENSES/"
+  fi
+done < "$BUILD_DIR/packages" > "$LICENSES/packages.txt"
+
 ./quick-sharun --make-appimage
 
 ls -lh "$OUTPATH"

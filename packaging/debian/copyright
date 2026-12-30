@@ -7,6 +7,84 @@ Files: *
 Copyright: Dealer's Choice contributors
 License: MIT
 
+Files: data/Liberation*.ttf
+Copyright: 2010 Google Corporation
+           2012 Red Hat, Inc.
+License: OFL-1.1
+
+Files: data/images/coins/96x96_front_Gaius*
+       data/images/coins/96x96-Marcus*
+Copyright: Classical Numismatic Group, Inc.
+License: CC-BY-SA-2.5
+Comment: Adapted from images on Wikimedia Commons. See data/README.md.
+
+Files: data/images/coins/96x96-head_of_Aphrodite*
+Copyright: ArchaiOptix
+License: CC-BY-SA-4.0
+Comment: Adapted from an image on Wikimedia Commons. See data/README.md.
+
+Files: data/images/coins/96x96_Taras*
+Copyright: G.Garitan
+License: CC-BY-SA-4.0
+Comment: Adapted from an image on Wikimedia Commons. See data/README.md.
+
+Files: data/images/coins/96x96_Zeus*
+Copyright: Reinhard Saczewski
+License: CC0-1.0
+
+Files: data/images/arrow_back.png
+Copyright: none
+License: public-domain
+ Released into the public domain by its author, on Wikimedia Commons.
+
+Files: data/images/felt.png
+Copyright: Emmanuel Correia
+License: Pexels
+ Free to use under the Pexels License, https://www.pexels.com/license/
+
+Files: data/sounds/coin/*
+Copyright: Danielardot
+           Thy-SFX
+           DBS_Sounds
+           MellowAudio
+License: CC-BY-4.0 and CC0-1.0
+Comment: Adapted from recordings on freesound.org. See data/README.md.
+
+Files: data/sounds/game_over.wav data/sounds/my_turn*.wav data/sounds/server_join.wav
+Copyright: Dealer's Choice contributors
+License: CC0-1.0
+
+Files: subprojects/miniaudio/*
+Copyright: David Reid
+License: public-domain or MIT-0
+ See licenses/miniaudio-LICENSE.
+
+Files: subprojects/pcg/*
+Copyright: 2014 Melissa O'Neill
+License: Apache-2.0
+
+Files: src/pokeval/* src/deckhandler/* subprojects/canfigger/*
+Copyright: Andy Alt
+License: MIT
+
+License: OFL-1.1
+ See licenses/ttf-liberation-LICENSE, installed with this package.
+
+License: CC-BY-SA-2.5
+ See https://creativecommons.org/licenses/by-sa/2.5/legalcode
+
+License: CC-BY-SA-4.0
+ See https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+License: CC-BY-4.0
+ See https://creativecommons.org/licenses/by/4.0/legalcode
+
+License: CC0-1.0
+ On Debian systems, see /usr/share/common-licenses/CC0-1.0.
+
+License: Apache-2.0
+ On Debian systems, see /usr/share/common-licenses/Apache-2.0.
+
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a
  copy of this software and associated documentation files (the "Software"),
