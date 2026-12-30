@@ -207,18 +207,22 @@ static void init_sdl_window(SdlContext_t *c, const char *title) {
 }
 
 int main(int argc, char *argv[]) {
+  Path_t path = {0};
+  get_data_dir(&path);
 #ifdef ENABLE_NLS
-  static char *locale_dir;
-  locale_dir = getenv("DEALERSCHOICE_LOCALEDIR");
-  if (!locale_dir)
-    locale_dir = DEALERSCHOICE_LOCALEDIR;
+  const char *locale_dir = getenv("DEALERSCHOICE_LOCALEDIR");
+  char data_locale_dir[sizeof path.data + sizeof "/locale"];
+  if (!locale_dir) {
+    /* A copy that runs from any folder has its translations with its data. */
+    snprintf(data_locale_dir, sizeof data_locale_dir, "%s/locale", path.data);
+    locale_dir = check_pathname_state(data_locale_dir) == PATH_EXISTS ? data_locale_dir
+                                                                      : DEALERSCHOICE_LOCALEDIR;
+  }
 
   setlocale(LC_ALL, "");
   bindtextdomain(DEALERSCHOICE_NAME, locale_dir);
   textdomain(DEALERSCHOICE_NAME);
 #endif
-  Path_t path = {0};
-  get_data_dir(&path);
 
   const CliArgs_t cli_args = parse_cli_args(argc, argv);
 
@@ -312,6 +316,10 @@ int main(int argc, char *argv[]) {
     setenv("LANGUAGE", player_config.language, 1);
 #endif
     setlocale(LC_ALL, "");
+#if defined(__linux__) && !defined(__GLIBC__)
+    /* musl ignores LANGUAGE, but takes any name as a locale. */
+    setlocale(LC_MESSAGES, player_config.language);
+#endif
     bindtextdomain(DEALERSCHOICE_NAME, locale_dir);
     textdomain(DEALERSCHOICE_NAME);
   }
