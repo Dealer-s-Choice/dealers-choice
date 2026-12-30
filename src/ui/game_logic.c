@@ -61,6 +61,7 @@
 #define MAX_POT_COINS 120
 
 static const uint8_t coin_px = 96;
+static const int coin_edge_px = 5; /* how thick a coin looks */
 
 /* Hand-rank overlay toggle (#61, default hotkey "h"): shows your current best
  * hand rank in the lower-right during a game. File-scope so the on/off state
@@ -258,9 +259,38 @@ typedef struct {
   SDL_Point end;
   uint32_t start_time;
   uint32_t duration; // in milliseconds
-  int coin;          // its place in the pile
+  double end_angle;
+  int coin; // its place in the pile
   bool active;
 } CoinAnimation_t;
+
+/* A coin with a visible edge below it, and a shadow. The light comes from the top
+ * left. `height` is how far the coin is above what its shadow falls on.
+ *
+ * SDL's software renderer gets the coin alone: with a full pile, the edges and
+ * shadows took it 74 ms per frame instead of 24. */
+static void draw_coin(SDL_Renderer *renderer, SDL_Texture *tex, const SDL_Rect *rect, double angle,
+                      int height) {
+  SDL_RendererInfo info;
+  if (SDL_GetRendererInfo(renderer, &info) == 0 && (info.flags & SDL_RENDERER_SOFTWARE)) {
+    SDL_RenderCopyEx(renderer, tex, NULL, rect, angle, NULL, SDL_FLIP_NONE);
+    return;
+  }
+
+  const SDL_Rect shadow = {rect->x + 3 + height / 2, rect->y + coin_edge_px + 4 + height, rect->w,
+                           rect->h};
+  SDL_SetTextureColorMod(tex, 0, 0, 0);
+  SDL_SetTextureAlphaMod(tex, 110);
+  SDL_RenderCopyEx(renderer, tex, NULL, &shadow, angle, NULL, SDL_FLIP_NONE);
+
+  const SDL_Rect edge = {rect->x, rect->y + coin_edge_px, rect->w, rect->h};
+  SDL_SetTextureColorMod(tex, 95, 95, 95);
+  SDL_SetTextureAlphaMod(tex, 255);
+  SDL_RenderCopyEx(renderer, tex, NULL, &edge, angle, NULL, SDL_FLIP_NONE);
+
+  SDL_SetTextureColorMod(tex, 255, 255, 255);
+  SDL_RenderCopyEx(renderer, tex, NULL, rect, angle, NULL, SDL_FLIP_NONE);
+}
 
 static void render_coin_animation(SDL_Renderer *renderer, CoinAnimation_t *anim) {
   if (!anim->active) {
@@ -280,7 +310,8 @@ static void render_coin_animation(SDL_Renderer *renderer, CoinAnimation_t *anim)
 
   SDL_Rect dst = {.x = (int)fx, .y = (int)fy, .w = coin_px, .h = coin_px};
 
-  SDL_RenderCopyEx(renderer, anim->texture, NULL, &dst, progress * 720.0, NULL, SDL_FLIP_NONE);
+  draw_coin(renderer, anim->texture, &dst, anim->end_angle + (progress - 1.0f) * 720.0,
+            (int)(40 * (1.0f - progress)));
 }
 
 enum {
@@ -389,13 +420,22 @@ typedef struct {
   double angle;
 } CoinInPot_t;
 
-static void layout_coins(CoinInPot_t *coins, SDL_Point *p, int count) {
+/* A coin that lands on others lies one coin's thickness above the highest of them,
+ * which on the screen is a little further up. `radius` is the room for the pile. */
+static void layout_coins(CoinInPot_t *coins, const SDL_Point *p, int radius, int count) {
+  const int reach = coin_px * 3 / 5; /* coins that only touch at the rim do not stack */
+  int level[MAX_POT_COINS] = {0};
   for (int i = 0; i < count; i++) {
-    coins[i].rect.w = coin_px;
-    coins[i].rect.h = coin_px;
-
-    coins[i].rect.x = p->x + coins[i].offset.x - coin_px / 2;
-    coins[i].rect.y = p->y + coins[i].offset.y - coin_px / 2;
+    for (int j = 0; j < i; j++) {
+      const int dx = coins[i].offset.x - coins[j].offset.x;
+      const int dy = coins[i].offset.y - coins[j].offset.y;
+      if (dx * dx + dy * dy < reach * reach && level[j] >= level[i])
+        level[i] = level[j] + 1;
+    }
+    const int y = coins[i].offset.y - level[i] * coin_edge_px;
+    const int top = SDL_min(coin_px / 2 - radius, coins[i].offset.y);
+    coins[i].rect = (SDL_Rect){p->x + coins[i].offset.x - coin_px / 2,
+                               p->y + SDL_max(y, top) - coin_px / 2, coin_px, coin_px};
   }
 }
 
@@ -1100,7 +1140,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     if (new_coin) {
       // FIRST: compute rects
-      layout_coins(coin_in_pot, &g_layout.table_center, coins);
+      layout_coins(coin_in_pot, &g_layout.table_center, g_layout.pot_radius, coins);
 
       int last = coins - 1;
 
@@ -1111,6 +1151,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
           .end = (SDL_Point){coin_in_pot[last].rect.x, coin_in_pot[last].rect.y},
           .start_time = SDL_GetTicks(),
           .duration = 300,
+          .end_angle = coin_in_pot[last].angle,
           .coin = last,
           .active = true,
       };
@@ -1125,8 +1166,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     for (int i = 0; i < coins; i++) {
       if (in_flight[i])
         continue;
-      SDL_RenderCopyEx(sdl_context->renderer, coin_tex_front, NULL, &coin_in_pot[i].rect,
-                       coin_in_pot[i].angle, NULL, SDL_FLIP_NONE);
+      draw_coin(sdl_context->renderer, coin_tex_front, &coin_in_pot[i].rect, coin_in_pot[i].angle,
+                0);
     }
 
     for (int i = 0; i < MAX_PLAYERS; i++)
