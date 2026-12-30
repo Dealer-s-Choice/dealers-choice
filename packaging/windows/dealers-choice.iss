@@ -50,7 +50,7 @@ Source: "..\..\_staging\{#AppExe}";              DestDir: "{app}"; Flags: ignore
 Source: "..\..\_staging\dealers-choice-server.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; Runtime DLLs collected by collect-dlls.sh
 Source: "..\..\_staging\*.dll";     DestDir: "{app}"; Flags: ignoreversion
-; Game data (fonts, images, sounds, server.conf)
+; Game data (fonts, images, sounds, translations, server.conf)
 Source: "..\..\_staging\data\*"; DestDir: "{app}\data"; \
   Flags: ignoreversion recursesubdirs createallsubdirs
 ; Our license, and those of the libraries, fonts, images and sounds

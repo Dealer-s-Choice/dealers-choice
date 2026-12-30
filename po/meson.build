@@ -1,5 +1,5 @@
 intl_dep = []
-if get_option('nls') and not platform_is_windows
+if get_option('nls')
   inc_intl_dir = []
   inc_args = []
   intl_dep = dependency('intl', required: false)
@@ -54,6 +54,9 @@ if get_option('nls') and not platform_is_windows
         '--directory=' + meson.project_source_root(),
       ],
     )
+  elif platform_is_windows
+    # Visual Studio has no libintl; MSYS2 has it.
+    warning('libintl not found: building without translations.')
   else
     error(
       'libintl not found. Install the gettext development package, or configure with -Dnls=false.',

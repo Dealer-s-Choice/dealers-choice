@@ -32,7 +32,10 @@ programs() { find "$1" -maxdepth 1 -name '*.exe' ! -name 'unins*' -printf '%f\n'
 diff <(programs "$bin" | grep -vxF "$NOT_SHIPPED") <(programs "$app") ||
   fail "installed programs differ from the ones meson installs"
 
-diff -r "$data" "$app/data" || fail "installed data differs from what meson installs"
+diff -r -x locale "$data" "$app/data" || fail "installed data differs from what meson installs"
+
+locale=$(find "$BUILT" -type d -path '*/share/locale' -print -quit)
+diff -r "$locale" "$app/data/locale" || fail "installed translations differ from what meson installs"
 
 for file in LICENSE miniaudio-LICENSE SDL2_image/LICENSE.txt; do
   [ -s "$app/licenses/$file" ] || fail "licenses/$file is missing"

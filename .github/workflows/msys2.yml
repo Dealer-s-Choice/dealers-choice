@@ -147,6 +147,10 @@ jobs:
           cp "$installed_bin/$exe" _staging/
         done
         cp -r "$installed_data/." _staging/data/
+        # The game looks for translations in data/locale.
+        installed_locale=$(find _install -type d -path '*/share/locale' -print -quit)
+        test -n "$installed_locale" || { echo "installed translations not found"; exit 1; }
+        cp -r "$installed_locale" _staging/data/
         ls -R _staging/data
         installed_doc=$(dirname "$(find _install -path '*/doc/*' -name LICENSE -print -quit)")
         mkdir -p _staging/licenses

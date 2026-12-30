@@ -64,7 +64,6 @@ ending.
 
 You can see the available languages in the [po
 directory](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/po).
-The Windows version is in English only.
 
 ## Game-play hotkeys
 

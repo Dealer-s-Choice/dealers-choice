@@ -30,8 +30,9 @@ can delete them at any time while you are not playing.
 
 ## Game data
 
-The images, fonts, sounds and the default `server.conf` are in one folder. The
-game looks for it in this order:
+The images, fonts, sounds and the default `server.conf` are in one folder. On
+Windows, the translations are there too. The game looks for the folder in this
+order:
 
 1. The folder named in the `DEALERSCHOICE_DATADIR` environment variable
 2. `data`, next to the program

@@ -34,6 +34,7 @@
     or cost you your draw and disconnect you
   + Complete draft translations for all languages, and Dutch added. They were
     machine-made; corrections are welcome
+  + Windows: the game is now translated too
   * bugfix: action buttons, game names, server messages and other labels stayed
     in English in other languages
   * bugfix: a folded player's shading could cover cards on the table

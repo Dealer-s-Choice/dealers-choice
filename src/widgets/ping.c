@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include "ping.h"
 #include "style.h"
 

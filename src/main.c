@@ -221,6 +221,8 @@ int main(int argc, char *argv[]) {
 
   setlocale(LC_ALL, "");
   bindtextdomain(DEALERSCHOICE_NAME, locale_dir);
+  /* SDL_ttf wants UTF-8, whatever the system uses (Windows: often CP1252). */
+  bind_textdomain_codeset(DEALERSCHOICE_NAME, "UTF-8");
   textdomain(DEALERSCHOICE_NAME);
 #endif
 
