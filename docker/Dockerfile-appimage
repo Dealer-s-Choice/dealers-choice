@@ -17,6 +17,8 @@ RUN sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
 # Build dependencies for build-appimage.sh. Kept in sync with the package list
 # the script needs (meson/ninja toolchain, SDL2 stack, libsodium, plus the
 # AppImage-bundling tools patchelf/zsync and xvfb for the headless test step).
+# `licenses` has the license texts that the AppImage includes. The arm64 base
+# image does not come with it.
 RUN pacman -Syu --noconfirm --needed \
       base-devel \
       git \
@@ -28,6 +30,7 @@ RUN pacman -Syu --noconfirm --needed \
       sdl2_image \
       sdl2_ttf \
       libsodium \
+      licenses \
       patchelf \
       wget \
       xorg-server-xvfb \
