@@ -185,6 +185,10 @@ void format_status(char *out, size_t out_size, int status, const char *nick, uin
     // TRANSLATORS: The "bring-in" is the forced first bet in stud poker.
     snprintf(out, out_size, _("%s brings in for %u"), nick, (unsigned)amount);
     break;
+  case STATUS_ANTED:
+    // TRANSLATORS: The "ante" is what each player pays before a hand starts.
+    snprintf(out, out_size, _("%s antes %u"), nick, (unsigned)amount);
+    break;
   case STATUS_OUT_OF_CARDS:
     snprintf(out, out_size, _("%s ran out of cards"), nick);
     break;

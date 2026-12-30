@@ -42,7 +42,7 @@
 
 void game_five_card_draw(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck *deck,
                          const GameChoice_t *choice) {
-  server_handle_ante(args->game_state, args->config->ante);
+  server_handle_ante(args);
 
   Player_t *turn = *args->starting_turn;
   do {
@@ -164,7 +164,7 @@ static Player_t *stud_find_best_upcard_player(const ArgsBroadcastGameState_t *ar
 void game_stud(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck *deck,
                const GameChoice_t *choice) {
   Player_t *turn;
-  server_handle_ante(args->game_state, args->config->ante);
+  server_handle_ante(args);
 
   RoundResults results = {0};
   bool first_round = true;
@@ -241,7 +241,7 @@ static void deal_community_cards(ArgsBroadcastGameState_t *args, Player_t *playe
 void game_texas_holdem(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck *deck,
                        const GameChoice_t *choice) {
   (void)choice;
-  server_handle_ante(args->game_state, args->config->ante);
+  server_handle_ante(args);
 
   RoundResults results = {0};
 
@@ -268,7 +268,7 @@ done:
 void game_omaha(ArgsBroadcastGameState_t *args, Player_t *players_array, DH_Deck *deck,
                 const GameChoice_t *choice) {
   (void)choice;
-  server_handle_ante(args->game_state, args->config->ante);
+  server_handle_ante(args);
 
   RoundResults results = {0};
 
@@ -323,7 +323,7 @@ void game_seven_card_no_peek(ArgsBroadcastGameState_t *args, Player_t *players_a
                              const GameChoice_t *choice) {
   (void)deck;
   (void)choice;
-  server_handle_ante(args->game_state, args->config->ante);
+  server_handle_ante(args);
 
   RoundResults results = {0};
   memset(args->no_peek_n_flipped, 0, sizeof(args->no_peek_n_flipped));

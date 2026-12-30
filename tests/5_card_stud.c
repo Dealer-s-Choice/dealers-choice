@@ -10,6 +10,9 @@ assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_
 // Initial deal + game-type broadcast + bring-in status msg + bring-in game state + first turn-id
 #include "01_recv_game_state_5x.c"
 
+// Each player's ante
+#include "01_recv_game_state_3x.c"
+
 for (int n_rounds = 0; n_rounds < game_choices[FIVE_CARD_STUD].n_betting_rounds; n_rounds++) {
   fprintf(stderr, "\n -#- game: %d -#- n_rounds: %d\n", game, n_rounds);
 

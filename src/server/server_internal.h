@@ -77,7 +77,7 @@ void broadcast_game_type(const ArgsBroadcastGameState_t *args);
 uint8_t count_active_clients(const bool *slot_taken);
 
 /* Betting engine + showdown (server.c), called by the game variants (variants.c). */
-void server_handle_ante(GameState_t *game_state, const uint32_t amount);
+void server_handle_ante(ArgsBroadcastGameState_t *args);
 void handle_sort_hand(POKEVAL_Hand_9 *real_hand, const bool is_lowball, const bool deuces_wild);
 ELoop_t handle_draw(ArgsBroadcastGameState_t *args, tcpme_socket_t sock, const int8_t id,
                     DH_Deck *deck);

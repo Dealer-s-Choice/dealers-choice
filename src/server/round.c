@@ -71,15 +71,20 @@ static void server_handle_call(GameState_t *game_state, uint32_t *total_paid, co
   game_state->pot += owed;
 }
 
-void server_handle_ante(GameState_t *game_state, const uint32_t amount) {
+void server_handle_ante(ArgsBroadcastGameState_t *args) {
+  const uint32_t amount = args->config->ante;
+  if (amount == 0)
+    return;
+
   /* By index, not around the table from the dealer: a dealer who left after
    * choosing the game is never reached again, so that walk would not end. */
   for (int i = 0; i < MAX_PLAYERS; i++) {
-    Player_t *p = &game_state->player[i];
+    Player_t *p = &args->game_state->player[i];
     if (!p->in || !p->is_connected)
       continue;
     p->coins -= amount;
-    game_state->pot += amount;
+    args->game_state->pot += amount;
+    broadcast_status(args, STATUS_ANTED, p->nick, amount, 0);
   }
 }
 

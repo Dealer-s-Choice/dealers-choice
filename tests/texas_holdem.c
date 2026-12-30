@@ -11,6 +11,9 @@ assert(send_game_select(socket_context[*dealer_id].sock, game_choices[TEXAS_HOLD
 /* Receive initial 2-card hole card deal */
 #include "01_recv_game_state_3x.c"
 
+// Each player's ante
+#include "01_recv_game_state_3x.c"
+
 int8_t *turn_id = &client_state[0].turn_id;
 
 /* Pre-flop betting */

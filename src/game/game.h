@@ -68,6 +68,7 @@ typedef enum {
   STATUS_KICKED = 6,
   STATUS_BANNED = 7,
   STATUS_MADE_ROOM = 8,
+  STATUS_ANTED = 9, // amount
 } EStatus_t;
 
 /* Write the sentence for a status: in the player's language in the client, and in

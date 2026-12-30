@@ -23,6 +23,9 @@ assert(send_game_select(socket_context[*dealer_id].sock, game_choices[FIVE_CARD_
 
 #include "01_recv_game_state_4x.c"
 
+// Each player's ante
+#include "01_recv_game_state_3x.c"
+
 int8_t *turn_id = &client_state[0].turn_id;
 
 const int expected_bet_turn[3] = {1, 2, 0};

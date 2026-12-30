@@ -88,6 +88,12 @@ msgstr "%s выигрывает %u (%s)"
 msgid "%s brings in for %u"
 msgstr "%s вносит бринг-ин: %u"
 
+#. TRANSLATORS: The "ante" is what each player pays before a hand starts.
+#: src/game/game.c:190
+#, c-format
+msgid "%s antes %u"
+msgstr "%s ставит анте: %u"
+
 #: src/game/game.c:189
 #, c-format
 msgid "%s ran out of cards"
