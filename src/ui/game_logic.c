@@ -1209,12 +1209,12 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                           font->fonts[FONT_CARD], my_id, client_state.deuces_wild);
       layout_cards(card_context, players_array, seat_pos);
 
-      /* Dim the local player's own hole cards (private to opponents), but only in
+      /* Put a strip on the local player's own hole cards (private to opponents), but only in
        * stud-type variants where the player also has face-up cards -- i.e. a mix
        * of their own public and private cards, where marking the private ones is
        * informative. In hold'em/Omaha the only public cards are community cards
        * (not the player's), and in draw every card is private, so there all of
-       * the player's cards are private and dimming them conveys nothing (#64). */
+       * the player's cards are private and marking them conveys nothing (#64). */
       if (client_state.game_choice && my_id >= 0 && my_id < MAX_PLAYERS) {
         const CardSlotType_t *slot = client_state.game_choice->card_slot;
         bool has_own_face_up = false;

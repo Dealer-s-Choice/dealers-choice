@@ -51,7 +51,7 @@
   * bugfix: client could not join a server that has two addresses if the first
     one did not answer
   * Windows, AppImage: include the licenses of the bundled libraries
-  + In stud and Hold'em, your own hidden (hole) cards show a strip of the card
+  + In stud games, your own hidden (hole) cards show a strip of the card
     back so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,
     and even before your turn
