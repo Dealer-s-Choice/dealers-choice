@@ -829,6 +829,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       prev_connected[i] = game_state->player[i].is_connected;
       prev_in[i] = game_state->player[i].in;
     }
+    const GameChoice_t *prev_game_choice = client_state.game_choice;
+    const bool prev_deuces_wild = client_state.deuces_wild;
 
     ERecvStatus_t recv_status = recv_game_state(socket_context, game_state, &client_state, my_id);
     // printf("%d\n", __LINE__);
@@ -852,8 +854,10 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         was_in[i] = game_state->player[i].in;
       }
       /* Only rebuild the card widgets when something they depend on changed
-       * (hands, seating, or fold-state); bet/turn/pot/coin updates don't. */
-      bool cards_dirty = false;
+       * (the game, hands, seating, or fold-state); bet/turn/pot/coin updates don't.
+       * The game counts because the server names it after sending the first cards. */
+      bool cards_dirty = client_state.game_choice != prev_game_choice ||
+                         client_state.deuces_wild != prev_deuces_wild;
       for (int i = 0; i < MAX_PLAYERS; i++) {
         if (game_state->player[i].is_connected != prev_connected[i] ||
             game_state->player[i].in != prev_in[i] ||

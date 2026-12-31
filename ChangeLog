@@ -43,6 +43,8 @@
   * bugfix: action buttons, game names, server messages and other labels stayed
     in English in other languages
   * bugfix: a folded player's shading could cover cards on the table
+  * bugfix: at the start of a hand, the spaces for the shared cards could be in
+    the wrong place, and the icons on your hidden cards missing
   * Windows, AppImage: include the licenses of the bundled libraries
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see
