@@ -598,13 +598,53 @@ static void draw_still_parts(SDL_Renderer *r, StillPicture_t *pic, StillParts_t 
 
 /* Circle timer ------------------------------------------------------------- */
 
+/* A rounded silver ring, lit from the top left like draw_3d_border(). Both edges fade out,
+ * because SDL does not antialias shapes. */
+static void render_timer_ring(SDL_Renderer *renderer, SDL_Point center, float inner_r,
+                              float outer_r) {
+  enum { SEGMENTS = 64, BANDS = 5, ROWS = BANDS + 3 };
+  SDL_Vertex v[(SEGMENTS + 1) * ROWS];
+  int idx[SEGMENTS * (ROWS - 1) * 6];
+  int n = 0;
+  for (int i = 0; i <= SEGMENTS; i++) {
+    const float a = 2.0f * (float)M_PI * (float)i / SEGMENTS;
+    const float dx = cosf(a), dy = sinf(a);
+    const float facing = -(dx + dy) / 1.41421356f; /* 1 at the top left */
+    for (int row = 0; row < ROWS; row++) {
+      const float f = SDL_clamp((float)(row - 1) / BANDS, 0.0f, 1.0f); /* 0 inside, 1 outside */
+      const float slope = 2.0f * f - 1.0f;
+      const float light =
+          145.0f + 105.0f * facing * sinf(1.5f * slope) + 30.0f * (1.0f - slope * slope);
+      const Uint8 c = (Uint8)SDL_clamp(light, 45.0f, 250.0f);
+      float radius = inner_r + f * (outer_r - inner_r);
+      Uint8 alpha = 255;
+      if (row == 0 || row == ROWS - 1) {
+        radius += row == 0 ? -1.5f : 1.5f;
+        alpha = 0;
+      }
+      const int p = i * ROWS + row;
+      v[p] = (SDL_Vertex){.position = {(float)center.x + 0.5f + radius * dx,
+                                       (float)center.y + 0.5f + radius * dy},
+                          .color = {c, c, c, alpha}};
+      if (i > 0 && row > 0) {
+        const int quad[] = {p, p - 1, p - ROWS, p - 1, p - ROWS, p - ROWS - 1};
+        SDL_memcpy(idx + n, quad, sizeof(quad));
+        n += 6;
+      }
+    }
+  }
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+  SDL_RenderGeometry(renderer, NULL, v, (SEGMENTS + 1) * ROWS, idx, n);
+  SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+}
+
 /*
  * render_circle_timer - draw a 100px-diameter pie-style countdown circle.
  *
  * fill_ratio : 1.0 = full (just started, no fill), 0.0 = empty (all filled)
  *
  * The brown wedge grows clockwise from 12 o'clock as time elapses.
- * A 10px 3D border ring (light on top-left, dark on bottom-right) frames it.
+ * A 10px silver ring frames it.
  */
 static void render_circle_timer(SDL_Renderer *renderer, SDL_Point center, float fill_ratio,
                                 bool my_turn) {
@@ -613,28 +653,6 @@ static void render_circle_timer(SDL_Renderer *renderer, SDL_Point center, float 
   const int outer_r = g_layout_cfg.circle_timer_r; /* 50 */
   const int border = g_layout_cfg.timer_border;
   const int inner_r = outer_r - border; /* 40 */
-
-  /* --- 3D border ring ---------------------------------------------------- */
-  enum { SEGMENTS = 64 };
-  SDL_FPoint prev_in = {0}, prev_out = {0};
-  SDL_Color prev_color = {0};
-  for (int i = 0; i <= SEGMENTS; i++) {
-    const float a = 2.0f * (float)M_PI * (float)i / SEGMENTS;
-    const float dx = cosf(a), dy = sinf(a);
-    const SDL_FPoint in = {(float)cx + 0.5f + (float)inner_r * dx,
-                           (float)cy + 0.5f + (float)inner_r * dy};
-    const SDL_FPoint out = {(float)cx + 0.5f + (float)outer_r * dx,
-                            (float)cy + 0.5f + (float)outer_r * dy};
-    /* 3D shading: 255 (white) at the top left, 70 (dark gray) at the bottom right */
-    const float lit = (1.0f - (dx + dy) / 1.41421356f) * 0.5f;
-    const uint8_t c = (uint8_t)(70.0f + lit * 185.0f);
-    const SDL_Color color = {c, c, c, 255};
-    if (i > 0)
-      gfx_fill_quad(renderer, (SDL_FPoint[]){prev_in, prev_out, out, in}, prev_color, color);
-    prev_in = in;
-    prev_out = out;
-    prev_color = color;
-  }
 
   /* --- inner circle background ------------------------------------------- */
   SDL_Color tbg = DC_TIMER_BG;
@@ -646,6 +664,9 @@ static void render_circle_timer(SDL_Renderer *renderer, SDL_Point center, float 
   if (sweep > 0.001f)
     gfx_fill_wedge(renderer, cx, cy, inner_r, sweep,
                    my_turn ? DC_TIMER_ELAPSED : (SDL_Color){128, 0, 0, 255});
+
+  /* The ring goes last, because its inner edge fades out over the circle. */
+  render_timer_ring(renderer, center, (float)inner_r, (float)outer_r);
 }
 /* end circle timer --------------------------------------------------------- */
 
