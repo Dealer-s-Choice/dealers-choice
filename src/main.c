@@ -178,6 +178,9 @@ static void init_sdl_window(SdlContext_t *c, const char *title) {
 
   /* MUST be set BEFORE creating the renderer */
   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // nearest
+  /* Draw lines as thin shapes. SDL 2.32.10 otherwise leaves gaps in the card backs when
+   * the window is smaller than the logical size. */
+  SDL_SetHint(SDL_HINT_RENDER_LINE_METHOD, "3");
 
   c->renderer =
       SDL_CreateRenderer(c->window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);

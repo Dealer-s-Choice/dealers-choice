@@ -467,6 +467,22 @@ void gfx_fill_vgradient(SDL_Renderer *r, SDL_Rect rect, SDL_Color top, SDL_Color
   gfx_fill_quad(r, (SDL_FPoint[]){{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}}, top, bottom);
 }
 
+void gfx_draw_line(SDL_Renderer *r, int x1, int y1, int x2, int y2) {
+  SDL_Color color;
+  SDL_GetRenderDrawColor(r, &color.r, &color.g, &color.b, &color.a);
+  float scale = 1.0f;
+  SDL_RenderGetScale(r, &scale, NULL);
+  const float thick = scale < 1.0f ? 1.0f / scale : 1.0f;
+
+  const bool flat = abs(x2 - x1) >= abs(y2 - y1);
+  const bool swap = flat ? x1 > x2 : y1 > y2;
+  const SDL_FPoint a = {(float)(swap ? x2 : x1), (float)(swap ? y2 : y1)};
+  const SDL_FPoint b = {(float)(swap ? x1 : x2) + (flat ? 1.0f : 0.0f),
+                        (float)(swap ? y1 : y2) + (flat ? 0.0f : 1.0f)};
+  const float wx = flat ? 0.0f : thick, wy = flat ? thick : 0.0f;
+  gfx_fill_quad(r, (SDL_FPoint[]){a, {a.x + wx, a.y + wy}, {b.x + wx, b.y + wy}, b}, color, color);
+}
+
 void gfx_fill_ellipse(SDL_Renderer *r, int cx, int cy, int rx, int ry) {
   if (rx <= 0 || ry <= 0)
     return;

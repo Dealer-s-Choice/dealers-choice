@@ -202,10 +202,10 @@ static void draw_walker_legs(SDL_Renderer *renderer, const Walker_t *a, int left
 
     set_color(renderer, near_side ? a->coat : a->dark);
     for (int k = 0; k < 4; k++)
-      SDL_RenderDrawLine(renderer, hip + k - 1, ground - a->hip_h, knee + (k + 1) / 2,
-                         ground - a->knee_h - lift);
+      gfx_draw_line(renderer, hip + k - 1, ground - a->hip_h, knee + (k + 1) / 2,
+                    ground - a->knee_h - lift);
     for (int k = 0; k < 3; k++)
-      SDL_RenderDrawLine(renderer, knee + k, ground - a->knee_h - lift, foot + k, ground - lift);
+      gfx_draw_line(renderer, knee + k, ground - a->knee_h - lift, foot + k, ground - lift);
     set_color(renderer, near_side ? a->foot : a->dark);
     const SDL_Rect sole = {foot, ground - lift - 1, a->foot_len, 2};
     SDL_RenderFillRect(renderer, &sole);
@@ -278,29 +278,28 @@ static void draw_horse(SDL_Renderer *renderer, const SDL_Rect *card) {
              (SDL_Color){62, 142, 50, 255}, 11);
   SDL_SetRenderDrawColor(renderer, 40, 108, 34, 255);
   for (int x = 2; x < card->w; x += 7)
-    SDL_RenderDrawLine(renderer, card->x + x, card->y + card->h - 11, card->x + x + 1,
-                       card->y + card->h - 13);
+    gfx_draw_line(renderer, card->x + x, card->y + card->h - 11, card->x + x + 1,
+                  card->y + card->h - 13);
 
   /* Behind the body, so that the tail grows out of the rump. */
   const int sway = (int)(2.0f * sinf(t * 1.8f));
   set_color(renderer, hair);
   for (int k = 0; k < 4; k++) {
-    SDL_RenderDrawLine(renderer, left + 5 + k, ground - 24 + k / 2, left + 2 + k, ground - 17);
-    SDL_RenderDrawLine(renderer, left + 2 + k, ground - 17, left + 1 + k + sway, ground - 7);
+    gfx_draw_line(renderer, left + 5 + k, ground - 24 + k / 2, left + 2 + k, ground - 17);
+    gfx_draw_line(renderer, left + 2 + k, ground - 17, left + 1 + k + sway, ground - 7);
   }
 
   draw_walker(renderer, &horse, left, ground, t);
 
   set_color(renderer, hair);
   for (int k = 0; k < 4; k++) /* mane, then forelock */
-    SDL_RenderDrawLine(renderer, left + 34 + k, ground - 29 + k, left + 43 + k / 2,
-                       ground - 40 + k);
-  SDL_RenderDrawLine(renderer, left + 46, ground - 39, left + 48, ground - 36);
+    gfx_draw_line(renderer, left + 34 + k, ground - 29 + k, left + 43 + k / 2, ground - 40 + k);
+  gfx_draw_line(renderer, left + 46, ground - 39, left + 48, ground - 36);
   set_color(renderer, horse.coat); /* ears */
   SDL_RenderDrawLine(renderer, left + 44, ground - 39, left + 44, ground - 42);
   SDL_RenderDrawLine(renderer, left + 45, ground - 39, left + 45, ground - 41);
   SDL_SetRenderDrawColor(renderer, 240, 232, 220, 255); /* blaze */
-  SDL_RenderDrawLine(renderer, left + 51, ground - 34, left + 55, ground - 30);
+  gfx_draw_line(renderer, left + 51, ground - 34, left + 55, ground - 30);
   SDL_SetRenderDrawColor(renderer, 12, 8, 6, 255);
   const SDL_Rect eye = {left + 48, ground - 35, 2, 2};
   SDL_RenderFillRect(renderer, &eye);
@@ -337,7 +336,7 @@ static void draw_cynodont(SDL_Renderer *renderer, const SDL_Rect *card) {
   SDL_SetRenderDrawColor(renderer, 70, 104, 44, 255);
   for (int x = 3; x < card->w; x += 13) /* ferns */
     for (int k = -3; k <= 3; k++)
-      SDL_RenderDrawLine(renderer, card->x + x, ground - 4, card->x + x + k, ground - 9 + abs(k));
+      gfx_draw_line(renderer, card->x + x, ground - 4, card->x + x + k, ground - 9 + abs(k));
 
   draw_walker(renderer, &cynodont, left, ground, t);
 
@@ -491,7 +490,7 @@ static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
       SDL_SetRenderDrawColor(renderer, 34, (Uint8)(120 + k * 3), 62, 255);
       SDL_RenderDrawLine(renderer, x, gravel - k, x + 1, gravel - k);
       if (k % 4 == 2) /* a leaf, left and right in turn */
-        SDL_RenderDrawLine(renderer, x, gravel - k, x + (k % 8 == 2 ? -3 : 4), gravel - k - 1);
+        gfx_draw_line(renderer, x, gravel - k, x + (k % 8 == 2 ? -3 : 4), gravel - k - 1);
     }
   }
 
@@ -860,7 +859,7 @@ void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect) {
       int y1 = top + (x < 0 ? -x : 0);
       int x2 = left + (x + h <= w ? x + h : w);
       int y2 = top + (x + h <= w ? h : h - (x + h - w));
-      SDL_RenderDrawLine(renderer, x1, y1, x2, y2);
+      gfx_draw_line(renderer, x1, y1, x2, y2);
     }
     break;
   }
@@ -880,7 +879,7 @@ void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect) {
       int y1 = top + (x < 0 ? -x : 0);
       int x2 = left + (x + h <= w ? x + h : w);
       int y2 = top + (x + h <= w ? h : h - (x + h - w));
-      SDL_RenderDrawLine(renderer, x1, y1, x2, y2);
+      gfx_draw_line(renderer, x1, y1, x2, y2);
     }
     // Diagonal lines: top-right to bottom-left
     for (int x = 0; x <= w + h; x += spacing) {
@@ -888,7 +887,7 @@ void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect) {
       int y1 = top + (x <= w ? 0 : x - w);
       int x2 = left + (x - h >= 0 ? x - h : 0);
       int y2 = top + (x - h >= 0 ? h : x);
-      SDL_RenderDrawLine(renderer, x1, y1, x2, y2);
+      gfx_draw_line(renderer, x1, y1, x2, y2);
     }
     break;
   }

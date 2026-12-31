@@ -154,6 +154,11 @@ void gfx_fill_wedge(SDL_Renderer *r, int cx, int cy, int radius, float sweep, SD
 /* Fill rect, going from the color `top` to the color `bottom`. */
 void gfx_fill_vgradient(SDL_Renderer *r, SDL_Rect rect, SDL_Color top, SDL_Color bottom);
 
+/* A line in the current draw color, at least one pixel of the window wide. Use this in
+ * place of SDL_RenderDrawLine for a line that is neither horizontal nor vertical: in a
+ * window smaller than the logical size, SDL leaves out parts of those. */
+void gfx_draw_line(SDL_Renderer *r, int x1, int y1, int x2, int y2);
+
 /* Filled ellipse centered at (cx, cy), in the current draw color and blend mode. */
 void gfx_fill_ellipse(SDL_Renderer *r, int cx, int cy, int rx, int ry);
 
