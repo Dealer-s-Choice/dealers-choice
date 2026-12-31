@@ -180,7 +180,7 @@ static void connect_attempt_release(ConnectAttempt_t *ca) {
 
 static int connect_thread_fn(void *data) {
   ConnectAttempt_t *ca = data;
-  ca->sock = tcpme_connect(ca->host_str, ca->port);
+  ca->sock = tcpme_connect_timeout(ca->host_str, ca->port, CONNECT_TIMEOUT_MS);
   if (tcpme_socket_valid(ca->sock))
     tcpme_set_timeout(ca->sock, SOCKET_IO_TIMEOUT_MS);
   SDL_AtomicSet(&ca->done, 1);
@@ -263,11 +263,13 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
   SocketContext_t socket_context = {.sock = TCPME_INVALID_SOCKET};
   *reason = CLOSE_REASON_NONE;
 
-  // tcpme_connect blocks for the OS TCP timeout on unreachable hosts.
+  // Looking up the host name has no time limit, and connecting can take seconds.
   // Run each attempt on a background thread; heap-allocate the state so we
   // can safely SDL_DetachThread (rather than WaitThread) on cancel/timeout.
   // Per-attempt timeout keeps the counter advancing on slow/unreachable hosts.
-  static const Uint32 ATTEMPT_TIMEOUT_MS = 5000;
+  // It leaves time for a host's second address when the first does not answer.
+  static const Uint32 ATTEMPT_TIMEOUT_MS = 2 * CONNECT_TIMEOUT_MS;
+  static const Uint32 RETRY_INTERVAL_MS = 5000;
 
   ButtonWidget_t *btn_cancel = NULL;
   TextWidget_t *status_tw = NULL;
@@ -312,7 +314,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
     SDL_Thread *thread = SDL_CreateThread(connect_thread_fn, "tcp_connect", ca);
     if (!thread) {
       // Fallback: blocking connect with no event handling this attempt
-      ca->sock = tcpme_connect(host_str, port);
+      ca->sock = tcpme_connect_timeout(host_str, port, CONNECT_TIMEOUT_MS);
       if (tcpme_socket_valid(ca->sock))
         tcpme_set_timeout(ca->sock, SOCKET_IO_TIMEOUT_MS);
       SDL_AtomicSet(&ca->done, 1);
@@ -378,12 +380,11 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       dc_log(DC_LOG_ERROR, "Attempt %d: Failed to connect to server: %s", attempts + 1,
               tcpme_get_error());
 
-    // Wait out the remainder of ATTEMPT_TIMEOUT_MS so each attempt cycle
-    // takes the full 5 seconds even when the connect fails immediately
-    // (e.g. ECONNREFUSED). Skip on last attempt.
+    // Wait out the remainder of RETRY_INTERVAL_MS, for a connect that fails
+    // immediately (e.g. ECONNREFUSED). Skip on last attempt.
     if (attempts < (uint8_t)(player_config->connect_attempts - 1)) {
       Uint32 elapsed = SDL_GetTicks() - attempt_start;
-      Uint32 wait_ms = elapsed < ATTEMPT_TIMEOUT_MS ? ATTEMPT_TIMEOUT_MS - elapsed : 0;
+      Uint32 wait_ms = elapsed < RETRY_INTERVAL_MS ? RETRY_INTERVAL_MS - elapsed : 0;
       Uint32 start = SDL_GetTicks();
       while (SDL_GetTicks() - start < wait_ms && !cancelled && !sdl_quit) {
         SDL_Event e;

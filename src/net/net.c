@@ -803,7 +803,7 @@ bool open_session(tcpme_socket_t sock, uint8_t flags, unsigned char token[RECONN
 
 bool bot_connect(const char *host_str, uint16_t port, const char *nick,
                  unsigned char token[RECONNECT_TOKEN_LEN], SocketContext_t *out) {
-  tcpme_socket_t sock = tcpme_connect(host_str, port);
+  tcpme_socket_t sock = tcpme_connect_timeout(host_str, port, CONNECT_TIMEOUT_MS);
   if (!tcpme_socket_valid(sock)) {
     dc_log(DC_LOG_ERROR, "Failed to connect: %s", tcpme_get_error());
     return false;

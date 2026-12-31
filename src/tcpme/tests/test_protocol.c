@@ -115,9 +115,9 @@ typedef struct {
 static TC_THREAD_FN client_thread(void *varg) {
   ClientArg_t *ca = varg;
 
-  tcpme_socket_t sock = tcpme_connect("127.0.0.1", ca->port);
+  tcpme_socket_t sock = tcpme_connect_timeout("127.0.0.1", ca->port, CLIENT_IO_TIMEOUT_MS);
   if (!tcpme_socket_valid(sock))
-    sock = tcpme_connect("::1", ca->port);
+    sock = tcpme_connect_timeout("::1", ca->port, CLIENT_IO_TIMEOUT_MS);
   if (!tcpme_socket_valid(sock)) {
     fprintf(stderr, "client %d: connect failed: %s\n", ca->id, tcpme_get_error());
     ca->error = 1;
