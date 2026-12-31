@@ -44,6 +44,8 @@ typedef struct {
   SDL_Renderer *renderer;
 
   SDL_Color bg_color;
+
+  bool still; /* set this to stop the movement */
 } Indicator_t;
 /*
 ChatGPT:

@@ -455,7 +455,7 @@ static void draw_dash_divider(SDL_Renderer *r, SDL_Rect d) {
 }
 
 /* The parts of the screen that mostly stay the same: the table, the coins lying on
- * it, the panels, and the card backs that do not move. draw_still_table() and
+ * it, the panels, and the card backs and indicators that do not move. draw_still_table() and
  * draw_still_panels() must use nothing else that can change, because comparing two
  * of these is how draw_still_parts() knows that its picture is out of date.
  * Always clear it with memset(), so that the padding compares equal too. */
@@ -469,6 +469,7 @@ typedef struct {
   SDL_Rect nameplate[MAX_PLAYERS];
   SDL_Rect open_seat[MAX_PLAYERS];
   SDL_Rect indicator_box;
+  Indicator_t *indicator[2]; /* NULL if it moves or is not shown */
   SDL_Rect msg_panel;
   SDL_Rect card_back[MAX_PLAYERS * MAX_HAND_SIZE];
   int n_card_backs;
@@ -506,6 +507,9 @@ static void draw_still_panels(SDL_Renderer *r, const StillParts_t *parts) {
   if (parts->indicator_box.w > 0) {
     draw_dash_background(r, parts->indicator_box);
     draw_3d_border(r, parts->indicator_box, 10);
+    for (int i = 0; i < 2; i++)
+      if (parts->indicator[i])
+        ui_widget_render(&parts->indicator[i]->base);
   }
 
   draw_3d_border(r, parts->msg_panel, 10);
@@ -818,7 +822,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                                      SDL_Texture **coin_textures, size_t n_coin_images) {
   /* SDL's software renderer draws a moving back again for every card in every frame. In
    * 7-card no peek that took the Fil-C build from 38% of a processor core to 69%. */
-  card_widget_select_back_for_game(renderer_is_software(g_sdl_context->renderer));
+  const bool software = renderer_is_software(g_sdl_context->renderer);
+  card_widget_select_back_for_game(software);
 
   ClientState_t client_state = {0};
 
@@ -908,6 +913,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   Indicator_t *indicator_deuces_wild = create_indicator_colored(
       _("Deuces Wild"), font->fonts[FONT_BOLD], DC_INDICATOR_WILD_BG, DC_INDICATOR_WILD_FG);
   ui_register(&registry, &indicator_deuces_wild->base);
+  indicator_deuces_wild->still = software;
   indicator_deuces_wild->base.enabled = false; /* drawn by the dashboard, not ui_render_all */
 
   Indicator_t *indicator_game_name = NULL;
@@ -1342,6 +1348,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
           create_indicator_colored(_(client_state.game_choice->str), font->fonts[FONT_BOLD],
                                    DC_INDICATOR_GAME_BG, DC_INDICATOR_GAME_FG);
       ui_register(&registry, &indicator_game_name->base);
+      indicator_game_name->still = software;
       indicator_game_name->base.enabled = false; /* drawn by the dashboard */
     }
 
@@ -1459,6 +1466,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         inds[k]->base.rect.w = cell_w - 2 * icp;
         ui_widget_place(&inds[k]->base, sx + icp,
                         sy + k * cell_h + (cell_h - inds[k]->base.rect.h) / 2);
+        if (inds[k]->still)
+          still.indicator[k] = inds[k];
       }
     }
 
@@ -1560,7 +1569,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       ui_widget_render(&opener_tag->base);
     }
 
-    if (indicator_game_name) {
+    if (indicator_game_name && !software) {
       ui_widget_render(&indicator_game_name->base);
       if (client_state.deuces_wild)
         ui_widget_render(&indicator_deuces_wild->base);

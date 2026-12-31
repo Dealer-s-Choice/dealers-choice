@@ -44,7 +44,7 @@
     in English in other languages
   * bugfix: a folded player's shading could cover cards on the table
   * Use much less CPU at the table when there is no hardware renderer; the card
-    backs do not move then
+    backs and the game name do not move then
   * bugfix: the pattern on some card backs was cut off in a small window
   * bugfix: at the start of a hand, the spaces for the shared cards could be in
     the wrong place, and the marks on your hidden cards missing

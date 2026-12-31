@@ -66,7 +66,7 @@ static void indicator_render(UIWidget_t *w) {
   const float ry = (float)w->rect.h / 2, rx = (float)w->rect.w / 2;
   const float cx = (float)w->rect.x + rx, cy = (float)w->rect.y + ry;
   const float straight = rx - ry; /* half the length between the round ends */
-  const float t = (float)SDL_GetTicks() * 0.001f;
+  const float t = ind->still ? 0 : (float)SDL_GetTicks() * 0.001f;
 
   SDL_Vertex v[COLS * ROWS];
   int idx[(COLS - 1) * (ROWS - 1) * 6];
