@@ -76,8 +76,10 @@ static int selected_card_back = -1;
  * card_widget_render which calls it. */
 static void draw_private_shade(SDL_Renderer *renderer, CardWidget_t *cw);
 
-void card_widget_select_back_for_game(void) {
-  selected_card_back = pcg32_boundedrand_r(&rng, ARRAY_SIZE(card_back_styles));
+void card_widget_select_back_for_game(bool still_only) {
+  do
+    selected_card_back = pcg32_boundedrand_r(&rng, ARRAY_SIZE(card_back_styles));
+  while (still_only && card_widget_back_moves());
 }
 
 bool card_widget_select_back(int index) {

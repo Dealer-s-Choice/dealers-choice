@@ -795,7 +795,9 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                                      SdlContext_t *sdl_context, const Font_t *font,
                                      SoundContext_t *sound_context,
                                      SDL_Texture **coin_textures, size_t n_coin_images) {
-  card_widget_select_back_for_game();
+  /* SDL's software renderer draws a moving back again for every card in every frame. In
+   * 7-card no peek that took the Fil-C build from 38% of a processor core to 69%. */
+  card_widget_select_back_for_game(renderer_is_software(g_sdl_context->renderer));
 
   ClientState_t client_state = {0};
 
