@@ -259,8 +259,9 @@ typedef struct {
   SDL_Point end;
   uint32_t start_time;
   uint32_t duration; // in milliseconds
+  uint32_t land_time; // when the last coin of the same payment has landed
+  int peak; // how high the coin is thrown, in pixels
   double end_angle;
-  int coin; // its place in the pile
   bool active;
 } CoinAnimation_t;
 
@@ -298,21 +299,25 @@ static void render_coin_animation(SDL_Renderer *renderer, CoinAnimation_t *anim)
     return;
   }
 
-  uint32_t now = SDL_GetTicks();
-  float progress = (now - anim->start_time) / (float)anim->duration;
-
-  if (progress >= 1.0f) {
-    progress = 1.0f;
+  const uint32_t now = SDL_GetTicks();
+  /* A coin that has landed waits here for the others, so that the pile is drawn
+   * again once for the whole payment and not once for each coin. */
+  if (SDL_TICKS_PASSED(now, anim->land_time))
     anim->active = false;
-  }
+  else if (!SDL_TICKS_PASSED(now, anim->start_time))
+    return;
+
+  const float progress = SDL_min((now - anim->start_time) / (float)anim->duration, 1.0f);
 
   float fx = anim->start.x + (anim->end.x - anim->start.x) * progress;
   float fy = anim->start.y + (anim->end.y - anim->start.y) * progress;
 
-  SDL_Rect dst = {.x = (int)fx, .y = (int)fy, .w = coin_px, .h = coin_px};
+  /* Up and down again along a parabola; the shadow stays on the table. */
+  const int height = (int)(anim->peak * 4.0f * progress * (1.0f - progress));
+  SDL_Rect dst = {.x = (int)fx, .y = (int)fy - height, .w = coin_px, .h = coin_px};
 
   draw_coin(renderer, anim->texture, &dst, anim->end_angle + (progress - 1.0f) * 720.0,
-            (int)(40 * (1.0f - progress)));
+            height);
 }
 
 enum {
@@ -960,8 +965,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   uint8_t coins = 0;
   /* Half the minimum bet, so that a small ante or bring-in adds a coin too. */
   const uint32_t pot_per_coin = SDL_max(game_settings->bet_amounts[0] / 2, 1);
-  /* One per seat: the antes arrive almost together, and each needs its own flight. */
-  CoinAnimation_t coin_anim[MAX_PLAYERS] = {0};
+  CoinAnimation_t coin_anim[MAX_POT_COINS] = {0}; /* the flight of each coin in the pile */
   bool prev_winner_declared = game_state->winner_declared;
 
   for (int i = 0; i < SIZEOF_STATUS_MSGS; i++) {
@@ -1270,13 +1274,12 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         SDL_PointInRect(&mouse_pos, &game_btn_add_bot->base.rect);
     game_btn_quit->base.hovered = SDL_PointInRect(&mouse_pos, &game_btn_quit->base.rect);
 
-    bool new_coin = false;
-
     if (prev_winner_declared != game_state->winner_declared) {
       coins = 0;
       memset(coin_anim, 0, sizeof coin_anim);
     }
     prev_winner_declared = game_state->winner_declared;
+    const int old_coins = coins;
 
     /* All at once: the next frame may have another player's ante. */
     while (game_state->pot > coins * pot_per_coin && coins < MAX_POT_COINS) {
@@ -1297,38 +1300,47 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       }
       coin_in_pot[coins].angle = pcg32_boundedrand_r(&rng, 360);
       coins++;
-      new_coin = true;
     }
 
     /* Keep last_bettor_id current: update it whenever we can see whose coins
      * decreased (i.e. on the first frame after a new game state arrives).
      * prev_coins is stale on subsequent frames so the scan is a no-op there,
      * leaving last_bettor_id pointing at the right player. */
+    uint32_t paid = 0;
     for (int i = 0; i < MAX_PLAYERS; i++) {
       if (game_state->player[i].is_connected && game_state->player[i].coins < prev_coins[i]) {
         last_bettor_id = i;
+        paid = (uint32_t)(prev_coins[i] - game_state->player[i].coins);
         break;
       }
     }
 
-    if (new_coin) {
+    if (coins > old_coins) {
       // FIRST: compute rects
       layout_coins(coin_in_pot, &g_layout.table_center, g_layout.pot_radius, coins);
 
-      int last = coins - 1;
-
-      // NOW rect is valid
-      coin_anim[last_bettor_id] = (CoinAnimation_t){
-          .texture = coin_tex_front,
-          .start = (SDL_Point){seat_pos[last_bettor_id].x, seat_pos[last_bettor_id].y},
-          .end = (SDL_Point){coin_in_pot[last].rect.x, coin_in_pot[last].rect.y},
-          .start_time = SDL_GetTicks(),
-          .duration = 300,
-          .end_angle = coin_in_pot[last].angle,
-          .coin = last,
-          .active = true,
-      };
-      new_coin = false;
+      /* The coins just paid fly in one after another. Any others were in the pot
+       * before, for example when joining during a hand, and are only placed. */
+      const int n_paid = (int)SDL_min((paid + pot_per_coin - 1) / pot_per_coin, MAX_POT_COINS);
+      const int n_flying = SDL_clamp(n_paid, 1, coins - old_coins);
+      const uint32_t flight_ms = 450;
+      const uint32_t gap_ms = SDL_min(60, 600 / (uint32_t)n_flying);
+      const uint32_t now = SDL_GetTicks();
+      for (int i = 0; i < n_flying; i++) {
+        const int c = coins - n_flying + i;
+        // NOW rect is valid
+        coin_anim[c] = (CoinAnimation_t){
+            .texture = coin_tex_front,
+            .start = (SDL_Point){seat_pos[last_bettor_id].x, seat_pos[last_bettor_id].y},
+            .end = (SDL_Point){coin_in_pot[c].rect.x, coin_in_pot[c].rect.y},
+            .start_time = now + (uint32_t)i * gap_ms,
+            .duration = flight_ms,
+            .land_time = now + (uint32_t)(n_flying - 1) * gap_ms + flight_ms,
+            .peak = 40 + (int)pcg32_boundedrand_r(&rng, 120),
+            .end_angle = coin_in_pot[c].angle,
+            .active = true,
+        };
+      }
     }
 
     /* The still parts are collected first and drawn below, all together. */
@@ -1337,9 +1349,9 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     still.msg_panel = g_layout.msg_panel;
     still.coins = coins;
     memcpy(still.pile, coin_in_pot, sizeof still.pile);
-    for (int i = 0; i < MAX_PLAYERS; i++)
+    for (int i = 0; i < coins; i++)
       if (coin_anim[i].active) {
-        still.in_flight[coin_anim[i].coin] = true;
+        still.in_flight[i] = true;
         still.any_in_flight = true;
       }
 
@@ -1541,7 +1553,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     draw_still_parts(sdl_context->renderer, &still_picture, &still, vignette_tex, coin_tex_front);
     if (still.any_in_flight) {
-      for (int i = 0; i < MAX_PLAYERS; i++)
+      for (int i = 0; i < coins; i++)
         render_coin_animation(sdl_context->renderer, &coin_anim[i]);
       draw_still_panels(sdl_context->renderer, &still);
     }

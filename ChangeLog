@@ -26,7 +26,7 @@
   + A key to turn the sound off and on during a game (default "m")
   + Show each player's ante in the message window, with a coin that comes from
     that player
-  + Coins in the pot pile up on each other
+  + The coins a player pays fly to the pot one after another, and pile up there
   + An experimental archive for Linux (x86_64), built with Fil-C, a compiler
     that adds safety checks
   * bugfix: the language chosen in the settings was ignored on systems with
