@@ -1612,8 +1612,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       } while (player_ptr != starting_turn);
     }
 
-    SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
-    SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, 120);
+    /* Darken the cards and nameplate of players who have folded. */
+    const uint8_t folded_alpha = 120;
     for (int8_t id = 0; id < MAX_PLAYERS; id++) {
       if (!game_state->player[id].is_connected || game_state->player[id].in)
         continue;
@@ -1628,10 +1628,13 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                               n_cards * (g_layout_cfg.card_w + g_layout_cfg.card_padding) -
                                   g_layout_cfg.card_padding,
                               g_layout_cfg.card_h};
+        /* Set for each player: draw_nameplate() turns blending off. */
+        SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0, folded_alpha);
         SDL_RenderFillRect(sdl_context->renderer, &card_area);
       }
       if (nameplate_rects[id].w > 0)
-        SDL_RenderFillRect(sdl_context->renderer, &nameplate_rects[id]);
+        draw_nameplate(sdl_context->renderer, nameplate_rects[id], folded_alpha);
     }
     SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
 
