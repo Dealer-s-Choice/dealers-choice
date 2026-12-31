@@ -46,12 +46,12 @@
   * Use much less CPU at the table when there is no hardware renderer
   * bugfix: the pattern on some card backs was cut off in a small window
   * bugfix: at the start of a hand, the spaces for the shared cards could be in
-    the wrong place, and the icons on your hidden cards missing
+    the wrong place, and the marks on your hidden cards missing
   * bugfix: client could not join a server that has two addresses if the first
     one did not answer
   * Windows, AppImage: include the licenses of the bundled libraries
-  + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
-    so you can tell which of your cards opponents cannot see
+  + In stud and Hold'em, your own hidden (hole) cards show a strip of the card
+    back so you can tell which of your cards opponents cannot see
   + In draw games you can pick discards with the mouse or number keys 1-5,
     and even before your turn
   + Build only the server, without SDL2, with -Dgui=false

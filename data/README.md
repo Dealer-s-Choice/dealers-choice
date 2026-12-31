@@ -53,7 +53,6 @@ License: [Pexels License](https://www.pexels.com/license/) (free to use)
 ### Created by Dealer's Choice contributors
 
 * dealers-choice_logo.png
-* eye-off.svg
 * suits/club.svg, suits/diamond.svg, suits/heart.svg, suits/spade.svg
 
 
