@@ -72,9 +72,15 @@ static CardBackStyle_t card_back_styles[] = {
 
 static int selected_card_back = -1;
 
-/* Forward decl: private-card "hidden" badge (#64), defined after
- * card_widget_render which calls it. */
-static void draw_private_shade(SDL_Renderer *renderer, CardWidget_t *cw);
+/* The only part of a card back to draw, or NULL for all of it. */
+static const SDL_Rect *visible_part = NULL;
+
+static void clip_to_card(SDL_Renderer *renderer, const SDL_Rect *card) {
+  SDL_Rect clip = *card;
+  if (visible_part)
+    SDL_IntersectRect(card, visible_part, &clip);
+  SDL_RenderSetClipRect(renderer, &clip);
+}
 
 void card_widget_select_back_for_game(bool still_only) {
   do
@@ -275,7 +281,7 @@ static void draw_horse(SDL_Renderer *renderer, const SDL_Rect *card) {
   const int left = walk_position(card, 60, t, 14.0f);
   const int ground = card->y + card->h - 5;
 
-  SDL_RenderSetClipRect(renderer, card);
+  clip_to_card(renderer, card);
   draw_scene(renderer, card, (SDL_Color){96, 166, 226, 255}, (SDL_Color){196, 226, 240, 255},
              (SDL_Color){62, 142, 50, 255}, 11);
   SDL_SetRenderDrawColor(renderer, 40, 108, 34, 255);
@@ -306,7 +312,7 @@ static void draw_horse(SDL_Renderer *renderer, const SDL_Rect *card) {
   const SDL_Rect eye = {left + 48, ground - 35, 2, 2};
   SDL_RenderFillRect(renderer, &eye);
   draw_dot(renderer, left + 56, ground - 27); /* nostril */
-  SDL_RenderSetClipRect(renderer, NULL);
+  SDL_RenderSetClipRect(renderer, visible_part);
 }
 
 /* A small, furry relative of the first mammals, with low, bent legs. */
@@ -332,7 +338,7 @@ static void draw_cynodont(SDL_Renderer *renderer, const SDL_Rect *card) {
   const int left = walk_position(card, 60, t, 12.0f);
   const int ground = card->y + card->h - 5;
 
-  SDL_RenderSetClipRect(renderer, card);
+  clip_to_card(renderer, card);
   draw_scene(renderer, card, (SDL_Color){236, 150, 84, 255}, (SDL_Color){250, 214, 150, 255},
              (SDL_Color){162, 96, 52, 255}, 9);
   SDL_SetRenderDrawColor(renderer, 70, 104, 44, 255);
@@ -353,7 +359,7 @@ static void draw_cynodont(SDL_Renderer *renderer, const SDL_Rect *card) {
   SDL_RenderDrawLine(renderer, left + 52, ground - 13, left + 59, ground - 13);
   SDL_SetRenderDrawColor(renderer, 255, 250, 235, 255); /* canine tooth */
   SDL_RenderDrawLine(renderer, left + 56, ground - 12, left + 56, ground - 10);
-  SDL_RenderSetClipRect(renderer, NULL);
+  SDL_RenderSetClipRect(renderer, visible_part);
 }
 
 /* One character per pixel: g green, m dark green, l pale, t tan, d dark brown,
@@ -469,7 +475,7 @@ static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
   const float w = (float)card->w, h = (float)card->h;
   const int gravel = card->y + card->h - 7;
 
-  SDL_RenderSetClipRect(renderer, card);
+  clip_to_card(renderer, card);
   draw_scene(renderer, card, (SDL_Color){64, 178, 214, 255}, (SDL_Color){12, 62, 122, 255},
              (SDL_Color){196, 164, 110, 255}, 7);
   for (int x = 0; x < card->w; x++) {
@@ -521,7 +527,7 @@ static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
 
   SDL_SetRenderDrawColor(renderer, 16, 34, 52, 255);
   SDL_RenderDrawRect(renderer, card);
-  SDL_RenderSetClipRect(renderer, NULL);
+  SDL_RenderSetClipRect(renderer, visible_part);
 }
 
 /* The shade at a point of the card: an index into the colours. The patterns are
@@ -761,7 +767,7 @@ static void draw_sunset(SDL_Renderer *renderer, const SDL_Rect *card) {
   const SDL_Color cloud = mix_color(sky[n].cloud, sky[n + 1].cloud, part);
   const SDL_Color ground = {10, 12, 16, 255};
 
-  SDL_RenderSetClipRect(renderer, card);
+  clip_to_card(renderer, card);
   draw_scene(renderer, card, top, horizon, ground, 8);
   SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
 
@@ -816,7 +822,7 @@ static void draw_sunset(SDL_Renderer *renderer, const SDL_Rect *card) {
   SDL_RenderFillRect(renderer, &trunk);
   fill_ellipse(renderer, tree_x - 1, tree_y - 7, 5, 3);
   fill_ellipse(renderer, tree_x + 2, tree_y - 10, 4, 3);
-  SDL_RenderSetClipRect(renderer, NULL);
+  SDL_RenderSetClipRect(renderer, visible_part);
 }
 
 bool card_widget_back_moves(void) {
@@ -916,6 +922,22 @@ void card_widget_draw_back(SDL_Renderer *renderer, const SDL_Rect *card_rect) {
   }
 }
 
+/* A strip of the card back along the bottom of a card that only the local player can see
+ * (#64). It shows the middle of the back, where the pictures have their figures. */
+static void draw_hidden_strip(SDL_Renderer *renderer, const SDL_Rect *card, int height) {
+  const int top = card->y + card->h - height;
+  const SDL_Rect strip = {card->x, top, card->w, height};
+  const SDL_Rect back = {card->x, top + (height - card->h) / 2, card->w, card->h};
+  visible_part = &strip;
+  SDL_RenderSetClipRect(renderer, visible_part);
+  card_widget_draw_back(renderer, &back);
+  visible_part = NULL;
+  SDL_RenderSetClipRect(renderer, NULL);
+
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+  SDL_RenderDrawLine(renderer, card->x, top - 1, card->x + card->w - 1, top - 1);
+}
+
 static void card_widget_render(UIWidget_t *w) {
   CardWidget_t *cw = (CardWidget_t *)w;
   SDL_Renderer *renderer = g_sdl_context->renderer;
@@ -962,6 +984,10 @@ static void card_widget_render(UIWidget_t *w) {
   if (w->selected)
     mark_selected(renderer, &w->rect);
 
+  const int strip_h = cw->is_shaded ? w->rect.h / 5 : 0;
+  if (strip_h > 0)
+    draw_hidden_strip(renderer, &w->rect, strip_h);
+
   // Draw card border
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
   SDL_RenderDrawRect(renderer, &w->rect);
@@ -992,42 +1018,17 @@ static void card_widget_render(UIWidget_t *w) {
     pair_x = w->rect.x + min_left_margin;
     gap = 0;
   }
-  SDL_Rect face_rect = {pair_x, w->rect.y + (g_layout_cfg.card_h - entry.face_h) / 2, entry.face_w,
+  const int face_area_h = g_layout_cfg.card_h - strip_h;
+  SDL_Rect face_rect = {pair_x, w->rect.y + (face_area_h - entry.face_h) / 2, entry.face_w,
                         entry.face_h};
   SDL_Rect suit_rect = {pair_x + entry.face_w + gap,
-                        w->rect.y + (g_layout_cfg.card_h - suit_disp) / 2, suit_disp, suit_disp};
+                        w->rect.y + (face_area_h - suit_disp) / 2, suit_disp, suit_disp};
   SDL_RenderCopy(renderer, entry.face, NULL, &face_rect);
   if (cw->suit == DH_SUIT_HEARTS || cw->suit == DH_SUIT_DIAMONDS)
     SDL_SetTextureColorMod(entry.suit, 200, 0, 0);
   else
     SDL_SetTextureColorMod(entry.suit, 0, 0, 0);
   SDL_RenderCopy(renderer, entry.suit, NULL, &suit_rect);
-
-  /* Mark a card that is private to the local player — hidden from opponents
-   * (stud/hold'em hole cards) (#64) — with a small "eye-off" badge in the
-   * top-right corner (a shared icon from the atlas), rather than dimming the
-   * card face. */
-  if (cw->is_shaded)
-    draw_private_shade(renderer, cw);
-}
-
-/* Blit the shared "hidden from opponents" badge (eye-off icon) into the
- * top-right corner of a private hole card (#64). The icon is one shared texture
- * owned by the atlas — no per-card texture. badge_frac sets the square size as a
- * fraction of the card's short side. */
-static void draw_private_shade(SDL_Renderer *renderer, CardWidget_t *cw) {
-  SDL_Texture *icon = card_text_atlas_hidden_icon();
-  if (!icon)
-    return;
-  const SDL_Rect *r = &cw->base.rect;
-  const float badge_frac = 0.40f;
-  int shortside = (r->w < r->h) ? r->w : r->h;
-  int size = (int)((float)shortside * badge_frac);
-  if (size < 8)
-    size = 8;
-  int margin = size / 6;
-  SDL_Rect dst = {r->x + r->w - size - margin, r->y + margin, size, size};
-  SDL_RenderCopy(renderer, icon, NULL, &dst);
 }
 
 static void card_widget_destroy(UIWidget_t *w) {
