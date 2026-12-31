@@ -57,15 +57,17 @@ cleanup(){
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
+# A crash report from the server or a bot. glibc prints "Assertion `x' failed."
+CRASH="AddressSanitizer|UndefinedBehaviorSanitizer|runtime error:|heap-use-after|stack-buffer|assertion .*failed|filc safety error"
 check_server(){
   if ! kill -0 "$SRV" 2>/dev/null; then
     say "ANOMALY: server ($SRV) DIED"
-    grep -iE "AddressSanitizer|Undefined|runtime error:|SUMMARY:|assertion|abort" "$SRVLOG" | tail -25 >> "$LOG"
+    grep -iE "$CRASH|SUMMARY:|abort" "$SRVLOG" | tail -25 >> "$LOG"
     tail -30 "$SRVLOG" >> "$LOG"; return 1
   fi
-  if grep -qiE "AddressSanitizer|UndefinedBehaviorSanitizer|runtime error:|heap-use-after|stack-buffer|assertion failed" "$SRVLOG" 2>/dev/null; then
+  if grep -qiE "$CRASH" "$SRVLOG" 2>/dev/null; then
     say "ANOMALY: sanitizer/assert report"
-    grep -iE "AddressSanitizer|Undefined|runtime error:|SUMMARY:|assertion" "$SRVLOG" | tail -20 >> "$LOG"; return 1
+    grep -iE "$CRASH|SUMMARY:" "$SRVLOG" | tail -20 >> "$LOG"; return 1
   fi
   return 0
 }
