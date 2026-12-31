@@ -439,25 +439,33 @@ void draw_rect_border(SDL_Renderer *r, SDL_Rect rect) {
   SDL_RenderFillRect(r, &(SDL_Rect){rect.x + rect.w - 2, rect.y, 2, rect.h});
 }
 
-/* Draw a raised 3D border of `thickness` pixels outside `rect`.
- * Top/left edges are highlighted (light), bottom/right are shadowed (dark),
- * each going from medium-gray at the outer edge to bright/dark at the inner
- * edge adjacent to the panel. */
+/* Draw a rounded silver frame of `thickness` pixels outside `rect`, lit from the top left:
+ * the top and left sides are bright outside and dark inside, and the other two sides the
+ * reverse. */
 void draw_3d_border(SDL_Renderer *r, SDL_Rect rect, int thickness) {
-  const float t = (float)thickness;
+  enum { BANDS = 4 };
+  /* gray from the outside to the inside of the top, right, bottom and left side */
+  static const Uint8 gray[4][BANDS + 1] = {{170, 240, 226, 170, 110},
+                                           {70, 76, 100, 140, 176},
+                                           {52, 58, 82, 124, 164},
+                                           {150, 216, 202, 152, 100}};
   const float x1 = (float)rect.x, y1 = (float)rect.y;
   const float x2 = x1 + (float)rect.w, y2 = y1 + (float)rect.h;
-  /* outer and inner corners, clockwise from the top left */
-  const SDL_FPoint out[4] = {
-      {x1 - t, y1 - t}, {x2 + t, y1 - t}, {x2 + t, y2 + t}, {x1 - t, y2 + t}};
-  const SDL_FPoint in[4] = {{x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}};
 
-  for (int side = 0; side < 4; side++) { /* top, right, bottom, left */
-    const int next = (side + 1) % 4;
-    const bool lit = side == 0 || side == 3;
-    const Uint8 o = lit ? 140 : 110, i = lit ? 220 : 70;
-    gfx_fill_quad(r, (SDL_FPoint[]){out[side], out[next], in[next], in[side]},
-                  (SDL_Color){o, o, o, 255}, (SDL_Color){i, i, i, 255});
+  for (int band = 0; band < BANDS; band++) {
+    const float o = (float)(thickness * (BANDS - band)) / BANDS;
+    const float i = (float)(thickness * (BANDS - band - 1)) / BANDS;
+    /* outer and inner corners, clockwise from the top left */
+    const SDL_FPoint out[4] = {
+        {x1 - o, y1 - o}, {x2 + o, y1 - o}, {x2 + o, y2 + o}, {x1 - o, y2 + o}};
+    const SDL_FPoint in[4] = {
+        {x1 - i, y1 - i}, {x2 + i, y1 - i}, {x2 + i, y2 + i}, {x1 - i, y2 + i}};
+    for (int side = 0; side < 4; side++) {
+      const int next = (side + 1) % 4;
+      const Uint8 a = gray[side][band], b = gray[side][band + 1];
+      gfx_fill_quad(r, (SDL_FPoint[]){out[side], out[next], in[next], in[side]},
+                    (SDL_Color){a, a, a, 255}, (SDL_Color){b, b, b, 255});
+    }
   }
 }
 
