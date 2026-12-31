@@ -58,6 +58,9 @@
  * wedge a connection; a timeout returns -1 and is handled as a disconnect. */
 #define SOCKET_IO_TIMEOUT_MS 30000
 
+/* How long to wait for each address of a server to answer. */
+#define CONNECT_TIMEOUT_MS 5000
+
 #ifdef _MSC_VER
 #pragma pack(push, 1)
 #endif

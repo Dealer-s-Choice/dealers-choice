@@ -47,6 +47,8 @@
   * bugfix: the pattern on some card backs was cut off in a small window
   * bugfix: at the start of a hand, the spaces for the shared cards could be in
     the wrong place, and the icons on your hidden cards missing
+  * bugfix: client could not join a server that has two addresses if the first
+    one did not answer
   * Windows, AppImage: include the licenses of the bundled libraries
   + In stud and Hold'em, your own hidden (hole) cards show a small eye-off icon
     so you can tell which of your cards opponents cannot see
