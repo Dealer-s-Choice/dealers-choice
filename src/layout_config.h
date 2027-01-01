@@ -94,7 +94,7 @@ typedef struct {
   int input_h_pad;
   int timer_status_gap;      /* px between status panel top and timer bottom */
   int community_top_offset;  /* y of community card row from viewport top */
-  int discard_overlay_alpha; /* alpha of the discard-hint overlay over the hand */
+  int discard_overlay_alpha; /* alpha of the discard-hint box above the dashboard */
   int btn_hand_gap;          /* px between action button row and local hand top */
   int dash_pad;              /* dashboard inner padding */
   int dash_divider;          /* dark-green 3D divider between dashboard cells */

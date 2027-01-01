@@ -59,6 +59,7 @@
   * bugfix: some card-back patterns cut off in a small window
   * bugfix: message panel background, turn timer and rounded corners missing in
     a window smaller than 1920x1080, without a hardware renderer
+  * bugfix: message about the discard limit covered your cards
   * bugfix: hand ended too early, or the wrong player won, when someone who
     joined during the hand disconnected
   * bugfix: betting round could end before everyone had a turn

@@ -862,7 +862,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   }
   layout_action_buttons(action_bw);
 
-  TextWidget_t *discard_hint_tw = text_widget_create(" ", font->fonts[FONT_BOLD], DC_DISCARD_TEXT);
+  TextWidget_t *discard_hint_tw =
+      text_widget_create(" ", font->fonts[FONT_DEFAULT_BOLD], DC_DISCARD_TEXT);
   uint8_t last_max_allowed = 0; /* the text is set the first time it is needed */
 
   /* Per-seat glyph marking who opens the current betting round; sits in the
@@ -1769,13 +1770,15 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         }
       }
 
-      /* Discard-limit hint overlaid ON the local hand: translucent black box with
-       * yellow text (req 3), instead of a plain line beside the buttons. */
+      /* Discard-limit hint: yellow text on a translucent black box, just above the
+       * dashboard. Keep it off the local hand, where the player has to see which
+       * cards are selected to deselect one. */
       if (show_discard_overlay) {
         int tw_w = discard_hint_tw->base.rect.w;
-        int ov_w = local_row_w > tw_w + 20 ? local_row_w : tw_w + 20;
-        SDL_Rect box = {g_layout.local_seat.x - ov_w / 2, seat_pos[my_id].y, ov_w,
-                        g_layout_cfg.card_h};
+        int ov_w = tw_w + 20;
+        const int gap = 14; /* between the box and the dashboard's edge */
+        int box_y = still.dashboard.y - g_layout_cfg.timer_border - gap - g_layout_cfg.card_h;
+        SDL_Rect box = {g_layout.local_seat.x - ov_w / 2, box_y, ov_w, g_layout_cfg.card_h};
         SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_BLEND);
         SDL_SetRenderDrawColor(sdl_context->renderer, 0, 0, 0,
                                (Uint8)g_layout_cfg.discard_overlay_alpha);
