@@ -1,0 +1,92 @@
+# Builds the game from this checkout. BUILD.md has the command, and
+# .github/workflows/flatpak.yml makes the .flatpak files for a release.
+#
+# Written by an LLM, so it must not be submitted to Flathub, whose rules do not
+# allow that.
+id: io.github.dealer_s_choice.dealers-choice
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+branch: stable
+# Otherwise the translations go into a second package, which a single .flatpak
+# file leaves out.
+separate-locales: false
+command: dealers-choice
+rename-desktop-file: dealers-choice.desktop
+rename-icon: dealers-choice
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /share/aclocal
+  - /share/man
+  - '*.a'
+  - '*.la'
+modules:
+  # SDL2 itself is in the runtime. The game only loads PNG and SVG images.
+  - name: SDL2_image
+    config-opts:
+      - --disable-static
+      - --enable-stb-image
+      - --disable-avif
+      - --disable-jxl
+      - --disable-webp
+      - --disable-tif
+      - --disable-sdltest
+    sources:
+      - type: archive
+        url: https://github.com/libsdl-org/SDL_image/releases/download/release-2.8.12/SDL2_image-2.8.12.tar.gz
+        sha256: 393f5efb50536ec13ca4f4affb69cc9966d3c3f969e6c5e701faddf9f9785381
+
+  - name: SDL2_ttf
+    config-opts:
+      - --disable-static
+      - --disable-freetype-builtin
+      - --disable-harfbuzz-builtin
+      - --disable-sdltest
+    sources:
+      - type: archive
+        url: https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz
+        sha256: 0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd
+
+  - name: libsodium
+    config-opts:
+      - --disable-static
+    sources:
+      - type: archive
+        url: https://github.com/jedisct1/libsodium/releases/download/1.0.23-RELEASE/libsodium-1.0.23.tar.gz
+        sha256: 7a43b97568d3a6b6dbfe1ccef8f13a7a0a04d8ec06499c0353014d5bfe47adf4
+
+  - name: protobuf-c
+    config-opts:
+      - --disable-static
+      - --disable-protoc
+    sources:
+      - type: archive
+        url: https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz
+        sha256: e2c86271873a79c92b58fef7ebf8de1aa0df4738347a8bd5d4e65a80a16d0d24
+
+  - name: dealers-choice
+    buildsystem: meson
+    config-opts:
+      - --wrap-mode=nodownload
+    sources:
+      - type: dir
+        path: ../..
+        # A developer's own copy, which would be in the way of the one below.
+        skip:
+          - subprojects/canfigger
+      # There is no network during the build. Keep this the same as
+      # subprojects/canfigger.wrap.
+      - type: git
+        url: https://github.com/andy5995/canfigger.git
+        tag: v0.3.3
+        commit: 2c61dcad5628b0da90e41a31ba1208a76c542f52
+        dest: subprojects/canfigger

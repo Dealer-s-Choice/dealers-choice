@@ -27,6 +27,10 @@ test locally with simulated lag
   points at an untagged commit makes the tarball depend on a revision no
   distro can package against.
 
+- If subprojects/canfigger.wrap changed, put the same tag and commit in
+  packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml. Otherwise the
+  Flatpak is built with the old version.
+
 - Ensure all CI workflows are passing on trunk
 - Check the Windows installer from the snapshot release by hand. CI (msys2.yml)
   installs it, compares the files and starts the programs, but does not check:
@@ -67,7 +71,7 @@ test locally with simulated lag
 
     *Attach source tarball and sha256sum*
 
-- The Windows, Debian, AppImage and Fil-C builds run automatically on the
+- The Windows, Debian, AppImage, Flatpak and Fil-C builds run automatically on the
   release tag and attach to the release -- no manual workflow_dispatch needed.
   Confirm they finished and the artifacts attached.
 

@@ -1,0 +1,84 @@
+name: Flatpak
+
+# For releases only: there is no snapshot of this package. A run started by hand
+# builds it as a test and keeps the files as artifacts.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-flatpak:
+    name: ${{ matrix.arch }}-flatpak
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    # It has the runtime and the SDK. Keep the version the same as
+    # runtime-version in the manifest. flatpak-builder needs --privileged to
+    # make its sandbox.
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    env:
+      APP_ID: io.github.dealer_s_choice.dealers-choice
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/*) echo "VERSION=${GITHUB_REF#refs/tags/}" ;;
+            *) echo "VERSION=test" ;;
+          esac >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
+            --state-dir=/tmp/state --repo=/tmp/repo /tmp/build \
+            "packaging/flatpak/$APP_ID.yml"
+
+      - name: Make the .flatpak file
+        run: |
+          file="dealers-choice-$VERSION-linux-$ARCH.flatpak"
+          mkdir out
+          cd out
+          flatpak build-bundle /tmp/repo "$file" "$APP_ID" stable \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          sha256sum "$file" > "$file.sha256sum"
+
+      # Fails if the package cannot be installed or a program cannot start.
+      - name: Test
+        run: |
+          flatpak install --user --noninteractive ./out/*.flatpak
+          for program in dealers-choice dealers-choice-server; do
+            dbus-run-session flatpak run --command=$program "$APP_ID" --version
+          done
+
+      - if: github.event_name != 'push'
+        name: Upload the files
+        uses: actions/upload-artifact@v7
+        with:
+          name: dealers-choice-linux-${{ matrix.arch }}-flatpak
+          path: out/*
+          if-no-files-found: error
+
+      - name: Release (Tagged)
+        if: github.event_name == 'push'
+        uses: ncipollo/release-action@v1
+        with:
+          artifacts: "out/*"
+          allowUpdates: true
+          prerelease: false
+          omitBodyDuringUpdate: true
+          omitNameDuringUpdate: true
+          token: ${{ secrets.GITHUB_TOKEN }}

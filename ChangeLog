@@ -38,6 +38,7 @@
   * Windows, AppImage: include the licenses of the bundled libraries
   + AppImage: built with Anylinux-AppImages; runs on musl-based systems, such
     as Alpine Linux
+  + Flatpak package
   + Build option for only the server, without SDL2: -Dgui=false
   * bugfix: client could use a huge amount of memory soon after joining a game
   * bugfix: client quit on a failed or canceled connection

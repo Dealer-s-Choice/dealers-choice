@@ -160,6 +160,35 @@ offers this build as an experiment. Unpack it and run `./dealers-choice`. The
 client draws without the graphics card, so it uses more of the processor than
 the AppImage.
 
+#### Flatpak
+
+The Releases page also has a `.flatpak` file for 64-bit PCs (`x86_64`) and for
+64-bit ARM (`aarch64`). To install it:
+
+```sh
+flatpak install --user ./dealers-choice-*.flatpak
+```
+
+Flatpak then gets the libraries that the game needs from
+[Flathub](https://flathub.org/). The game itself is not on Flathub, so
+`flatpak update` does not update it. For a new version, install the new file.
+
+Start the game from the menu of your desktop, or with the first command. The
+second command starts a server:
+
+```sh
+flatpak run io.github.dealer_s_choice.dealers-choice
+flatpak run --command=dealers-choice-server io.github.dealer_s_choice.dealers-choice
+```
+
+To build and install it yourself, you need `flatpak-builder`. Run this in a copy
+of the repository:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak-builder --user --install --install-deps-from=flathub --force-clean _build_flatpak packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml
+```
+
 ### Windows
 
 Download the installer (`setup.exe`) from the [Releases

@@ -28,6 +28,13 @@ can delete them at any time while you are not playing.
 - On the same systems, `XDG_CONFIG_HOME` and `XDG_CACHE_HOME` replace
   `~/.config` and `~/.cache`.
 
+The Flatpak version keeps its files apart from other versions of the game:
+
+| File | Folder in the Flatpak version |
+|---|---|
+| `player.conf` | `~/.var/app/io.github.dealer_s_choice.dealers-choice/config/dealers-choice/` |
+| Session files | `$XDG_RUNTIME_DIR/.flatpak/io.github.dealer_s_choice.dealers-choice/xdg-run/dealers-choice/` |
+
 ## Game data
 
 The images, fonts, sounds and the default `server.conf` are in one folder. On
