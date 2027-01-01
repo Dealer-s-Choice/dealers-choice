@@ -31,7 +31,11 @@ test locally with simulated lag
   packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml. Otherwise the
   Flatpak is built with the old version.
 
-- Ensure all CI workflows are passing on trunk
+- Run meson fmt and clang-format, in a commit of their own:
+    meson fmt -eir
+    git ls-files '*.c' '*.h' | xargs clang-format -i
+- Ensure all CI workflows are passing on trunk. A macOS job can fail without
+  starting, when GitHub has no free machine ("not acquired by Runner"): rerun it.
 - Check the Windows installer from the snapshot release by hand. CI (msys2.yml)
   installs it, compares the files and starts the programs, but does not check:
     - the icons of the installer, the program and the shortcuts
@@ -39,37 +43,40 @@ test locally with simulated lag
 - Checkout release branch
 - Update ChangeLog: set the release date and version (replace "in progress")
 - Bump version in meson.build (remove -dev suffix)
+- Add the version to packaging/debian/changelog, with the same date
 - Update po and pot files:
     meson compile dealers-choice-pot
     ninja dealers-choice-update-po
 - Commit the above changes (ChangeLog + version)
-- Build the dist from a fresh, clean clone -- NOT the dev tree -- so the
-  tarball matches the committed state and the pinned subprojects:
-    git clone <repo> ~/src/DealersChoice/dist
-  Use the local path (git clone /home/.../dealers_choice ...) to include
-  commits not yet pushed; a GitHub URL works only once trunk is pushed. The
-  clone is pristine (tracked files only) with no manual canfigger checkout, so
-  the bundled subprojects come from the pinned .wraps.
-    cd ~/src/DealersChoice/dist/dealers_choice
+- Push the release branch and open the PR
+- Build the dist from a fresh, clean clone of the release branch -- NOT the dev
+  tree: the clone has no manual canfigger checkout, so the bundled subprojects
+  come from the pinned .wraps. First move older clones out of dist/, so that only
+  one tarball has this version in its name.
+    cd ~/src/DealersChoice/dist
+    git clone -b release/vX.Y.Z \
+        https://github.com/Dealer-s-Choice/dealers-choice dealers_choice-X.Y.Z
+    cd dealers_choice-X.Y.Z
 - meson setup _build-release
-- meson dist --include-subprojects (runs tests)
+- meson dist -C _build-release --include-subprojects (runs tests)
 - Strip dev-only dirs from the dist tarball and refresh its sha256sum:
     cd _build-release && ../scripts/dist-strip-packaging.sh
-  (removes the entries in scripts/dist-strip-list.txt -- .gitignore,
-   .clang-format, .github, coverity, packaging -- and rewrites
+  (removes the entries in scripts/dist-strip-list.txt and rewrites
    meson-dist/<pkg>.tar.xz.sha256sum)
+  Take checksums for the packages only after this step.
 
-- push to start testing
-
-- mv ~/src/DealersChoice/dist/dealers_choice/_build-release/meson-dist/dealers-choice-0.0.*.tar.xz* \
-      ~/src/DealersChoice/
-
-- Update packaging; make sure they build (PKGBUILD, Slackbuild)
-- Amend the commit with any changes, push
+- Update packaging and make sure it builds with this tarball: PKGBUILD,
+  SlackBuild, openSUSE. Commit locally; publish after the GitHub release.
+  Fix what this turns up on the release branch, then rebuild the tarball and
+  update the checksums in all of them.
 - Update the screenshots before posting the release
-- Draft new GitHub release, paste the ChangeLog entry as notes
+- Merge the PR into trunk once CI passes. The tarball should now match trunk, docs
+  included, so this should print nothing. Otherwise rebuild the tarball:
+    git diff --stat <commit the tarball was built from> origin/trunk
+- Draft new GitHub release with trunk as the target of the new tag, paste the
+  ChangeLog entry as notes
 
-    *Attach source tarball and sha256sum*
+    *Attach source tarball and sha256sum from meson-dist/*
 
 - The Windows, Debian, AppImage, Flatpak and Fil-C builds run automatically on the
   release tag and attach to the release -- no manual workflow_dispatch needed.
@@ -84,15 +91,37 @@ test locally with simulated lag
   SHA256SUMS. Take the sum from the release asset, not from meson dist --
   dist-strip-packaging.sh rewrites the tarball. Push; homebrew.yml builds and
   tests it on macOS. Until then `brew install` keeps installing the old
-  version. Once homebrew-core has canfigger >= 0.3.3, add a head spec back
-  (see the comment in the formula).
+  version. homebrew-core must have the canfigger version DC needs.
 
-- Close milestone (https://github.com/Dealer-s-Choice/dealers_choice/milestones)
+- Close milestone (https://github.com/Dealer-s-Choice/dealers-choice/milestones)
+
+## AUR
+
+Push packaging/aur (its own git repository) once the GitHub release has the
+tarball. Update .SRCINFO too: makepkg --printsrcinfo > .SRCINFO
+
+## openSUSE
+
+In the osc container, in the checkout of games/dealers-choice:
+
+- Put in the new tarball, set the version in the spec, run osc addremove
+- Write the changelog with osc vc. Use the ChangeLog entry, without what does
+  not reach openSUSE users: Windows, macOS, AppImage, Flatpak, musl, Fil-C,
+  build options and the registry. Add changes to the packaging itself.
+- osc build --clean openSUSE_Tumbleweed x86_64, then the same for 16.0. Run them
+  one after the other: the tests use fixed ports.
+- After the GitHub release: compare the tarball's checksum with the release
+  page, then commit and submit
 
 ## Slackbuild
 
 Use slackware-full:latest. Stock Slackware now ships meson >= 1.11, so the
 python3-meson-opt SBo package is no longer needed.
+
+Before submitting, check that the packages in REQUIRES are public on
+SlackBuilds.org in the versions DC needs; https://slackbuilds.org/ready/ lists
+the ones that are approved but not public yet. If canfigger is too old, the build
+uses the bundled copy without an error. Build and run the package by hand.
 
 ## Check
 sbo-maintainer-tools (sbolint and sbopkglint for SBo maintainers)
@@ -113,3 +142,4 @@ sbodl: downloads source URLs, optionally using the SBo source archive.
 - Bump version in meson.build to next -dev (e.g. 0.x.(y+1)-dev)
 - Add new "in progress" section to top of ChangeLog
 - Commit: "Begin development of 0.x.(y+1)"
+- Delete the release branch
