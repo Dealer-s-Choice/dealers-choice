@@ -232,7 +232,8 @@ Server flags worth knowing: `--debug` (per-opcode trace), `--log-file PATH`,
 `--disable-lan-discovery` (do not answer probes on a real network),
 `--disable-publish` (undocumented but implemented; scripted server spawns pass
 it), `--autodeal` and `--disable-timeout` for unattended runs, `--bot-delay 0` for
-bots that act at once.
+bots that act at once. To test one particular game, use `--game-type N`
+(`--list-games` prints the numbers) and, if it matters, `--deuces-wild on|off`.
 
 To exercise the **installed** layout — which no CI job builds, since every CI
 `meson setup` passes `-Dregistry=true` — install to a scratch destdir:
@@ -283,9 +284,30 @@ overlay that intermittently stops drawing) is exactly this shape. For input
 LOGIC, prefer a unit test: `tests/action_trigger.c` pins the action-button
 trigger rule with synthetic SDL_Events and needs no display at all.
 
+### Drawing changes: two SDLs, two window shapes
+
+Screenshots at 1920x1080 hide scaling faults. Check a drawing change in a window
+that is not 16:9 too, such as 1280x1024, and on classic SDL2 as well as
+sdl2-compat (`pacman -Q sdl2-compat` or similar says which one a system has; the
+Fil-C client is built with classic SDL2).
+
+Do not save and restore the viewport: with a logical size set,
+`SDL_RenderGetViewport` then `SDL_RenderSetViewport` moved the drawing by a pixel
+or two at all 333 window sizes tested on SDL 2.32.10, and at none on sdl2-compat
+2.32.76. Cut parts out with a clip rectangle.
+
+## Measuring the client's CPU use
+
+A figure means nothing without the game type, the card back, the build, the
+renderer, the window size and the machine. Write all six down, and compare only
+runs where they match. Fix the game with `--game-type N`. The client picks the
+card back at random, so note which one came up. Measure a still back and an
+animated one; 7-card no peek with an animated back is the probable worst case,
+since it has the most face-down cards.
+
 ## Match the test to the change
 
-The full suite is 66 tests and many are multi-second socket tests, so running all
+The full suite is 73 tests and many are multi-second socket tests, so running all
 of it after a comment or logging change is wasted time. Run what the change can
 break:
 
@@ -318,6 +340,8 @@ Things to know:
   launched through `stdbuf`, which preloads a library ahead of GCC's shared ASan
   runtime. If you set `ASAN_OPTIONS` yourself, include it, or the driver log says
   only `server failed to start` and the reason is in `$SRVLOG`.
+- `NORMAL_MIN=0` skips the phase with bots at normal speed. Leave it at its
+  default before a release, or after a change to timeouts or bot timing.
 - **It fails if no hand is finished**, and logs the number of hands (13 in a
   90 s run). Its bots act after 0.3 s, and it removes them just after the first
   action of a hand. With `--bot-delay 0` they left between hands, so the 0-player
@@ -369,7 +393,7 @@ fix it in place the moment you find it stale.
 The triggers, concretely:
 
 - **A test run misled you.** Any case where output looked valid but measured the
-  wrong thing belongs in "Three traps" — that is what the section is for, and it
+  wrong thing belongs in "Four traps" — that is what the section is for, and it
   is the highest-value thing this file carries.
 - **You worked out how to reproduce something awkward** (a race, a
   platform-specific failure, a multi-process setup). Write down the recipe while
