@@ -175,7 +175,7 @@ conf.set_quoted(
 )
 conf.set_quoted(
   'DEALERSCHOICE_BUGREPORT',
-  'https://github.com/Dealer-s-Choice/dealers_choice/issues',
+  'https://github.com/Dealer-s-Choice/dealers-choice/issues',
 )
 conf.set_quoted(
   'DEALERSCHOICE_DATADIR',

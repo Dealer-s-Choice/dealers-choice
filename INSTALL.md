@@ -97,7 +97,7 @@ Download the installer (`setup.exe`) from the [Releases page](https://github.com
 Install it with [Homebrew](https://brew.sh/):
 
 ```sh
-brew tap dealer-s-choice/dealers_choice https://github.com/Dealer-s-Choice/dealers_choice
+brew tap dealer-s-choice/dealers_choice https://github.com/Dealer-s-Choice/dealers-choice
 brew trust dealer-s-choice/dealers_choice
 brew install dealers-choice
 ```
