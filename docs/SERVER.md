@@ -1,15 +1,15 @@
 # Server
 
 To start the server, and for the network ports it uses, see the
-[README](https://github.com/Dealer-s-Choice/dealers_choice#server). To run it
+[README](https://github.com/Dealer-s-Choice/dealers-choice#server). To run it
 with Docker or systemd, see
-[Running a server](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/docker/README.md).
+[Running a server](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/docker/README.md).
 `dealers-choice-server --help` lists all the options.
 
 ## Settings file
 
 The server reads its settings from
-[`server.conf`](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/data/server.conf)
+[`server.conf`](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/data/server.conf)
 when it starts. To use your own copy, give its path with `--conf`. The default
 file is with the [game data](FILES.md#game-data).
 

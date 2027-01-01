@@ -2,13 +2,13 @@
 
 You can see how it's built and which dependencies are needed by looking at
 [the
-workflows](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/.github/workflows)
+workflows](https://github.com/Dealer-s-Choice/dealers-choice/tree/trunk/.github/workflows)
 or the
-[Dockerfile](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/docker/Dockerfile)
+[Dockerfile](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/docker/Dockerfile)
 that builds on Alpine Linux. There is also a [script that installs
-dependencies](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/scripts/install_ubuntu_deps.sh)
+dependencies](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/scripts/install_ubuntu_deps.sh)
 on Ubuntu Linux. The FreeBSD and OpenBSD dependencies are listed in
-[bsd.yml](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/.github/workflows/bsd.yml).
+[bsd.yml](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/.github/workflows/bsd.yml).
 
 [Meson](https://mesonbuild.com/) is used for the build system.
 

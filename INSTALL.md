@@ -1,7 +1,10 @@
 # Installing
 
-- [Linux](#linux): [AppImage](#appimage), [Debian and Ubuntu](#debian-and-ubuntu),
-  [Flatpak](#flatpak), [Fil-C archive](#fil-c-archive)
+- [Linux](#linux)
+  - [AppImage](#appimage)
+  - [Debian and Ubuntu](#debian-and-ubuntu)
+  - [Flatpak](#flatpak)
+  - [Fil-C archive](#fil-c-archive)
 - [Windows](#windows)
 - [macOS](#macos)
 
@@ -11,7 +14,7 @@ To build the game from source, see [BUILD.md](BUILD.md).
 
 ### AppImage
 
-Download the AppImage from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest),
+Download the AppImage from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest),
 or install it with [AppMan](https://github.com/ivan-hc/AM). It also contains the
 server. To run the server:
 
@@ -22,7 +25,7 @@ server. To run the server:
 ### Debian and Ubuntu
 
 Download the `.deb` package for your computer from the [Releases
-page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest): `amd64`
+page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest): `amd64`
 for most PCs, or `arm64`. To install it:
 
 ```sh
@@ -32,7 +35,7 @@ sudo apt install ./dealers-choice_*.deb
 ### Flatpak
 
 The [Releases
-page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) has a
+page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) has a
 `.flatpak` file for 64-bit PCs (`x86_64`) and for 64-bit ARM (`aarch64`). To
 install it:
 
@@ -57,7 +60,7 @@ To build the package yourself, see [BUILD.md](BUILD.md#flatpak).
 ### Fil-C archive
 
 For 64-bit PCs, the [Releases
-page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) has an
+page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) has an
 archive (`dealers-choice-*-linux-x86_64-filc.tar.xz`) with the client and the
 server, built with [Fil-C](https://fil-c.org), a memory-safe C compiler.
 Dealer's Choice offers this build as an experiment. Unpack it and run
@@ -66,7 +69,7 @@ of the processor than the AppImage.
 
 ## Windows
 
-Download the installer (`setup.exe`) from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest).
+Download the installer (`setup.exe`) from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest).
 
 ## macOS
 

@@ -64,5 +64,5 @@ The game writes these only if you use the option:
 | `--json [path]` | [registry](REGISTRY.md) | The current list of servers |
 
 The Docker image and the systemd service use some of these options. See
-[Running a server](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/docker/README.md)
+[Running a server](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/docker/README.md)
 for where they put the files.

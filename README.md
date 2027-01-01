@@ -1,8 +1,8 @@
-[![Linux](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/linux.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/linux.yml)
-[![MacOS](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/macos.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/macos.yml)
-[![msys2](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/msys2.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/msys2.yml)
-[![msvc](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/msvc.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/msvc.yml)
-[![CodeQL Advanced](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers_choice/actions/workflows/codeql.yml)
+[![Linux](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/linux.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/linux.yml)
+[![MacOS](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/macos.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/macos.yml)
+[![msys2](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/msys2.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/msys2.yml)
+[![msvc](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/msvc.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/msvc.yml)
+[![CodeQL Advanced](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dealer-s-Choice/dealers-choice/actions/workflows/codeql.yml)
 
 # Dealer's Choice
 
@@ -21,19 +21,19 @@ the dealer chooses the game before each hand.
 ## License
 
 This project is licensed under the MIT License – see the
-[LICENSE](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/LICENSE)
+[LICENSE](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/LICENSE)
 file for details.
 
 ## Project Links
 
-* [Source Code](https://github.com/Dealer-s-Choice/dealers_choice)
+* [Source Code](https://github.com/Dealer-s-Choice/dealers-choice)
   * [Also on LibreGaming](https://git.libregaming.org/andy5995/dealers-choice)
-* [Downloads](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest)
+* [Downloads](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest)
 * [Development Snapshots](https://github.com/Dealer-s-Choice/dealers-choice/releases/tag/snapshot)
 * [Screenshots](https://dealer-s-choice.github.io/screenshots/)
 * [Game Play](docs/GAME_PLAY.md)
-* [Discussions](https://github.com/Dealer-s-Choice/dealers_choice/discussions)
-* [Bug Reporting](https://github.com/Dealer-s-Choice/dealers_choice/issues)
+* [Discussions](https://github.com/Dealer-s-Choice/dealers-choice/discussions)
+* [Bug Reporting](https://github.com/Dealer-s-Choice/dealers-choice/issues)
 
 ## Games available
 
@@ -72,7 +72,7 @@ The server is a separate program (`dealers-choice-server`). It uses port
 
 There is not a native option to run the server as a daemon. If you wish to
 daemonize the server, you can use the [docker-compose
-file](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/docker) or
+file](https://github.com/Dealer-s-Choice/dealers-choice/tree/trunk/docker) or
 [tmux](https://coderwall.com/p/purqma/use-tmux-for-a-poor-man-s-daemon).
 
 ### Network ports
@@ -132,7 +132,7 @@ There are no supported public servers yet (see the
 
 ## Building
 
-See [BUILD.md](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/BUILD.md)
+See [BUILD.md](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/BUILD.md)
 
 ## Translating
 
@@ -142,11 +142,11 @@ See [docs/TRANSLATE.md](docs/TRANSLATE.md)
 
 | System | How to install |
 |---|---|
-| Linux | AppImage, `.deb` or Flatpak from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) |
-| Windows | `setup.exe` from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) |
-| macOS | [Homebrew](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/INSTALL.md#macos) |
+| Linux | AppImage, `.deb` or Flatpak from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) |
+| Windows | `setup.exe` from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) |
+| macOS | [Homebrew](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/INSTALL.md#macos) |
 
-See [INSTALL.md](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/INSTALL.md)
+See [INSTALL.md](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/INSTALL.md)
 for the commands and other options.
 
 ## Libraries

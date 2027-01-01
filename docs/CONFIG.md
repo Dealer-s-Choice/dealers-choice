@@ -63,7 +63,7 @@ The value must match the name of a `.po` translation file, without the `.po`
 ending.
 
 You can see the available languages in the [po
-directory](https://github.com/Dealer-s-Choice/dealers_choice/tree/trunk/po).
+directory](https://github.com/Dealer-s-Choice/dealers-choice/tree/trunk/po).
 
 ## Game-play hotkeys
 

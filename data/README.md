@@ -59,7 +59,7 @@ Public domain (PD-user — own work by original uploader), via Wikimedia Commons
 
 [ttf-liberation](https://github.com/liberationfonts/liberation-fonts)
 
-License: See [ttf-liberation-LICENSE](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/licenses/ttf-liberation-LICENSE).
+License: See [ttf-liberation-LICENSE](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/licenses/ttf-liberation-LICENSE).
 
 ## Sounds
 
