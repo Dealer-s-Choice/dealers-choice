@@ -3,6 +3,8 @@
 #define Publisher  "Dealer's Choice Project"
 #define AppURL     "https://dealer-s-choice.github.io/"
 #define IssuesURL  "https://github.com/Dealer-s-Choice/dealers-choice/issues"
+; For strings in [Code], where an apostrophe has to be doubled
+#define AppNameInCode StringChange(AppName, "'", "''")
 
 #ifndef VERSION
   #define VERSION "0.0.0"
@@ -60,7 +62,8 @@ Source: "..\..\_staging\licenses\*"; DestDir: "{app}\licenses"; \
 Source: "..\..\icons\dealers-choice.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
-; Installed up to v0.0.15. The server runs the bots now.
+; Installed up to v0.0.15, and in this folder by snapshots until December 2026.
+; The server runs the bots now.
 Type: files; Name: "{app}\dealers-choice-bot.exe"
 
 [Icons]
@@ -71,3 +74,45 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Filename: "{app}\{#AppExe}"; \
   Description: "Launch {#AppName}"; \
   Flags: nowait postinstall skipifsilent
+
+[Code]
+// Up to v0.0.15, this installer ran in 32-bit mode: the game went to "Program
+// Files (x86)", with its uninstall entry in the 32-bit part of the registry.
+// Setup does not look there now, so it would leave the old version installed
+// beside the new one. Remove it first, because both use the same Start Menu
+// shortcuts.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Uninstaller: String;
+  ResultCode, Waited: Integer;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM32,
+    'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppNameInCode}_is1',
+    'UninstallString', Uninstaller) then
+    exit;
+
+  Uninstaller := RemoveQuotes(Uninstaller);
+  Log('Removing the 32-bit installation: ' + Uninstaller);
+  if not Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode) then
+  begin
+    // The entry can outlive files that someone deleted by hand.
+    Log('The old uninstaller did not start: ' + SysErrorMessage(ResultCode));
+    exit;
+  end;
+
+  // The uninstaller continues as a copy of itself after this process ends. It
+  // deletes the original file, then its folder if that is empty. Wait for both,
+  // because the new version may go into the same folder.
+  Waited := 0;
+  while FileExists(Uninstaller) and (Waited < 60000) do
+  begin
+    Sleep(200);
+    Waited := Waited + 200;
+  end;
+  Sleep(1000);
+  if FileExists(Uninstaller) then
+    Result := 'The older version of {#AppNameInCode} could not be removed. ' +
+      'Please uninstall it in the Windows settings, then run this installer again.';
+end;

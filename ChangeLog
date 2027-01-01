@@ -7,6 +7,8 @@
   + The server is now a separate program, dealers-choice-server
   * Windows: the installer is now about half the size (19 MB to 9 MB) after
     removing image formats the game does not use
+  * Windows: the installer removes v0.0.15 or older first. If you changed
+    server.conf in the install folder, save a copy before you upgrade
   * Fix a crash where the GUI client could use a huge amount of memory and
     be killed soon after joining a game
   * Fix the hand ending too early, or declaring the wrong winner, when a
