@@ -146,7 +146,7 @@ Binaries: `dealers-choice` = `main.c` + `game_dep`; `dealers-choice-server` = `s
 `web/server-list.html` is a self-contained, framework-free page (inline CSS/JS,
 no external deps) that fetches a registry's `servers.json` and renders a live,
 auto-refreshing table of active servers. The felt theme uses `web/felt.png` (a
-seamless green tile cut from the game's `data/images/felt.png`, kept in sync).
+small version of the game's `data/images/felt.png`; `scripts/make_felt.py` draws both).
 
 There is **no hosted instance** — the old public site and its registry are gone
 and are not coming back (maintenance burden). What lives here is tooling for
