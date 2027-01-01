@@ -89,21 +89,16 @@ static void make_human_readable_card(DH_Card *card, CardWidget_t *cw) {
 }
 
 static void create_card_context(CardWidget_t card_context[MAX_PLAYERS][MAX_HAND_SIZE],
-                                const int start_i, Player_t *players_array,
-                                const SDL_Point *player_pos, TTF_Font *font, const int my_id,
-                                const bool deuces_wild) {
+                                Player_t *players_array, const SDL_Point *player_pos,
+                                TTF_Font *font, const int my_id, const bool deuces_wild) {
   memset(card_context, 0, sizeof(CardWidget_t) * MAX_PLAYERS * MAX_HAND_SIZE);
-  if (start_i < 0 || start_i >= MAX_PLAYERS)
-    return;
-  Player_t *turn = &players_array[start_i];
-  Player_t *starting_turn = turn;
-  do {
-    const int id = turn->id;
-    if (id < 0 || id >= MAX_PLAYERS)
-      break;
+  for (int id = 0; id < MAX_PLAYERS; id++) {
+    Player_t *player = &players_array[id];
+    if (!player->is_connected)
+      continue;
     for (int card_n = 0; card_n < MAX_HAND_SIZE; card_n++) {
       // printf("%d\n", __LINE__);
-      DH_Card *card = &(turn->hand.card)[card_n];
+      DH_Card *card = &(player->hand.card)[card_n];
       const SDL_Point card_pos = {
           player_pos[id].x + card_n * (g_layout_cfg.card_w + g_layout_cfg.card_padding),
           player_pos[id].y,
@@ -127,8 +122,7 @@ static void create_card_context(CardWidget_t card_context[MAX_PLAYERS][MAX_HAND_
         make_human_readable_card(card, cw);
       }
     }
-    turn = get_next_connected_client(players_array, turn->id);
-  } while (turn && turn != starting_turn);
+  }
 }
 
 /* After winner_declared: mark the 5 cards that form the winning hand.
@@ -230,27 +224,16 @@ static void layout_board_cards(CardWidget_t card_context[MAX_PLAYERS][MAX_HAND_S
 
 void layout_cards(CardWidget_t card_context[MAX_PLAYERS][MAX_HAND_SIZE], Player_t *players_array,
                   const SDL_Point *player_pos) {
-
-  Player_t *starting_turn = NULL;
-  for (int i = 0; i < MAX_PLAYERS; i++) {
-    if (players_array[i].is_connected) {
-      starting_turn = &players_array[i];
-      break;
-    }
-  }
-  if (!starting_turn)
-    return;
-  Player_t *turn = starting_turn;
-  do {
+  for (int id = 0; id < MAX_PLAYERS; id++) {
+    if (!players_array[id].is_connected)
+      continue;
     for (int card_n = 0; card_n < MAX_HAND_SIZE; card_n++) {
-      const int id = turn->id;
       SDL_Rect rect = {player_pos[id].x +
                            card_n * (g_layout_cfg.card_w + g_layout_cfg.card_padding),
                        player_pos[id].y, g_layout_cfg.card_w, g_layout_cfg.card_h};
       card_context[id][card_n].base.rect = rect;
     }
-    turn = get_next_connected_client(players_array, turn->id);
-  } while (turn && turn != starting_turn);
+  }
 }
 
 typedef struct {
@@ -1193,8 +1176,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
 
     if (!cards_created) {
       // printf("%d\n", __LINE__);
-      create_card_context(card_context, starting_turn->id, players_array, seat_pos,
-                          font->fonts[FONT_CARD], my_id, client_state.deuces_wild);
+      create_card_context(card_context, players_array, seat_pos, font->fonts[FONT_CARD], my_id,
+                          client_state.deuces_wild);
       layout_cards(card_context, players_array, seat_pos);
 
       /* Put a strip on the local player's own hole cards (private to opponents), but only in
@@ -1293,7 +1276,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     for (int i = 0; i < MAX_PLAYERS; i++) {
       if (game_state->player[i].is_connected && game_state->player[i].coins < prev_coins[i]) {
         last_bettor_id = i;
-        paid = (uint32_t)(prev_coins[i] - game_state->player[i].coins);
+        paid = (uint32_t)prev_coins[i] - (uint32_t)game_state->player[i].coins;
         break;
       }
     }
@@ -1595,16 +1578,14 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       SDL_SetRenderDrawBlendMode(sdl_context->renderer, SDL_BLENDMODE_NONE);
     }
 
-    Player_t *player_ptr = starting_turn;
     for (int card_n = 0; card_n < MAX_HAND_SIZE; ++card_n) {
-      do {
-        // printf("%d\n", __LINE__);
-        CardWidget_t *cw = &card_context[player_ptr->id][card_n];
+      for (int id = 0; id < MAX_PLAYERS; id++) {
+        if (!players_array[id].is_connected)
+          continue;
+        CardWidget_t *cw = &card_context[id][card_n];
         if (!cw->is_back || !still_backs)
           ui_widget_render(&cw->base);
-
-        player_ptr = get_next_connected_client(players_array, player_ptr->id);
-      } while (player_ptr != starting_turn);
+      }
     }
 
     /* Darken the cards and nameplate of players who have folded. */

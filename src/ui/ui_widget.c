@@ -90,6 +90,9 @@ void ui_table_begin(UITable_t *t, int x, int y, int cols) {
 }
 
 void ui_table_add(UITable_t *t, int row, int col, UIWidget_t *w) {
+  if (row < 0 || row >= UI_TABLE_MAX_ROWS || col < 0 || col >= UI_TABLE_MAX_COLS)
+    return;
+
   t->cells[row][col] = w;
 
   if (w->rect.w > t->col_width[col])

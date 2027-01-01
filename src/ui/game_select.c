@@ -378,18 +378,21 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       ui_table_add(&table, 0, 2, &dealer_label_tw->base);
       ui_table_add(&table, 0, 3, &ping_label_tw->base);
 
-      Player_t *client = &game_state->player[my_id];
-      Player_t *start = client;
       n_clients = 0;
       int row = 1;
 
-      do {
-        int id = client->id;
+      /* One pass over the seats, starting with my own. Do not loop until back at
+       * my seat: a bad server can say that it is not connected. */
+      for (int n = 0; n < MAX_PLAYERS; n++) {
+        const int id = (my_id + n) % MAX_PLAYERS;
+        const Player_t *client = &game_state->player[id];
+        if (!client->is_connected)
+          continue;
 
         /* nick */
         if (!nick_widgets[id]) {
-          nick_widgets[id] = nick_widget_create(client->nick, game_state->player[id].id,
-                                                font->fonts[FONT_BOLD], get_color(COLOR_WHITE));
+          nick_widgets[id] = nick_widget_create(client->nick, client->id, font->fonts[FONT_BOLD],
+                                                get_color(COLOR_WHITE));
           nick_widgets[id]->highlight = (id == my_id);
           nick_widgets[id]->selectable = (game_state->player[my_id].is_admin && id != my_id);
           ui_register(&registry, &nick_widgets[id]->base);
@@ -423,9 +426,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
 
         row++;
         n_clients++;
-
-        client = get_next_connected_client(game_state->player, client->id);
-      } while (client && client != start);
+      }
       table.dirty = true; // force layout after rebuild
       table_needs_rebuild = false;
     }

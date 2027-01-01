@@ -18,6 +18,9 @@ struct UIWidget_t {
   void (*destroy)(UIWidget_t *w);
 };
 
+#define UI_TABLE_MAX_ROWS 32
+#define UI_TABLE_MAX_COLS 8
+
 typedef struct {
   int x;
   int y;
@@ -28,11 +31,11 @@ typedef struct {
   int row_spacing;
   int col_spacing;
 
-  int col_width[8];
-  int col_align[8]; // 0 = center (default), 1 = left
-  int row_height[32];
+  int col_width[UI_TABLE_MAX_COLS];
+  int col_align[UI_TABLE_MAX_COLS]; // 0 = center (default), 1 = left
+  int row_height[UI_TABLE_MAX_ROWS];
 
-  UIWidget_t *cells[32][8];
+  UIWidget_t *cells[UI_TABLE_MAX_ROWS][UI_TABLE_MAX_COLS];
 
   bool dirty;
 } UITable_t;

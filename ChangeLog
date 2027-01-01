@@ -41,6 +41,7 @@
     as Alpine Linux
   + Flatpak package
   + Build option for only the server, without SDL2: -Dgui=false
+  * bugfix: a hostile server could crash the client
   * bugfix: client could use a huge amount of memory soon after joining a game
   * bugfix: client quit on a failed or canceled connection
   * bugfix: client could not join a server with two addresses if the first did
