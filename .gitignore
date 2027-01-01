@@ -28,6 +28,6 @@ __pycache__/
 # Claude Code agent worktrees (transient, per-session; never committed)
 .claude/worktrees/
 
-# Flatpak builds (see README.md)
+# Flatpak builds (see BUILD.md)
 /.flatpak-builder/
 /_build_flatpak/

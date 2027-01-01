@@ -140,72 +140,14 @@ See [docs/TRANSLATE.md](docs/TRANSLATE.md)
 
 ## Installing
 
-### Linux
+| System | How to install |
+|---|---|
+| Linux | AppImage, `.deb` or Flatpak from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) |
+| Windows | `setup.exe` from the [Releases page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest) |
+| macOS | [Homebrew](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/INSTALL.md#macos) |
 
-Download the AppImage from the [Releases
-page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest), or install
-it with [AppMan](https://github.com/ivan-hc/AM). The Releases page also has `.deb`
-packages for Debian and Ubuntu.
-
-The AppImage also contains the server. To run it:
-
-```sh
-./dealers_choice-*.AppImage dealers-choice-server
-```
-
-For 64-bit PCs there is also an archive
-(`dealers-choice-*-linux-x86_64-filc.tar.xz`) with the client and the server,
-built with [Fil-C](https://fil-c.org), a memory-safe C compiler. Dealer's Choice
-offers this build as an experiment. Unpack it and run `./dealers-choice`. The
-client draws without the graphics card, so it uses more of the processor than
-the AppImage.
-
-#### Flatpak
-
-The Releases page also has a `.flatpak` file for 64-bit PCs (`x86_64`) and for
-64-bit ARM (`aarch64`). To install it:
-
-```sh
-flatpak install --user ./dealers-choice-*.flatpak
-```
-
-Flatpak then gets the libraries that the game needs from
-[Flathub](https://flathub.org/). The game itself is not on Flathub, so
-`flatpak update` does not update it. For a new version, install the new file.
-
-Start the game from the menu of your desktop, or with the first command. The
-second command starts a server:
-
-```sh
-flatpak run io.github.dealer_s_choice.dealers-choice
-flatpak run --command=dealers-choice-server io.github.dealer_s_choice.dealers-choice
-```
-
-To build and install it yourself, you need `flatpak-builder`. Run this in a copy
-of the repository:
-
-```sh
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak-builder --user --install --install-deps-from=flathub --force-clean _build_flatpak packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml
-```
-
-### Windows
-
-Download the installer (`setup.exe`) from the [Releases
-page](https://github.com/Dealer-s-Choice/dealers_choice/releases/latest).
-
-### macOS
-
-Install it with [Homebrew](https://brew.sh/):
-
-```sh
-brew tap dealer-s-choice/dealers_choice https://github.com/Dealer-s-Choice/dealers_choice
-brew trust dealer-s-choice/dealers_choice
-brew install dealers-choice
-```
-
-Homebrew does not load formulas from a third-party tap until you mark the tap
-as trusted. That is what the `brew trust` line does.
+See [INSTALL.md](https://github.com/Dealer-s-Choice/dealers_choice/blob/trunk/INSTALL.md)
+for the commands and other options.
 
 ## Libraries
 

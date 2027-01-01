@@ -37,3 +37,13 @@ while in the repo root directory. If you encounter an error when updating,
 it's usually simplest to remove the subproject directory associated with the
 error (e.g. canfigger) and re-run `ninja` or `meson compile` in
 the build directory.
+
+## Flatpak
+
+To build and install the Flatpak package, you need `flatpak-builder`. Run this
+in a copy of the repository:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak-builder --user --install --install-deps-from=flathub --force-clean _build_flatpak packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml
+```
