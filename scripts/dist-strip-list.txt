@@ -7,3 +7,9 @@
 .github
 coverity
 packaging
+.claude
+AGENTS.md
+CLAUDE.md
+docker
+web
+HomebrewFormula
