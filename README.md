@@ -153,10 +153,12 @@ The AppImage also contains the server. To run it:
 ./dealers_choice-*.AppImage dealers-choice-server
 ```
 
-There is also an experimental archive for 64-bit PCs
-(`dealers-choice-*-linux-x86_64-filc.tar.xz`), with the client and the server.
-It is built with [Fil-C](https://fil-c.org), a C compiler that adds safety
-checks. Unpack it and run `./dealers-choice`.
+For 64-bit PCs there is also an archive
+(`dealers-choice-*-linux-x86_64-filc.tar.xz`) with the client and the server,
+built with [Fil-C](https://fil-c.org), a memory-safe C compiler. Dealer's Choice
+offers this build as an experiment. Unpack it and run `./dealers-choice`. The
+client draws without the graphics card, so it uses more of the processor than
+the AppImage.
 
 ### Windows
 

@@ -27,8 +27,8 @@
   + Show each player's ante in the message window, with a coin that comes from
     that player
   + The coins a player pays fly to the pot one after another, and pile up there
-  + An experimental archive for Linux (x86_64), built with Fil-C, a compiler
-    that adds safety checks
+  + As an experiment, an archive for Linux (x86_64) built with Fil-C, a
+    memory-safe C compiler
   * bugfix: the language chosen in the settings was ignored on systems with
     musl, such as Alpine Linux
   * bugfix: client froze on leaving a game if the sound output had been

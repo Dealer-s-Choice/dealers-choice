@@ -1,9 +1,9 @@
 # Dealer's Choice, built with Fil-C
 
-This is an experimental build for Linux on 64-bit PCs (x86_64). It has the
-client, the server and everything they need. [Fil-C](https://fil-c.org) is a C
-compiler that adds safety checks: if the program is about to use memory in a
-wrong way, it stops.
+This build is for Linux on 64-bit PCs (x86_64). It has the client, the server
+and everything they need. [Fil-C](https://fil-c.org) is a memory-safe C
+compiler: if the program is about to use memory in a wrong way, it stops.
+Dealer's Choice offers this build as an experiment.
 
 To play:
 
@@ -20,12 +20,13 @@ To run a server:
 Keep the `data` folder next to the programs.
 
 - The client draws without the graphics card, so it uses more of the processor
-  than the normal version.
+  than the AppImage.
 - It needs an X11 desktop, or Xwayland on a Wayland desktop.
 - Sound needs PulseAudio, or PipeWire with its PulseAudio service. Without one
   of them, the game is silent.
 
-If a program stops with "filc safety error", please [report
+If a program stops with "filc safety error", Fil-C has probably found a bug in
+the game. Please [report
 it](https://github.com/Dealer-s-Choice/dealers-choice/issues) with the text
 that it printed.
 
