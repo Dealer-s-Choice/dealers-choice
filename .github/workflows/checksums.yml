@@ -1,0 +1,76 @@
+name: Release checksums
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+# Started by hand. Several workflows build the release files at the same time,
+# so nothing can tell when the last one is done. Run this when the release has
+# all its files. It can be run again if a file is added or replaced later.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (blank = latest release)'
+        required: false
+        type: string
+
+jobs:
+  checksums:
+    name: combine-into-SHA256SUMS
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      # Without a tag, "gh release view" gives the latest full release, never
+      # the snapshot, which is a prerelease.
+      - name: Find the release
+        run: |
+          [ -n "$TAG" ] || TAG=$(gh release view --json tagName --jq .tagName)
+          echo "Using release: $TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Download the release files
+        run: |
+          mkdir assets
+          gh release download "$TAG" --dir assets
+          ls -l assets
+
+      # Each file has its own .sha256sum, made where the file was built. Check
+      # them before they are replaced, so a damaged upload is noticed. On a later
+      # run most of those are gone, and the SHA256SUMS of the earlier run has the
+      # sums instead. To replace a file, upload its new .sha256sum with it.
+      - name: Check the files
+        working-directory: assets
+        run: |
+          for f in *.sha256sum; do
+            [ -e "$f" ] || continue
+            tr -d '\r' < "$f" | sha256sum -c -
+          done
+          [ -e SHA256SUMS ] || exit 0
+          while read -r sum name; do
+            [ -e "$name" ] || continue
+            [ ! -e "$name.sha256sum" ] || continue
+            echo "$sum  $name" | sha256sum -c -
+          done < SHA256SUMS
+
+      - name: Write SHA256SUMS
+        working-directory: assets
+        run: |
+          rm -f SHA256SUMS ./*.sha256sum
+          sha256sum -- * > ../SHA256SUMS
+          cat ../SHA256SUMS
+
+      - name: Upload SHA256SUMS
+        run: gh release upload "$TAG" SHA256SUMS --clobber
+
+      - name: Remove the separate checksums
+        run: |
+          gh release view "$TAG" --json assets --jq '.assets[].name | select(endswith(".sha256sum"))' > old.txt
+          while read -r name; do
+            gh release delete-asset "$TAG" "$name" --yes
+          done < old.txt

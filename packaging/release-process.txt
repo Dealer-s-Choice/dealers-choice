@@ -71,9 +71,13 @@ test locally with simulated lag
   release tag and attach to the release -- no manual workflow_dispatch needed.
   Confirm they finished and the artifacts attached.
 
+- Then run the "Release checksums" workflow by hand (checksums.yml, Actions tab).
+  It checks each file, puts all the sums in one SHA256SUMS file, and removes the
+  separate .sha256sum files.
+
 - Bump the Homebrew formula (HomebrewFormula/dealers-choice.rb): set url to
-  the new release tarball and sha256 to the value in its attached
-  .sha256sum. Take the sum from the release asset, not from meson dist --
+  the new release tarball and sha256 to its value in the release's
+  SHA256SUMS. Take the sum from the release asset, not from meson dist --
   dist-strip-packaging.sh rewrites the tarball. Push; homebrew.yml builds and
   tests it on macOS. Until then `brew install` keeps installing the old
   version. Once homebrew-core has canfigger >= 0.3.3, add a head spec back
