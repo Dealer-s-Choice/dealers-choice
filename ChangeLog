@@ -8,6 +8,7 @@
     same name, unless a new player needed the seat or the server stopped
   + Reason shown for a failed join or a disconnection
   + Pick discards with the mouse or keys 1-5, even before your turn
+  * Selected cards easier to see: raised, with a brighter border
   + Amount owed to call shown next to the bet amount
   + Rank of your current hand shown in the lower-right corner (toggle: "h")
   + Stud games: card-back strip on the cards your opponents cannot see

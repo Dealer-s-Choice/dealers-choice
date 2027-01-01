@@ -364,8 +364,10 @@ void mark_selected(SDL_Renderer *renderer, const SDL_Rect *rect) {
       .h = (float)rect->h,
   };
 
-  // Outer border (light grey, expanding outward)
-  SDL_SetRenderDrawColor(renderer, 200, 200, 200, 255);
+  // Outer border (yellow, expanding outward), for cards and for buttons that stay
+  // pressed, such as Deuces Wild in the lobby. Against the felt it has a contrast of
+  // 7:1. The black line below separates it from a white card.
+  SDL_SetRenderDrawColor(renderer, 255, 221, 0, 255);
   for (float i = 0; i < outer_thickness; i += 1.0f) {
     SDL_FRect border = {frect.x - i, frect.y - i, frect.w + 2.0f * i, frect.h + 2.0f * i};
     SDL_RenderDrawRectF(renderer, &border);

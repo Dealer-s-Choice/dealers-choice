@@ -934,6 +934,13 @@ static void draw_hidden_strip(SDL_Renderer *renderer, const SDL_Rect *card, int 
   SDL_RenderDrawLine(renderer, card->x, top - 1, card->x + card->w - 1, top - 1);
 }
 
+SDL_Rect card_widget_drawn_rect(const CardWidget_t *cw) {
+  SDL_Rect rect = cw->base.rect;
+  if (cw->base.selected)
+    rect.y -= CARD_SELECTED_RAISE;
+  return rect;
+}
+
 static void card_widget_render(UIWidget_t *w) {
   CardWidget_t *cw = (CardWidget_t *)w;
   SDL_Renderer *renderer = g_sdl_context->renderer;
@@ -945,15 +952,17 @@ static void card_widget_render(UIWidget_t *w) {
     return;
   }
 
+  const SDL_Rect card = card_widget_drawn_rect(cw);
+
   // Draw white card box
   SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-  SDL_RenderFillRect(renderer, &w->rect);
+  SDL_RenderFillRect(renderer, &card);
 
   // Highlight winning cards: gold tint + 3D bevel border (5× thickness).
   if (cw->is_winning) {
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 255, 200, 0, 110); // translucent gold fill
-    SDL_RenderFillRect(renderer, &w->rect);
+    SDL_RenderFillRect(renderer, &card);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 
     /* Raised-bevel effect drawn outside the card rect: bright gold on
@@ -961,10 +970,10 @@ static void card_widget_render(UIWidget_t *w) {
      * immediately adjacent to the card boundary; t=B-1 is the outermost. */
     const int B = 4;
     for (int t = 0; t < B; t++) {
-      int x1 = w->rect.x - t - 1;
-      int y1 = w->rect.y - t - 1;
-      int x2 = w->rect.x + w->rect.w + t;
-      int y2 = w->rect.y + w->rect.h + t;
+      int x1 = card.x - t - 1;
+      int y1 = card.y - t - 1;
+      int x2 = card.x + card.w + t;
+      int y2 = card.y + card.h + t;
 
       SDL_SetRenderDrawColor(renderer, 255, 215, 0, 255); // bright gold — highlight
       SDL_RenderDrawLine(renderer, x1, y1, x2, y1);       // top
@@ -977,15 +986,15 @@ static void card_widget_render(UIWidget_t *w) {
   }
 
   if (w->selected)
-    mark_selected(renderer, &w->rect);
+    mark_selected(renderer, &card);
 
-  const int strip_h = cw->is_shaded ? w->rect.h / 5 : 0;
+  const int strip_h = cw->is_shaded ? card.h / 5 : 0;
   if (strip_h > 0)
-    draw_hidden_strip(renderer, &w->rect, strip_h);
+    draw_hidden_strip(renderer, &card, strip_h);
 
   // Draw card border
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-  SDL_RenderDrawRect(renderer, &w->rect);
+  SDL_RenderDrawRect(renderer, &card);
 
   /* Look up the pre-rendered face + suit textures from the atlas built
    * at GUI startup.  Face is TTF-rendered with the suit colour baked
@@ -1003,20 +1012,20 @@ static void card_widget_render(UIWidget_t *w) {
    * enough card-edge margin not to feel crowded. */
   const int suit_disp = (g_layout_cfg.card_h * 3) / 5;
   int pair_w = entry.face_w + gap + suit_disp;
-  int pair_x = w->rect.x + (g_layout_cfg.card_w - pair_w) / 2;
+  int pair_x = card.x + (g_layout_cfg.card_w - pair_w) / 2;
   /* Keep at least a small left margin on wide faces ("10") that would
    * otherwise sit flush against the card border once centered.  When
    * we clamp, also pull the suit closer to the face so the card
    * doesn't crowd the right edge either. */
   const int min_left_margin = 5;
-  if (pair_x - w->rect.x < min_left_margin) {
-    pair_x = w->rect.x + min_left_margin;
+  if (pair_x - card.x < min_left_margin) {
+    pair_x = card.x + min_left_margin;
     gap = 0;
   }
   const int face_area_h = g_layout_cfg.card_h - strip_h;
-  SDL_Rect face_rect = {pair_x, w->rect.y + (face_area_h - entry.face_h) / 2, entry.face_w,
+  SDL_Rect face_rect = {pair_x, card.y + (face_area_h - entry.face_h) / 2, entry.face_w,
                         entry.face_h};
-  SDL_Rect suit_rect = {pair_x + entry.face_w + gap, w->rect.y + (face_area_h - suit_disp) / 2,
+  SDL_Rect suit_rect = {pair_x + entry.face_w + gap, card.y + (face_area_h - suit_disp) / 2,
                         suit_disp, suit_disp};
   SDL_RenderCopy(renderer, entry.face, NULL, &face_rect);
   if (cw->suit == DH_SUIT_HEARTS || cw->suit == DH_SUIT_DIAMONDS)

@@ -34,6 +34,11 @@
 
 #define SIZEOF_CARD_TEXT 20
 
+/* A selected card is drawn this much higher, so that it stands out without relying on
+ * color. With its border it fills the space below the dashboard: btn_hand_gap, less the
+ * dashboard's edge (timer_border). */
+#define CARD_SELECTED_RAISE 7
+
 typedef struct {
   UIWidget_t base; /* base.hovered and base.selected are used for interaction */
   /* text[] is kept for debug / external observers; rendering goes through
@@ -57,6 +62,10 @@ typedef struct {
 } CardWidget_t;
 
 void card_widget_init(CardWidget_t *cw, TTF_Font *font);
+
+/* Where the card is drawn: base.rect, or higher when it is selected. */
+SDL_Rect card_widget_drawn_rect(const CardWidget_t *cw);
+
 void card_widget_select_back_for_game(bool still_only);
 
 /* Use one particular card back. False if there is none with that index. */

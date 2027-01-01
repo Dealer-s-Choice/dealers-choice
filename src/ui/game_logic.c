@@ -1896,7 +1896,10 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         for (int card_n = 0; card_n < MAX_HAND_SIZE; card_n++) {
           if (DH_is_card_null(game_state->player[my_id].hand.card[card_n]))
             continue;
-          if (SDL_PointInRect(&mouse_pos, &card_context[my_id][card_n].base.rect)) {
+          const CardWidget_t *cw = &card_context[my_id][card_n];
+          const SDL_Rect drawn = card_widget_drawn_rect(cw);
+          /* base.rect too, so that a second click in the same place always lands. */
+          if (SDL_PointInRect(&mouse_pos, &drawn) || SDL_PointInRect(&mouse_pos, &cw->base.rect)) {
             card_context[my_id][card_n].base.selected = !card_context[my_id][card_n].base.selected;
             break; /* exits the card-scan for loop, NOT the SDL_PollEvent drain
                     * (that distinction was the #85 bug; see the step-scale
