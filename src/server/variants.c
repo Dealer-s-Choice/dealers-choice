@@ -30,9 +30,9 @@
  * Split out of server.c; uses the betting engine, broadcast, and showdown
  * helpers declared in server_internal.h. */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <errno.h>
 
 #include "dc_time.h"
 #include "game.h"

@@ -26,9 +26,9 @@
 
 */
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <errno.h>
 #include <time.h>
 
 #include "bots.h"
@@ -487,14 +487,14 @@ static void broadcast_framed(const ArgsBroadcastGameState_t *args, uint16_t opco
     tcpme_socket_t sock = args->clients[pl_idx];
     if (tcpme_socket_valid(sock) && send_message(sock, opcode, payload, len) < 0)
       dc_log(DC_LOG_WARN, "[broadcast_framed] Failed to send opcode 0x%04X to client %d", opcode,
-              pl_idx);
+             pl_idx);
 
     recipient = get_next_connected_client(args->game_state->player, pl_idx);
   } while (recipient && recipient != start);
 }
 
 void broadcast_action_announce(const ArgsBroadcastGameState_t *args, int8_t player_id, int verb,
-                              uint32_t amount) {
+                               uint32_t amount) {
   ActionAnnounce msg = ACTION_ANNOUNCE__INIT;
   msg.player_id = player_id;
   msg.verb = verb;
@@ -1418,8 +1418,7 @@ static int8_t find_claimed_seat(const ArgsBroadcastGameState_t *args,
   for (int8_t i = 0; i < MAX_CLIENTS; i++)
     /* sodium_memcmp, not memcmp: the comparison is against a secret and must
        not leak how much of it matched via timing. */
-    if (args->held[i].active &&
-        sodium_memcmp(args->held[i].token, claim, RECONNECT_TOKEN_LEN) == 0)
+    if (args->held[i].active && sodium_memcmp(args->held[i].token, claim, RECONNECT_TOKEN_LEN) == 0)
       return i;
   return -1;
 }
@@ -1525,8 +1524,7 @@ ELoop_t register_new_client(ArgsBroadcastGameState_t *args) {
     if (!is_loopback && !may_be_bot) {
       if (args->config->max_connections_per_minute > 0) {
         if (!rate_limit_check(peer_ip_str, args->config->max_connections_per_minute)) {
-          dc_log(DC_LOG_WARN, "Rejected connection: rate limit exceeded (from %s)",
-                 peer_ip_str);
+          dc_log(DC_LOG_WARN, "Rejected connection: rate limit exceeded (from %s)", peer_ip_str);
           close_with_reason(args, new_client, CLOSE_REASON_RATE_LIMIT, true);
           return LOOP_CONTINUE;
         }
@@ -1593,9 +1591,8 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
     /* Apart from the player coming back, this is the only thing that frees a held
        seat, since holds do not expire on a timer. */
     if (slot != -1 && args->held[slot].active) {
-      dc_log(DC_LOG_INFO,
-             "Seat %d given up early: %s's hold made way for someone who is joining", slot,
-             args->held[slot].nick);
+      dc_log(DC_LOG_INFO, "Seat %d given up early: %s's hold made way for someone who is joining",
+             slot, args->held[slot].nick);
       release_held_seat(args, slot);
     }
   }
@@ -1607,8 +1604,7 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
 
     char peer_addr_str[TCPME_ADDRSTRLEN];
     if (tcpme_get_peer_addr(new_client, peer_addr_str, sizeof(peer_addr_str)))
-      dc_log(DC_LOG_INFO, "Client %d connected from %s; slot %d taken", slot, peer_addr_str,
-              slot);
+      dc_log(DC_LOG_INFO, "Client %d connected from %s; slot %d taken", slot, peer_addr_str, slot);
 
     Player_t *slot_id = &(args->game_state->player)[slot];
     slot_id->id = slot;
@@ -1632,8 +1628,7 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
       slot_id->in = false;
       for (int i = 0; i < MAX_HAND_SIZE; i++)
         args->real_hand[slot].card[i] = DH_card_null;
-      memcpy(&args->game_state->player[slot].hand, &args->real_hand[slot],
-             sizeof(POKEVAL_Hand_9));
+      memcpy(&args->game_state->player[slot].hand, &args->real_hand[slot], sizeof(POKEVAL_Hand_9));
     }
 
     /* Issue a fresh token for this session, right after the header exchange and
@@ -1738,7 +1733,6 @@ static ELoop_t complete_join_handshake(ArgsBroadcastGameState_t *args,
   return LOOP_OK;
 }
 
-
 int run_server(const CliArgs_t *cli_args, Path_t *path) {
   GameState_t game_state = {0};
   ServerConfig_t config = init_game_state(&game_state, path, cli_args);
@@ -1785,11 +1779,12 @@ int run_server(const CliArgs_t *cli_args, Path_t *path) {
    * DC_DISABLE_LAN_DISCOVERY. Left on, a test server would answer discovery
    * probes on the tester's real LAN. */
   const bool lan_discovery_on = config.lan_discovery && !cli_args->disable_lan_discovery;
-  tcpme_socket_t discovery_sock =
-      lan_discovery_on ? lan_discovery_open_responder(config.lan_discovery_port) : TCPME_INVALID_SOCKET;
-  tcpme_socket_t discovery_sock6 =
-      lan_discovery_on ? lan_discovery_open_responder6(config.lan_discovery_port)
-                       : TCPME_INVALID_SOCKET;
+  tcpme_socket_t discovery_sock = lan_discovery_on
+                                      ? lan_discovery_open_responder(config.lan_discovery_port)
+                                      : TCPME_INVALID_SOCKET;
+  tcpme_socket_t discovery_sock6 = lan_discovery_on
+                                       ? lan_discovery_open_responder6(config.lan_discovery_port)
+                                       : TCPME_INVALID_SOCKET;
   tcpme_set_t *discovery_set = NULL;
   if (tcpme_socket_valid(discovery_sock) || tcpme_socket_valid(discovery_sock6)) {
     discovery_set = tcpme_alloc_set(2);

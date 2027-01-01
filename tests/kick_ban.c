@@ -81,8 +81,8 @@ int main(int argc, char *argv[]) {
   assert(dealer_id == 0); /* first game → slot 0 is dealer */
 
   /* Dealer (player 0) selects 5-card draw. */
-  assert(send_game_select(socket_context[dealer_id].sock,
-                          game_choices[FIVE_CARD_DRAW].game_type, false) == 0);
+  assert(send_game_select(socket_context[dealer_id].sock, game_choices[FIVE_CARD_DRAW].game_type,
+                          false) == 0);
 
   /* Drain all post-deal messages (broadcast_game_state, MSG_GAME_SELECT,
    * MSG_TURN_ID, broadcast_game_state for first turn) before the kick test. */

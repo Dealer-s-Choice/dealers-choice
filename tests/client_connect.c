@@ -52,9 +52,13 @@ static void test_failures_return_to_connect_screen(PlayerConfig_t *player_config
       {{0}, 0, false, CLOSE_REASON_JOIN_FAILED},
       {{JOIN_REPLY_VERSION_MISMATCH}, 1, true, CLOSE_REASON_VERSION_MISMATCH},
       {{JOIN_REPLY_REFUSED, 0, 0, 0, 3, 0, MSG_CLOSE_REASON, CLOSE_REASON_SERVER_FULL},
-       8, true, CLOSE_REASON_SERVER_FULL},
+       8,
+       true,
+       CLOSE_REASON_SERVER_FULL},
       /* A reason from a newer server, and a frame that is cut short. */
-      {{JOIN_REPLY_REFUSED, 0, 0, 0, 3, 0, MSG_CLOSE_REASON, 255}, 8, true,
+      {{JOIN_REPLY_REFUSED, 0, 0, 0, 3, 0, MSG_CLOSE_REASON, 255},
+       8,
+       true,
        CLOSE_REASON_JOIN_FAILED},
       {{JOIN_REPLY_REFUSED, 0, 0, 0, 3}, 5, true, CLOSE_REASON_JOIN_FAILED},
   };

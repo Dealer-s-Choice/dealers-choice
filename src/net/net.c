@@ -367,7 +367,7 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
     int r_size = recv_all_tcp(sock, &size_net, sizeof(size_net));
     if (r_size != (int)sizeof(size_net)) {
       dc_log(DC_LOG_ERROR, "[recv_game_state] Disconnected while reading game state size (%d).",
-              r_size);
+             r_size);
       return RECV_ERROR;
     }
 
@@ -390,9 +390,10 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
 
     int r_payload = recv_all_tcp(sock, buffer, size);
     if (r_payload != (int)size) {
-      dc_log(DC_LOG_ERROR, "[recv_game_state] Disconnected while reading game state payload (got %d, expected "
-              "%u). tcpme_get_error(): %s",
-              r_payload, size, tcpme_get_error());
+      dc_log(DC_LOG_ERROR,
+             "[recv_game_state] Disconnected while reading game state payload (got %d, expected "
+             "%u). tcpme_get_error(): %s",
+             r_payload, size, tcpme_get_error());
       free(buffer);
       return RECV_ERROR;
     }
@@ -557,9 +558,10 @@ ERecvStatus_t recv_game_state(SocketContext_t *socket_context, GameState_t *game
 
     default:
       if (!deserialize_game_state(buffer, size, game_state))
-        dc_log(DC_LOG_ERROR, "[recv_game_state] unrecognized opcode 0x%04X (size=%u) could not be parsed as "
-                "GameState",
-                opcode, size);
+        dc_log(DC_LOG_ERROR,
+               "[recv_game_state] unrecognized opcode 0x%04X (size=%u) could not be parsed as "
+               "GameState",
+               opcode, size);
     }
 
     free(buffer);
@@ -590,7 +592,8 @@ ERecvStatus_t recv_game_settings(tcpme_socket_t client_socket, tcpme_set_t *sock
   uint32_t size_net = 0;
   int r_size = recv_all_tcp(client_socket, &size_net, sizeof(size_net));
   if (r_size <= 0) {
-    dc_log(DC_LOG_ERROR, "[recv_game_settings] Disconnected while reading game state size %d", r_size);
+    dc_log(DC_LOG_ERROR, "[recv_game_settings] Disconnected while reading game state size %d",
+           r_size);
     return RECV_ERROR;
   }
 
@@ -687,9 +690,10 @@ int send_protocol_header(tcpme_socket_t sock, uint8_t flags) {
     return -1;
   }
   if (response == JOIN_REPLY_VERSION_MISMATCH)
-    dc_log(DC_LOG_WARN, "Server rejected connection: protocol version mismatch "
-            "(client version: %d)",
-            GAME_PROTOCOL_VERSION);
+    dc_log(DC_LOG_WARN,
+           "Server rejected connection: protocol version mismatch "
+           "(client version: %d)",
+           GAME_PROTOCOL_VERSION);
 
   return response;
 }

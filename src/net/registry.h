@@ -87,7 +87,7 @@ void registry_format_addr(char *buf, size_t buflen, const char *ip, uint16_t por
  * just past the opcode) and *payload_len. NULL on error/disconnect. Shared by
  * the client list-recv and the registry's accept loop. */
 uint8_t *registry_recv_frame(tcpme_socket_t sock, uint16_t *opcode, const uint8_t **payload,
-                            size_t *payload_len);
+                             size_t *payload_len);
 
 /* --- Server (announcer) side --- */
 

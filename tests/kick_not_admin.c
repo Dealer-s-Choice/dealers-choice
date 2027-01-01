@@ -13,8 +13,7 @@ static bool join_as_player(uint16_t port, SocketContext_t *out, GameSettings_t *
   tcpme_put_be16(len_be, sizeof(nick) - 1);
   return test_open_session(port, out) && authenticate_with_server(out->sock, "wrong") == 0 &&
          send_all_tcp(out->sock, len_be, sizeof(len_be)) == 0 &&
-         send_all_tcp(out->sock, nick, sizeof(nick) - 1) == 0 &&
-         test_recv_settings(out, settings);
+         send_all_tcp(out->sock, nick, sizeof(nick) - 1) == 0 && test_recv_settings(out, settings);
 }
 
 int main(void) {

@@ -78,8 +78,7 @@ static inline uint16_t tcpme_get_be16(const uint8_t *p) {
 }
 
 static inline uint32_t tcpme_get_be32(const uint8_t *p) {
-  return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) |
-         (uint32_t)p[3];
+  return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3];
 }
 
 // Buffer size sufficient for a numeric IP address (no port) string.

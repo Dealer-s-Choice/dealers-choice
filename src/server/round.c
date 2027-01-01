@@ -30,10 +30,10 @@
  * server.c; the cross-file helpers it shares with server.c and variants.c are
  * declared in server_internal.h. */
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
 #include "dc_time.h"
 #include "game.h"
@@ -523,14 +523,15 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
                 server_handle_bet(args->game_state, &player_total_paid[turn->id], turn->id,
                                   action.amount, &total_bets_plus_raises);
                 action.str = (opcode == MSG_COMPLETE_CHECK_FOLD) ? "completed " : "bet ";
-                action.verb = (opcode == MSG_COMPLETE_CHECK_FOLD) ? ANNOUNCE_COMPLETED : ANNOUNCE_BET;
+                action.verb =
+                    (opcode == MSG_COMPLETE_CHECK_FOLD) ? ANNOUNCE_COMPLETED : ANNOUNCE_BET;
                 break;
               case ACTION_FOLD:
                 handle_fold(args->game_state, args->real_hand, turn, args->starting_turn, &action);
                 break;
               default:
                 dc_log(DC_LOG_WARN, "Invalid Action %u received for opcode 0x%04X from player %d",
-                        action.action, opcode, turn->id);
+                       action.action, opcode, turn->id);
                 remove_disconnected_player(args, turn->id);
               }
             } else {
@@ -559,9 +560,10 @@ RoundResults handle_round_real(ArgsBroadcastGameState_t *args, uint32_t initial_
               case ACTION_RAISE:
                 if (args->game_state->raises_remaining > 0) {
                   if (action.amount < args->game_state->prev_bet_amount) {
-                    dc_log(DC_LOG_ERROR, "Raise amount %" PRIu32 " below minimum %" PRIu32
-                            " from player %d; treating as call",
-                            action.amount, args->game_state->prev_bet_amount, turn->id);
+                    dc_log(DC_LOG_ERROR,
+                           "Raise amount %" PRIu32 " below minimum %" PRIu32
+                           " from player %d; treating as call",
+                           action.amount, args->game_state->prev_bet_amount, turn->id);
                     server_handle_call(args->game_state, &player_total_paid[turn->id], turn->id,
                                        &total_bets_plus_raises);
                     action.str = "called";

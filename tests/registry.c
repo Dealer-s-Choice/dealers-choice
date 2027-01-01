@@ -20,7 +20,6 @@
 
 #include "registry.h"
 
-
 /* Pack a ServerAnnounce the way registry_send_announce does, then parse it back
  * and confirm every field — start_time especially — survives. */
 static void test_announce_roundtrip(void) {

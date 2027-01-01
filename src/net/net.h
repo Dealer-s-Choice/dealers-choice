@@ -31,8 +31,8 @@
 
 #include "tcpme/tcpme.h"
 
-#include "globals.h"
 #include "dc_protocol.pb-c.h"
+#include "globals.h"
 #include "types.h"
 
 #define NONCE_SIZE 32
@@ -173,7 +173,7 @@ typedef struct {
   bool call_raise_fold;
   bool call_complete_fold;
   bool complete_check_fold;
-  uint32_t owed; /* amount needed to call this turn; carried on the action prompt (#60) */
+  uint32_t owed;         /* amount needed to call this turn; carried on the action prompt (#60) */
   uint8_t action_prompt; /* number of the last action prompt; sent back with the action */
   unsigned int ping_times[MAX_CLIENTS];
   uint8_t game_type;

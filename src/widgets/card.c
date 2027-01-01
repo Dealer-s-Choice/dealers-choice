@@ -58,15 +58,12 @@ static CardBackStyle_t card_back_styles[] = {
     {{0, 0, 128, 255}, {255, 255, 255, 255}, {200, 200, 255, 255}, 2},   // blue diagonal stripes
     {{128, 64, 0, 255}, {255, 255, 255, 255}, {255, 200, 128, 255}, 2},  // orange diagonal stripes
     {{74, 10, 28, 255}, {74, 10, 28, 255}, {236, 190, 92, 255}, 3},      // gold fans
-    {{128, 0, 128, 255},
-     {255, 255, 255, 255},
-     {255, 200, 255, 255},
-     4},                                                 // purple crosshatch
-    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 5}, // lava lamp (animated)
-    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 6}, // sunset (animated)
-    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 7}, // horse walking (animated)
-    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 8}, // ocean waves (animated)
-    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 9}, // cynodont walking (animated)
+    {{128, 0, 128, 255}, {255, 255, 255, 255}, {255, 200, 255, 255}, 4}, // purple crosshatch
+    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 5},                 // lava lamp (animated)
+    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 6},                 // sunset (animated)
+    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 7},                 // horse walking (animated)
+    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 8},                 // ocean waves (animated)
+    {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 9},  // cynodont walking (animated)
     {{0, 0, 0, 255}, {0, 0, 0, 255}, {0, 0, 0, 255}, 10}, // prehistoric sea (animated)
 };
 
@@ -260,9 +257,20 @@ static int walk_position(const SDL_Rect *card, int length, float t, float speed)
 
 static void draw_horse(SDL_Renderer *renderer, const SDL_Rect *card) {
   static const Walker_t horse = {
-      .outline = {{6, 21, 17}, {8, 25, 14}, {12, 27, 13}, {18, 26, 13}, {26, 25, 13},
-                  {32, 27, 12}, {36, 29, 13}, {39, 33, 18}, {42, 37, 23}, {45, 39, 28},
-                  {48, 38, 29}, {52, 34, 27}, {56, 30, 25}, {58, 28, 26}},
+      .outline = {{6, 21, 17},
+                  {8, 25, 14},
+                  {12, 27, 13},
+                  {18, 26, 13},
+                  {26, 25, 13},
+                  {32, 27, 12},
+                  {36, 29, 13},
+                  {39, 33, 18},
+                  {42, 37, 23},
+                  {45, 39, 28},
+                  {48, 38, 29},
+                  {52, 34, 27},
+                  {56, 30, 25},
+                  {58, 28, 26}},
       .outline_count = 14,
       .hip_x = {11, 33},
       .hip_h = 15,
@@ -318,9 +326,19 @@ static void draw_horse(SDL_Renderer *renderer, const SDL_Rect *card) {
 /* A small, furry relative of the first mammals, with low, bent legs. */
 static void draw_cynodont(SDL_Renderer *renderer, const SDL_Rect *card) {
   static const Walker_t cynodont = {
-      .outline = {{0, 5, 4}, {6, 7, 5}, {13, 11, 7}, {18, 15, 6}, {24, 17, 5}, {34, 16, 5},
-                  {40, 17, 6}, {44, 19, 9}, {47, 22, 11}, {51, 22, 11}, {54, 19, 11},
-                  {59, 17, 12}, {60, 15, 13}},
+      .outline = {{0, 5, 4},
+                  {6, 7, 5},
+                  {13, 11, 7},
+                  {18, 15, 6},
+                  {24, 17, 5},
+                  {34, 16, 5},
+                  {40, 17, 6},
+                  {44, 19, 9},
+                  {47, 22, 11},
+                  {51, 22, 11},
+                  {54, 19, 11},
+                  {59, 17, 12},
+                  {60, 15, 13}},
       .outline_count = 13,
       .hip_x = {21, 40},
       .hip_h = 8,
@@ -436,40 +454,22 @@ static void draw_ammonite(SDL_Renderer *renderer, int cx, int cy, float t, bool 
 /* A tiktaalik, an ammonite and a trilobite. */
 static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
   static const char *const tiktaalik[2][10] = {
-      {"......................kk.......",
-       "......................wkg......",
-       ".m.......mmmm.......gggggggg...",
-       "mmm...mmgggggmmm..gggggggggggg.",
-       ".mmmmmggggggggggggggggggggggggg",
-       "..mggggmggmggmggmggggggggglllll",
-       "..mmmggggggggggggggggllllllll..",
-       ".mm...lllgggllllllggglll.......",
-       ".m......mggm.....mggm..........",
-       ".......mmm......mmm............"},
-      {"......................kk.......",
-       "......................wkg......",
-       ".........mmmm.......gggggggg...",
-       "..m...mmgggggmmm..gggggggggggg.",
-       "..mmmmggggggggggggggggggggggggg",
-       "..mggggmggmggmggmggggggggglllll",
-       "..mmmggggggggggggggggllllllll..",
-       "..m...lllgggllllllggglll.......",
-       ".........mggm.....mggm.........",
-       "..........mmm......mmm........."},
+      {"......................kk.......", "......................wkg......",
+       ".m.......mmmm.......gggggggg...", "mmm...mmgggggmmm..gggggggggggg.",
+       ".mmmmmggggggggggggggggggggggggg", "..mggggmggmggmggmggggggggglllll",
+       "..mmmggggggggggggggggllllllll..", ".mm...lllgggllllllggglll.......",
+       ".m......mggm.....mggm..........", ".......mmm......mmm............"},
+      {"......................kk.......", "......................wkg......",
+       ".........mmmm.......gggggggg...", "..m...mmgggggmmm..gggggggggggg.",
+       "..mmmmggggggggggggggggggggggggg", "..mggggmggmggmggmggggggggglllll",
+       "..mmmggggggggggggggggllllllll..", "..m...lllgggllllllggglll.......",
+       ".........mggm.....mggm.........", "..........mmm......mmm........."},
   };
   static const char *const trilobite[2][6] = {
-      {"....ddddd........",
-       "..ddtdtdtddd...m.",
-       ".dtdtdtdtdttkd.m.",
-       "dtdtdtdtdttttdm..",
-       "dddddddddddddd...",
-       ".d.d.d.d.d.d....."},
-      {"....ddddd........",
-       "..ddtdtdtddd.....",
-       ".dtdtdtdtdttkd.mm",
-       "dtdtdtdtdttttdm..",
-       "dddddddddddddd...",
-       "..d.d.d.d.d.d...."},
+      {"....ddddd........", "..ddtdtdtddd...m.", ".dtdtdtdtdttkd.m.", "dtdtdtdtdttttdm..",
+       "dddddddddddddd...", ".d.d.d.d.d.d....."},
+      {"....ddddd........", "..ddtdtdtddd.....", ".dtdtdtdtdttkd.mm", "dtdtdtdtdttttdm..",
+       "dddddddddddddd...", "..d.d.d.d.d.d...."},
   };
   const float t = (float)SDL_GetTicks() * 0.001f;
   const float w = (float)card->w, h = (float)card->h;
@@ -480,8 +480,7 @@ static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
              (SDL_Color){196, 164, 110, 255}, 7);
   for (int x = 0; x < card->w; x++) {
     SDL_SetRenderDrawColor(renderer, 214, 244, 250, 255); /* the surface */
-    draw_dot(renderer, card->x + x,
-             card->y + 2 + (int)lroundf(sinf((float)x * 0.25f + t * 1.5f)));
+    draw_dot(renderer, card->x + x, card->y + 2 + (int)lroundf(sinf((float)x * 0.25f + t * 1.5f)));
     if (x % 3 == 0) { /* pebbles */
       SDL_SetRenderDrawColor(renderer, 142, 108, 70, 255);
       draw_dot(renderer, card->x + x, gravel + 1 + x * 5 % 6);
@@ -515,15 +514,13 @@ static void draw_prehistoric_sea(SDL_Renderer *renderer, const SDL_Rect *card) {
 
   /* Each keeps to its own depth. An ammonite swims shell first. */
   draw_ammonite(renderer, card->x + (int)(w * (0.5f + 0.34f * sinf(t * 0.35f))),
-                card->y + (int)(h * (0.27f + 0.05f * sinf(t * 1.4f))), t,
-                cosf(t * 0.35f) > 0.0f);
+                card->y + (int)(h * (0.27f + 0.05f * sinf(t * 1.4f))), t, cosf(t * 0.35f) > 0.0f);
   draw_sprite(renderer, trilobite[(int)(t * 4.0f) % 2], 6,
               card->x + (int)((w - 17.0f) * (0.5f + 0.45f * sinf(t * 0.21f + 2.0f))), gravel - 3,
               cosf(t * 0.21f + 2.0f) < 0.0f);
   draw_sprite(renderer, tiktaalik[(int)(t * 3.0f) % 2], 10,
               card->x + (int)((w - 31.0f) * (0.5f + 0.48f * sinf(t * 0.45f + 1.0f))),
-              card->y + (int)(h * (0.54f + 0.04f * sinf(t * 0.9f))),
-              cosf(t * 0.45f + 1.0f) < 0.0f);
+              card->y + (int)(h * (0.54f + 0.04f * sinf(t * 0.9f))), cosf(t * 0.45f + 1.0f) < 0.0f);
 
   SDL_SetRenderDrawColor(renderer, 16, 34, 52, 255);
   SDL_RenderDrawRect(renderer, card);
@@ -660,8 +657,8 @@ static int fan_shade(float x, float y, float t) {
   return 0;
 }
 
-static void draw_two_tone(SDL_Renderer *renderer, const SDL_Rect *card,
-                          ShadeAt_t shade_at, SDL_Color from, SDL_Color to) {
+static void draw_two_tone(SDL_Renderer *renderer, const SDL_Rect *card, ShadeAt_t shade_at,
+                          SDL_Color from, SDL_Color to) {
   SDL_Color shades[TONES];
   for (int i = 0; i < TONES; i++)
     shades[i] = mix_color(from, to, (float)i / (TONES - 1));
@@ -695,8 +692,7 @@ static int sea_shade(float x, float y, float t) {
   const float across = (x - ART_W / 2.0f) * scale;
   const float bend = sinf(across * 0.075f + t * 0.35f);
   const float ripple = sinf(across * 0.19f - depth * 0.11f + t * 0.9f);
-  const float phase =
-      depth / 21.0f - across * 0.008f - t * 0.32f + 0.20f * bend + 0.07f * ripple;
+  const float phase = depth / 21.0f - across * 0.008f - t * 0.32f + 0.20f * bend + 0.07f * ripple;
   const float wave = floorf(phase);
   const float p = phase - wave; /* 0 is a crest, and just above 0 is its front */
   /* How strongly this part of the crest breaks. */
@@ -980,7 +976,6 @@ static void card_widget_render(UIWidget_t *w) {
     }
   }
 
-
   if (w->selected)
     mark_selected(renderer, &w->rect);
 
@@ -1021,8 +1016,8 @@ static void card_widget_render(UIWidget_t *w) {
   const int face_area_h = g_layout_cfg.card_h - strip_h;
   SDL_Rect face_rect = {pair_x, w->rect.y + (face_area_h - entry.face_h) / 2, entry.face_w,
                         entry.face_h};
-  SDL_Rect suit_rect = {pair_x + entry.face_w + gap,
-                        w->rect.y + (face_area_h - suit_disp) / 2, suit_disp, suit_disp};
+  SDL_Rect suit_rect = {pair_x + entry.face_w + gap, w->rect.y + (face_area_h - suit_disp) / 2,
+                        suit_disp, suit_disp};
   SDL_RenderCopy(renderer, entry.face, NULL, &face_rect);
   if (cw->suit == DH_SUIT_HEARTS || cw->suit == DH_SUIT_DIAMONDS)
     SDL_SetTextureColorMod(entry.suit, 200, 0, 0);
@@ -1031,9 +1026,7 @@ static void card_widget_render(UIWidget_t *w) {
   SDL_RenderCopy(renderer, entry.suit, NULL, &suit_rect);
 }
 
-static void card_widget_destroy(UIWidget_t *w) {
-  free(w);
-}
+static void card_widget_destroy(UIWidget_t *w) { free(w); }
 
 void card_widget_init(CardWidget_t *cw, TTF_Font *font) {
   *cw = (CardWidget_t){0};

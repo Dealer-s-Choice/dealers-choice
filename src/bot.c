@@ -489,9 +489,9 @@ int bot_run(const char *host, uint16_t port, const char *nick,
   bool game_select_sent = false;
   uint32_t game_select_after = 0; /* dc_get_ticks() time after which we may deal */
   uint32_t action_after = 0;      /* dc_get_ticks() time after which we may act */
-  bool was_aggressor = false;   /* true if we bet/raised this hand (for c-bet logic) */
-  bool checked_strong = false;  /* true if we checked a strong hand to set up a check-raise */
-  int draws_made = 0;           /* in this hand of a draw game */
+  bool was_aggressor = false;     /* true if we bet/raised this hand (for c-bet logic) */
+  bool checked_strong = false;    /* true if we checked a strong hand to set up a check-raise */
+  int draws_made = 0;             /* in this hand of a draw game */
 
   while (true) {
     dc_sleep_ms(BOT_POLL_MS);
@@ -884,8 +884,8 @@ int bot_run(const char *host, uint16_t port, const char *nick,
         } else if (r < raise_pct + call_pct) {
           rc = play(&client_state, socket_ctx.sock, nick, ACTION_CALL, 0, "high card float");
         } else {
-          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0,
-                    "high card, call_pct=%d", call_pct);
+          rc = play(&client_state, socket_ctx.sock, nick, ACTION_FOLD, 0, "high card, call_pct=%d",
+                    call_pct);
           was_aggressor = false;
         }
       }

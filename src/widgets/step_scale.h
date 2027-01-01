@@ -42,9 +42,9 @@
 typedef struct {
   UIWidget_t base; /* base.rect = the scale region (set by step_scale_layout) */
   SDL_Renderer *renderer;
-  TextWidget_t *label;       /* selected value, rendered above the track */
-  TextWidget_t *owed_label;  /* "(N)" amount owed, drawn right of the value (#60) */
-  uint32_t owed;             /* amount to call; 0 hides owed_label */
+  TextWidget_t *label;      /* selected value, rendered above the track */
+  TextWidget_t *owed_label; /* "(N)" amount owed, drawn right of the value (#60) */
+  uint32_t owed;            /* amount to call; 0 hides owed_label */
   uint32_t values[STEP_SCALE_MAX];
   SDL_Keycode hotkeys[STEP_SCALE_MAX];
   bool enabled[STEP_SCALE_MAX]; /* which notches are selectable (caller-managed) */

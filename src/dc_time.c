@@ -31,13 +31,9 @@
 #ifdef _WIN32
 #include <windows.h>
 
-uint32_t dc_get_ticks(void) {
-  return (uint32_t)GetTickCount64();
-}
+uint32_t dc_get_ticks(void) { return (uint32_t)GetTickCount64(); }
 
-void dc_sleep_ms(uint32_t ms) {
-  Sleep(ms);
-}
+void dc_sleep_ms(uint32_t ms) { Sleep(ms); }
 #else
 #include <time.h>
 

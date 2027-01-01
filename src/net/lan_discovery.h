@@ -43,9 +43,9 @@ typedef struct {
    * "%<scope>" suffix (link-local addresses need the interface scope to stay
    * connectable), so a little larger than a bare TCPME_ADDRSTRLEN. */
   char ip[TCPME_ADDRSTRLEN + 12];
-  uint16_t tcp_port;           /* TCP port to connect to */
-  uint8_t player_count;        /* players currently seated */
-  uint8_t max_players;         /* seat capacity */
+  uint16_t tcp_port;    /* TCP port to connect to */
+  uint8_t player_count; /* players currently seated */
+  uint8_t max_players;  /* seat capacity */
   bool password_protected;
   bool in_progress;
   uint32_t instance_id;        /* random per-server id; client dedups multi-NIC replies on it */

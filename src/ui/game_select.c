@@ -57,11 +57,10 @@ static bool game_allowed(const GameSettings_t *settings, EMenuOption_t game) {
 
 EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                                        SocketContext_t *socket_context,
-                                       const GameSettings_t *game_settings,
-                                       GameState_t *game_state, ClientState_t *client_state,
-                                       SdlContext_t *sdl_context, Font_t *font,
-                                       SoundContext_t *sound_context, LinkWidget_t **links,
-                                       const Path_t *path) {
+                                       const GameSettings_t *game_settings, GameState_t *game_state,
+                                       ClientState_t *client_state, SdlContext_t *sdl_context,
+                                       Font_t *font, SoundContext_t *sound_context,
+                                       LinkWidget_t **links, const Path_t *path) {
   // (void)player_config;
   const int8_t my_id = game_settings->client_id;
 
@@ -166,16 +165,15 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
   }
 
   const GameChoice_t *only_game = find_game_choice_by_type(game_settings->only_game);
-  const bool wild_possible = game_settings->deuces_rule != DEUCES_OFF &&
-                             (!only_game || only_game->deuces_wild_compatible);
+  const bool wild_possible =
+      game_settings->deuces_rule != DEUCES_OFF && (!only_game || only_game->deuces_wild_compatible);
   const bool wild_toggle = wild_possible && game_settings->deuces_rule == DEUCES_DEALER;
 
   /* Present Deuces Wild as a modifier: a "Wild card:" label beside the toggle,
      the two centered as one unit below the variant columns. If the server makes
      deuces wild there is nothing to toggle, and the label says so alone. */
-  TextWidget_t *wild_label_tw =
-      text_widget_create(wild_toggle ? _("Wild card:") : _("Deuces Wild"), font->fonts[FONT_BOLD],
-                         DC_TEXT_ON_DARK);
+  TextWidget_t *wild_label_tw = text_widget_create(wild_toggle ? _("Wild card:") : _("Deuces Wild"),
+                                                   font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
   ui_register(&registry, &wild_label_tw->base);
   {
     const int gap = g_layout_cfg.margin / 2;
@@ -299,9 +297,8 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       SDL_Color title_pill = get_color(COLOR_BLACK);
       title_pill.a = 128;
       SDL_Rect tr = title_tw->base.rect;
-      draw_round_rect(sdl_context->renderer,
-                      (SDL_Rect){tr.x - 22, tr.y - 8, tr.w + 44, tr.h + 16}, (tr.h + 16) / 2,
-                      title_pill);
+      draw_round_rect(sdl_context->renderer, (SDL_Rect){tr.x - 22, tr.y - 8, tr.w + 44, tr.h + 16},
+                      (tr.h + 16) / 2, title_pill);
     }
 
     int mx, my;
@@ -600,8 +597,7 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
                 break;
               }
             }
-            if (btn_add_bot->interactive &&
-                SDL_PointInRect(&mouse_pos, &btn_add_bot->base.rect)) {
+            if (btn_add_bot->interactive && SDL_PointInRect(&mouse_pos, &btn_add_bot->base.rect)) {
               btn_add_bot->click.start_time = SDL_GetTicks();
               send_add_bot(sock);
             } else if (selected_nick >= 0) {

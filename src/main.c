@@ -357,9 +357,9 @@ int main(int argc, char *argv[]) {
     }
 
     if (connect_result == RUN_CLIENT) {
-      bool went_back = get_socket_context_and_run_client(&player_config, &cli_args, host_str, port,
-                                                         &sdl_context, &font, &path, links, NULL,
-                                                         &close_reason);
+      bool went_back =
+          get_socket_context_and_run_client(&player_config, &cli_args, host_str, port, &sdl_context,
+                                            &font, &path, links, NULL, &close_reason);
       if (went_back) {
         SDL_Event peek;
         SDL_PumpEvents();

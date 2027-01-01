@@ -258,9 +258,9 @@ typedef struct {
   SDL_Point start;
   SDL_Point end;
   uint32_t start_time;
-  uint32_t duration; // in milliseconds
+  uint32_t duration;  // in milliseconds
   uint32_t land_time; // when the last coin of the same payment has landed
-  int peak; // how high the coin is thrown, in pixels
+  int peak;           // how high the coin is thrown, in pixels
   double end_angle;
   bool active;
 } CoinAnimation_t;
@@ -316,8 +316,7 @@ static void render_coin_animation(SDL_Renderer *renderer, CoinAnimation_t *anim)
   const int height = (int)(anim->peak * 4.0f * progress * (1.0f - progress));
   SDL_Rect dst = {.x = (int)fx, .y = (int)fy - height, .w = coin_px, .h = coin_px};
 
-  draw_coin(renderer, anim->texture, &dst, anim->end_angle + (progress - 1.0f) * 720.0,
-            height);
+  draw_coin(renderer, anim->texture, &dst, anim->end_angle + (progress - 1.0f) * 720.0, height);
 }
 
 enum {
@@ -383,8 +382,7 @@ bool action_triggered(const SDL_Event *event, SDL_Point mouse_pos, const ButtonW
     /* Left button only. Without this, a right- or middle-click inside a
        button's rect sent the action -- easy to do by accident, and the rest of
        this screen already checks (the admin nick selection below does). */
-    return event->button.button == SDL_BUTTON_LEFT &&
-           SDL_PointInRect(&mouse_pos, &bw->base.rect);
+    return event->button.button == SDL_BUTTON_LEFT && SDL_PointInRect(&mouse_pos, &bw->base.rect);
   if (event->type == SDL_KEYDOWN)
     return event->key.keysym.sym == bw->hotkey;
   return false;
@@ -557,8 +555,7 @@ static void still_picture_keep(SDL_Renderer *r, StillPicture_t *pic, const Still
   if (pic->texture && (w != pic->w || h != pic->h))
     still_picture_discard(pic);
   if (!pic->texture)
-    pic->texture =
-        SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+    pic->texture = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
 
   /* SDL writes the logical area, which rounding can make a pixel larger than w by h,
    * so leave room for the whole window. */
@@ -632,9 +629,9 @@ static void render_timer_ring(SDL_Renderer *renderer, SDL_Point center, float in
         alpha = 0;
       }
       const int p = i * ROWS + row;
-      v[p] = (SDL_Vertex){.position = {(float)center.x + 0.5f + radius * dx,
-                                       (float)center.y + 0.5f + radius * dy},
-                          .color = {c, c, c, alpha}};
+      v[p] = (SDL_Vertex){
+          .position = {(float)center.x + 0.5f + radius * dx, (float)center.y + 0.5f + radius * dy},
+          .color = {c, c, c, alpha}};
       if (i > 0 && row > 0) {
         const int quad[] = {p, p - 1, p - ROWS, p - 1, p - ROWS, p - ROWS - 1};
         SDL_memcpy(idx + n, quad, sizeof(quad));
@@ -823,8 +820,8 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
                                      SocketContext_t *socket_context,
                                      const GameSettings_t *game_settings, GameState_t *game_state,
                                      SdlContext_t *sdl_context, const Font_t *font,
-                                     SoundContext_t *sound_context,
-                                     SDL_Texture **coin_textures, size_t n_coin_images) {
+                                     SoundContext_t *sound_context, SDL_Texture **coin_textures,
+                                     size_t n_coin_images) {
   /* SDL's software renderer draws a moving back again for every card in every frame. In
    * 7-card no peek that took the Fil-C build from 38% of a processor core to 69%. */
   const bool software = renderer_is_software(g_sdl_context->renderer);
@@ -865,8 +862,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
   }
   layout_action_buttons(action_bw);
 
-  TextWidget_t *discard_hint_tw =
-      text_widget_create(" ", font->fonts[FONT_BOLD], DC_DISCARD_TEXT);
+  TextWidget_t *discard_hint_tw = text_widget_create(" ", font->fonts[FONT_BOLD], DC_DISCARD_TEXT);
   uint8_t last_max_allowed = 0; /* the text is set the first time it is needed */
 
   /* Per-seat glyph marking who opens the current betting round; sits in the
@@ -1025,8 +1021,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
         /* The next player in this seat must not be shown with these cards. */
         if (!game_state->player[i].is_connected)
           folded_showing[i] = false;
-        if (folded_showing[i] && game_state->player[i].is_connected &&
-            !game_state->player[i].in)
+        if (folded_showing[i] && game_state->player[i].is_connected && !game_state->player[i].in)
           game_state->player[i].hand = preserved_hands[i];
         was_in[i] = game_state->player[i].in;
       }
@@ -1270,8 +1265,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
     game_btn_add_bot->base.enabled = game_admin && n_connected < MAX_PLAYERS;
     game_btn_add_bot->interactive = game_btn_add_bot->base.enabled;
     game_btn_add_bot->base.hovered =
-        game_btn_add_bot->interactive &&
-        SDL_PointInRect(&mouse_pos, &game_btn_add_bot->base.rect);
+        game_btn_add_bot->interactive && SDL_PointInRect(&mouse_pos, &game_btn_add_bot->base.rect);
     game_btn_quit->base.hovered = SDL_PointInRect(&mouse_pos, &game_btn_quit->base.rect);
 
     if (prev_winner_declared != game_state->winner_declared) {
@@ -1900,8 +1894,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
           if (DH_is_card_null(game_state->player[my_id].hand.card[card_n]))
             continue;
           if (SDL_PointInRect(&mouse_pos, &card_context[my_id][card_n].base.rect)) {
-            card_context[my_id][card_n].base.selected =
-                !card_context[my_id][card_n].base.selected;
+            card_context[my_id][card_n].base.selected = !card_context[my_id][card_n].base.selected;
             break; /* exits the card-scan for loop, NOT the SDL_PollEvent drain
                     * (that distinction was the #85 bug; see the step-scale
                     * continue below) */
@@ -1917,8 +1910,7 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
           int card_n = (int)(kc - SDLK_1);
           if (card_n < MAX_HAND_SIZE &&
               !DH_is_card_null(game_state->player[my_id].hand.card[card_n]))
-            card_context[my_id][card_n].base.selected =
-                !card_context[my_id][card_n].base.selected;
+            card_context[my_id][card_n].base.selected = !card_context[my_id][card_n].base.selected;
         }
       }
       for (int i = 0; i < MAX_ACTIONS; i++) {

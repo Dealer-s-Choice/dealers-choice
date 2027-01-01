@@ -6,7 +6,7 @@
 #endif
 #include <assert.h>
 #include <stdint.h>
-#include <stdio.h> /* setvbuf */
+#include <stdio.h>  /* setvbuf */
 #include <stdlib.h> /* atoi */
 #include <string.h> /* strrchr */
 

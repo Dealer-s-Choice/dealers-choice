@@ -87,15 +87,15 @@ static void reg_cond_wait(reg_cond_t *c, reg_mutex_t *m) { pthread_cond_wait(c, 
 #endif
 
 /* Registry policy (DC-owned; tcpme stays generic). */
-#define REG_TTL_MS 90000u    /* drop a listing not refreshed within this */
-#define REG_PER_IP_MAX 4     /* max distinct listings per source IP */
+#define REG_TTL_MS 90000u /* drop a listing not refreshed within this */
+#define REG_PER_IP_MAX 4  /* max distinct listings per source IP */
 /* Verify is a blocking connect-back, so it runs on a worker thread off the
  * accept loop. The timeout is still kept short: an unreachable address (scanner,
  * or a real server behind NAT) ties up a worker slot for the full timeout, and
  * with a single worker that serializes other pending verifies. The accept loop
  * itself never blocks on it. */
-#define REG_VERIFY_TIMEOUT_MS 500u /* callback-verify connect/handshake timeout */
-#define REG_IO_TIMEOUT_MS 2000u    /* per-connection recv (bounds a slow peer) */
+#define REG_VERIFY_TIMEOUT_MS 500u        /* callback-verify connect/handshake timeout */
+#define REG_IO_TIMEOUT_MS 2000u           /* per-connection recv (bounds a slow peer) */
 #define REG_VERIFY_FAIL_BACKOFF_MS 30000u /* skip re-verifying a just-failed IP */
 #define REG_FAIL_TRACK 64                 /* recently-failed source IPs tracked */
 #define REG_JSON_INTERVAL_MS 5000u        /* how often to rewrite servers.json */
@@ -330,11 +330,9 @@ static void write_servers_json(const char *path, const RegistryServer_t *list, i
     fprintf(fp,
             "%s  {\"ip\":\"%s\",\"port\":%u,\"name\":\"%s\",\"players\":%u,"
             "\"max\":%u,\"password\":%s,\"in_progress\":%s,\"start_time\":%llu}",
-            i == 0 ? "" : ",\n", list[i].ip, list[i].tcp_port, ename,
-            list[i].player_count, list[i].max_players,
-            list[i].password_protected ? "true" : "false",
-            list[i].in_progress ? "true" : "false",
-            (unsigned long long)list[i].start_time);
+            i == 0 ? "" : ",\n", list[i].ip, list[i].tcp_port, ename, list[i].player_count,
+            list[i].max_players, list[i].password_protected ? "true" : "false",
+            list[i].in_progress ? "true" : "false", (unsigned long long)list[i].start_time);
   }
   fputs("\n]\n", fp);
   if (fclose(fp) != 0) {
@@ -661,8 +659,8 @@ static REG_THREAD_FN verify_worker(void *arg) {
     if (ok) {
       clear_verify_fail(srv.ip);
       if (table_upsert(&srv, now))
-        rlog("listed %s:%u \"%s\" (%u/%u)", srv.ip, srv.tcp_port, srv.name,
-             srv.player_count, srv.max_players);
+        rlog("listed %s:%u \"%s\" (%u/%u)", srv.ip, srv.tcp_port, srv.name, srv.player_count,
+             srv.max_players);
       else
         rlog("rejected %s:%u (per-IP cap or full)", srv.ip, srv.tcp_port);
     } else {

@@ -41,7 +41,7 @@ void registry_format_addr(char *buf, size_t buflen, const char *ip, uint16_t por
 }
 
 uint8_t *registry_recv_frame(tcpme_socket_t sock, uint16_t *opcode, const uint8_t **payload,
-                            size_t *payload_len) {
+                             size_t *payload_len) {
   uint32_t size_net = 0;
   if (recv_all_tcp(sock, &size_net, sizeof(size_net)) <= 0)
     return NULL;

@@ -252,9 +252,7 @@ int send_ban_player(tcpme_socket_t sock, int8_t target_id) {
   return send_message(sock, MSG_BAN_PLAYER, &payload, sizeof(payload));
 }
 
-int send_add_bot(tcpme_socket_t sock) {
-  return send_message(sock, MSG_ADD_BOT, NULL, 0);
-}
+int send_add_bot(tcpme_socket_t sock) { return send_message(sock, MSG_ADD_BOT, NULL, 0); }
 
 bool get_game_select_payload(uint8_t *buffer, const uint32_t size, const int client_id,
                              GameSelectPayload_t *out) {
@@ -263,9 +261,10 @@ bool get_game_select_payload(uint8_t *buffer, const uint32_t size, const int cli
 
   // Size check — includes opcode in this context
   if (size != OPCODE_SIZE + sizeof(GameSelectPayload_t)) {
-    dc_log(DC_LOG_WARN, "[NET] Invalid MSG_GAME_SELECT size from client %d "
-            "(got %zu, expected %zu)",
-            client_id, (size_t)size, (size_t)(OPCODE_SIZE + sizeof(GameSelectPayload_t)));
+    dc_log(DC_LOG_WARN,
+           "[NET] Invalid MSG_GAME_SELECT size from client %d "
+           "(got %zu, expected %zu)",
+           client_id, (size_t)size, (size_t)(OPCODE_SIZE + sizeof(GameSelectPayload_t)));
     return false;
   }
 

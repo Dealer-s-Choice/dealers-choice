@@ -75,8 +75,7 @@ static void test_zero_token_clears(void) {
 }
 
 static void test_saving_twice_replaces(void) {
-  unsigned char first[RECONNECT_TOKEN_LEN], second[RECONNECT_TOKEN_LEN],
-      got[RECONNECT_TOKEN_LEN];
+  unsigned char first[RECONNECT_TOKEN_LEN], second[RECONNECT_TOKEN_LEN], got[RECONNECT_TOKEN_LEN];
   fill(first, 0x11);
   fill(second, 0x22);
 

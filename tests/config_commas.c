@@ -112,6 +112,6 @@ test_player_config_no_final_newline();
 #endif
 test_server_password();
 test_server_registries();
-  test_empty_bet_amounts();
+test_empty_bet_amounts();
 
 _MAIN_TAIL_

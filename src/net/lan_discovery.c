@@ -146,8 +146,7 @@ bool lan_discovery_query(tcpme_socket_t sock, uint16_t port) {
    * reliably looped back to a responder on the same host, so without this a
    * server and client on one machine (the common test setup) wouldn't find
    * each other. */
-  bool sent_loop =
-      tcpme_udp_sendto(sock, "127.0.0.1", port, q, (int)sizeof(q)) == (int)sizeof(q);
+  bool sent_loop = tcpme_udp_sendto(sock, "127.0.0.1", port, q, (int)sizeof(q)) == (int)sizeof(q);
 
   /* Report success if either query went out. Some hosts have no
    * broadcast-capable route (restricted CI runners, loopback-only setups),

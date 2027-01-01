@@ -36,24 +36,19 @@ void test_player(void) {
  * flags and cards, so a future field added to one side but not the other is
  * caught here. */
 void test_game_state(void) {
-  GameState_t game_state = (GameState_t){.pot = 500,
-                                         .dealer_id = 2,
-                                         .round_opener_id = 1,
-                                         .at_menu = true,
-                                         .player_count = 2,
-                                         .raises_remaining = 3,
-                                         .prev_bet_amount = 150,
-                                         .winner_declared = true,
-                                         .draw_phase = true,
-                                         .player[0] = {.nick = "Foo",
-                                                       .id = 0,
-                                                       .coins = STARTING_N_COINS,
-                                                       .in = true,
-                                                       .is_admin = true},
-                                         .player[1] = {.nick = "Bar",
-                                                       .id = 1,
-                                                       .coins = 42,
-                                                       .winner = true}};
+  GameState_t game_state = (GameState_t){
+      .pot = 500,
+      .dealer_id = 2,
+      .round_opener_id = 1,
+      .at_menu = true,
+      .player_count = 2,
+      .raises_remaining = 3,
+      .prev_bet_amount = 150,
+      .winner_declared = true,
+      .draw_phase = true,
+      .player[0] =
+          {.nick = "Foo", .id = 0, .coins = STARTING_N_COINS, .in = true, .is_admin = true},
+      .player[1] = {.nick = "Bar", .id = 1, .coins = 42, .winner = true}};
   game_state.player[1].hand.card[0] = (DH_Card){.face_val = 7, .suit = 3};
 
   uint32_t size = 0;

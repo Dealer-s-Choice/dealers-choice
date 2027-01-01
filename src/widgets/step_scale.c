@@ -137,9 +137,7 @@ void step_scale_layout(StepScaleWidget_t *s, SDL_Rect region) {
   }
 }
 
-void step_scale_set_owed(StepScaleWidget_t *s, uint32_t owed) {
-  s->owed = owed;
-}
+void step_scale_set_owed(StepScaleWidget_t *s, uint32_t owed) { s->owed = owed; }
 
 bool step_scale_handle(StepScaleWidget_t *s, const SDL_Event *e, SDL_Point mouse) {
   if (!s->active)

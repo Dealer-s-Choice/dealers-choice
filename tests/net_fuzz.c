@@ -73,10 +73,20 @@ static int g_diag;
 /* All opcodes recv_game_state switches on, so the fuzzer reaches every case
  * (including the protobuf-unpacking ones) rather than only the default. */
 static const uint16_t OPCODES[] = {
-    MSG_TURN_ID,           MSG_BET_CHECK_FOLD, MSG_CALL_RAISE_FOLD,  MSG_CALL_COMPLETE_FOLD,
-    MSG_COMPLETE_CHECK_FOLD, MSG_DRAW_PROMPT,  MSG_PING_REQUEST,     MSG_PING_BROADCAST,
-    MSG_STATUS_MESSAGE,    MSG_ACTION_ANNOUNCE, MSG_NEW_HAND,        MSG_GAME_SELECT,
-    0x0000,                0xFFFF, /* unknown opcodes -> default GameState path */
+    MSG_TURN_ID,
+    MSG_BET_CHECK_FOLD,
+    MSG_CALL_RAISE_FOLD,
+    MSG_CALL_COMPLETE_FOLD,
+    MSG_COMPLETE_CHECK_FOLD,
+    MSG_DRAW_PROMPT,
+    MSG_PING_REQUEST,
+    MSG_PING_BROADCAST,
+    MSG_STATUS_MESSAGE,
+    MSG_ACTION_ANNOUNCE,
+    MSG_NEW_HAND,
+    MSG_GAME_SELECT,
+    0x0000,
+    0xFFFF, /* unknown opcodes -> default GameState path */
 };
 #define N_OPCODES (sizeof(OPCODES) / sizeof(OPCODES[0]))
 
@@ -300,7 +310,8 @@ static bool check_settings_limits(void) {
     }
     game_settings__pack(&msg, buf);
     tcpme_put_be32(size_be, (uint32_t)len);
-    if (send_all_tcp(client, size_be, sizeof(size_be)) != 0 || send_all_tcp(client, buf, len) != 0) {
+    if (send_all_tcp(client, size_be, sizeof(size_be)) != 0 ||
+        send_all_tcp(client, buf, len) != 0) {
       ok = false;
       break;
     }
@@ -442,8 +453,7 @@ int main(int argc, char **argv) {
   close_pair(client, &ctx);
   tcpme_quit();
 
-  printf("net_fuzz: %ld iterations (%ld framed, %ld direct), seed %llu, OK\n", framed + direct, framed,
-         direct,
-         (unsigned long long)seed);
+  printf("net_fuzz: %ld iterations (%ld framed, %ld direct), seed %llu, OK\n", framed + direct,
+         framed, direct, (unsigned long long)seed);
   return 0;
 }

@@ -164,8 +164,8 @@ void ui_table_draw_styled_backdrop(const UITable_t *t, SDL_Renderer *r) {
   }
 
   SDL_SetRenderDrawColor(r, 255, 255, 255, 90); /* header underline */
-  SDL_RenderFillRect(r,
-                     &(SDL_Rect){panel.x, t->y + t->row_height[0] + t->row_spacing / 2, panel.w, 2});
+  SDL_RenderFillRect(
+      r, &(SDL_Rect){panel.x, t->y + t->row_height[0] + t->row_spacing / 2, panel.w, 2});
 
   /* Faint vertical separators between columns. */
   SDL_SetRenderDrawColor(r, 255, 255, 255, 40);

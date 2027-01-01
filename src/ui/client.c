@@ -36,12 +36,12 @@
 #include <time.h>
 
 #include "client.h"
-#include "reconnect_store.h"
 #include "client_internal.h"
 #include "game.h"
 #include "globals_gui.h"
 #include "graphics.h"
 #include "hotkeys.h"
+#include "reconnect_store.h"
 #include "widgets/button.h"
 #include "widgets/card_text_atlas.h"
 #include "widgets/dealer.h"
@@ -151,8 +151,8 @@ static size_t load_coin_textures(SDL_Renderer *renderer, const char *base_path, 
   char *dirpath = calloc_wrap(strlen(base_path) + strlen(suffix) + 1, 1);
   snprintf(dirpath, strlen(base_path) + strlen(suffix) + 1, "%s%s", base_path, suffix);
 
-  CoinLoad_t load = {.renderer = renderer, .base_path = base_path, .out = out,
-                     .max_count = max_count};
+  CoinLoad_t load = {
+      .renderer = renderer, .base_path = base_path, .out = out, .max_count = max_count};
   for_each_file(dirpath, ".png", load_one_coin, &load);
   free(dirpath);
   return load.count;
@@ -378,7 +378,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
 
     if (!timed_out)
       dc_log(DC_LOG_ERROR, "Attempt %d: Failed to connect to server: %s", attempts + 1,
-              tcpme_get_error());
+             tcpme_get_error());
 
     // Wait out the remainder of RETRY_INTERVAL_MS, for a connect that fails
     // immediately (e.g. ECONNREFUSED). Skip on last attempt.
@@ -615,9 +615,9 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       bool connection_lost = false;
       do {
         audio_restart_if_stopped(&sound_context.engine);
-        EGameSelResult_t sel = handle_game_selection(
-            player_config, &socket_context, &game_settings, &game_state, &client_state,
-            sdl_context, font, &sound_context, links, path);
+        EGameSelResult_t sel =
+            handle_game_selection(player_config, &socket_context, &game_settings, &game_state,
+                                  &client_state, sdl_context, font, &sound_context, links, path);
         if (sel == GAME_SEL_ERROR)
           connection_lost = true;
         if (sel == GAME_SEL_BACK || sel == GAME_SEL_ERROR || sel == GAME_SEL_QUIT) {
@@ -625,9 +625,9 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
           break;
         }
 
-        EGameLogicResult_t result = handle_game_logic(
-            player_config, &socket_context, &game_settings, &game_state, sdl_context, font,
-            &sound_context, coin_textures, n_coin_images);
+        EGameLogicResult_t result =
+            handle_game_logic(player_config, &socket_context, &game_settings, &game_state,
+                              sdl_context, font, &sound_context, coin_textures, n_coin_images);
         if (result == GAME_LOGIC_DISCONNECTED)
           went_back = connection_lost = true;
         running = (result == GAME_LOGIC_AT_MENU);
@@ -635,7 +635,7 @@ bool get_socket_context_and_run_client(PlayerConfig_t *player_config, const CliA
       went_back_result = went_back;
       if (connection_lost)
         *reason = socket_context.close_reason != CLOSE_REASON_NONE ? socket_context.close_reason
-                                                                  : CLOSE_REASON_LOST;
+                                                                   : CLOSE_REASON_LOST;
     }
   cleanup_audio:
     for (i = 0; i < n_sounds_init; i++)

@@ -628,7 +628,8 @@ LayoutConfig_t get_layout_config(const char *data_dir) {
    * defaults below. */
   FILE *probe = fopen(cfg_pathname, "r");
   if (!probe) {
-    dc_log(DC_LOG_ERROR, "cannot open %s (%s); the install looks incomplete (layout.conf is required)",
+    dc_log(DC_LOG_ERROR,
+           "cannot open %s (%s); the install looks incomplete (layout.conf is required)",
            cfg_pathname, strerror(errno));
     free(cfg_pathname);
     exit(EXIT_FAILURE);

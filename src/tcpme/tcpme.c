@@ -48,10 +48,10 @@
  * the whole timeout on Windows. See the comment there. */
 #ifdef _WIN32
 typedef WSAPOLLFD tcpme_pollfd;
-#  define tcpme_poll WSAPoll
+#define tcpme_poll WSAPoll
 #else
 typedef struct pollfd tcpme_pollfd;
-#  define tcpme_poll poll
+#define tcpme_poll poll
 #endif
 
 #include "tcpme.h"
@@ -145,19 +145,20 @@ static void set_error_sys(const char *prefix) {
    * leave the caller's buffer untouched, the XSI one returns int. Pick by the
    * macros glibc sets, and fall back to strerror() where neither applies. */
   char errmsg[128];
-#  if defined(__GLIBC__) && (_GNU_SOURCE + 0) && !((_POSIX_C_SOURCE + 0) >= 200112L && !(_GNU_SOURCE + 0))
+#if defined(__GLIBC__) && (_GNU_SOURCE + 0) &&                                                     \
+    !((_POSIX_C_SOURCE + 0) >= 200112L && !(_GNU_SOURCE + 0))
   /* GNU: the return value is the message, which may or may not be errmsg. */
   const char *m = strerror_r(errno, errmsg, sizeof(errmsg));
   snprintf(tcpme_errbuf, sizeof(tcpme_errbuf), "%s: %s", prefix, m ? m : "unknown error");
-#  elif (_POSIX_C_SOURCE + 0) >= 200112L || defined(__APPLE__) || defined(__FreeBSD__) ||           \
-      defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+#elif (_POSIX_C_SOURCE + 0) >= 200112L || defined(__APPLE__) || defined(__FreeBSD__) ||            \
+    defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
   /* XSI: fills the buffer and returns 0 on success. */
   if (strerror_r(errno, errmsg, sizeof(errmsg)) != 0)
     snprintf(errmsg, sizeof(errmsg), "errno %d", errno);
   snprintf(tcpme_errbuf, sizeof(tcpme_errbuf), "%s: %s", prefix, errmsg);
-#  else
+#else
   snprintf(tcpme_errbuf, sizeof(tcpme_errbuf), "%s: %s", prefix, strerror(errno));
-#  endif
+#endif
 #endif
 }
 
@@ -690,8 +691,8 @@ int tcpme_udp_broadcast(tcpme_socket_t sock, uint16_t port, const void *buf, int
   addr.sin_family = AF_INET;
   addr.sin_addr.s_addr = htonl(INADDR_BROADCAST);
   addr.sin_port = htons(port);
-  int n = (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr,
-                      sizeof(addr));
+  int n =
+      (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr, sizeof(addr));
   if (n < 0)
     set_error_sys("udp: broadcast sendto() failed");
   return n;
@@ -707,8 +708,8 @@ int tcpme_udp_sendto(tcpme_socket_t sock, const char *ip, uint16_t port, const v
     set_error("udp: invalid IPv4 address");
     return -1;
   }
-  int n = (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr,
-                      sizeof(addr));
+  int n =
+      (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr, sizeof(addr));
   if (n < 0)
     set_error_sys("udp: sendto() failed");
   return n;
@@ -914,8 +915,8 @@ int tcpme_udp_sendto6(tcpme_socket_t sock, const char *ip, unsigned scope, uint1
     set_error("udp6: invalid IPv6 address");
     return -1;
   }
-  int n = (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr,
-                      sizeof(addr));
+  int n =
+      (int)sendto(sock, (const char *)buf, (size_t)len, 0, (struct sockaddr *)&addr, sizeof(addr));
   if (n < 0)
     set_error_sys("udp6: sendto() failed");
   return n;

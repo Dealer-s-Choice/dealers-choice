@@ -54,9 +54,9 @@
 #include "widgets/card.h"
 #include "widgets/card_text_atlas.h"
 #include "widgets/checkbox.h"
+#include "widgets/diamond_button.h"
 #include "widgets/image.h"
 #include "widgets/input.h"
-#include "widgets/diamond_button.h"
 #include "widgets/text.h"
 
 enum { LAN_MAX_SHOWN = 6 };
@@ -201,10 +201,11 @@ static int server_table_build(UITable_t *t, UIRegistry_t *owner, Font_t *font, i
    * centered in their cells, including the Connect column. */
 
   static const char *const hdr[SERVER_TABLE_COLS] = {
-      N_("Name"), N_("IP"),   N_("Port"),   N_("Players"), N_("Uptime (days)"),
-      N_("Ping"), N_("Connect")};
+      N_("Name"),          N_("IP"),   N_("Port"),   N_("Players"),
+      N_("Uptime (days)"), N_("Ping"), N_("Connect")};
   for (int c = 0; c < SERVER_TABLE_COLS; c++) {
-    TextWidget_t *h = text_widget_create(_(hdr[c]), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
+    TextWidget_t *h =
+        text_widget_create(_(hdr[c]), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
     if (h) {
       ui_register(owner, &h->base);
       ui_table_add(t, 0, c, &h->base);
@@ -229,7 +230,8 @@ static int server_table_build(UITable_t *t, UIRegistry_t *owner, Font_t *font, i
      * start_time (now < start_time, e.g. clock skew) is also shown as "-". */
     time_t now = time(NULL);
     if (s->start_time != 0 && (uint64_t)now >= s->start_time)
-      snprintf(uptimebuf, sizeof(uptimebuf), "%.4f", (double)((uint64_t)now - s->start_time) / 86400.0);
+      snprintf(uptimebuf, sizeof(uptimebuf), "%.4f",
+               (double)((uint64_t)now - s->start_time) / 86400.0);
     else
       snprintf(uptimebuf, sizeof(uptimebuf), "-");
 
@@ -314,8 +316,8 @@ static const char *close_reason_text(ECloseReason_t reason) {
 }
 
 int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t *port,
-                                SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links,
-                                ECloseReason_t close_reason) {
+                         SdlContext_t *sdl_context, Font_t *font, LinkWidget_t **links,
+                         ECloseReason_t close_reason) {
   ButtonWidget_t *button_connect =
       button_widget_create_styled(_("Connect"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
   ButtonWidget_t *button_settings =
@@ -341,9 +343,12 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
 
   /* Manual-entry table (settings style): a dark panel with a "nick" row and a
      "host" + "port" row. Light labels read on the dark panel. */
-  TextWidget_t *tw_nick = text_widget_create(_("nick:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
-  TextWidget_t *tw_host = text_widget_create(_("host:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
-  TextWidget_t *tw_port = text_widget_create(_("port:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+  TextWidget_t *tw_nick =
+      text_widget_create(_("nick:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+  TextWidget_t *tw_host =
+      text_widget_create(_("host:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+  TextWidget_t *tw_port =
+      text_widget_create(_("port:"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
   const int nick_lw = tw_nick ? tw_nick->base.rect.w : 0;
   const int host_lw = tw_host ? tw_host->base.rect.w : 0;
   const int port_lw = tw_port ? tw_port->base.rect.w : 0;
@@ -376,8 +381,8 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
   const int field_x = content_x + col_lw + lbl_pad;
   const int port_label_x = field_x + host_w + 40;
   const int port_field_x = port_label_x + port_lw + lbl_pad;
-  const int row0_y = g_layout.menu.connect_host_y;        /* nick row */
-  const int row1_y = row0_y + row_h + row_gap;            /* host + port row */
+  const int row0_y = g_layout.menu.connect_host_y; /* nick row */
+  const int row1_y = row0_y + row_h + row_gap;     /* host + port row */
 
   if (tw_nick)
     ui_widget_place(&tw_nick->base, content_x, row0_y + 4);
@@ -446,16 +451,16 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
 
   /* Black title on a translucent orange pill (drawn in the render loop) so it
      reads on the felt. */
-  TextWidget_t *tw_title =
-      text_widget_create(DEALERSCHOICE_FORMAL_NAME, font->fonts[FONT_TITLE], get_color(COLOR_BLACK));
+  TextWidget_t *tw_title = text_widget_create(DEALERSCHOICE_FORMAL_NAME, font->fonts[FONT_TITLE],
+                                              get_color(COLOR_BLACK));
   if (tw_title)
     ui_widget_place(&tw_title->base, g_layout.menu.title_x, g_layout.menu.title_y);
 
   /* App logo to the left of the title, vertically centered on it. */
   const int connect_logo_sz = 96;
   /* Gap clears the title's orange pill (padx 22) plus breathing room. */
-  SDL_Rect connect_logo_dst = {g_layout.menu.title_x - connect_logo_sz - 46,
-                               g_layout.menu.title_y, connect_logo_sz, connect_logo_sz};
+  SDL_Rect connect_logo_dst = {g_layout.menu.title_x - connect_logo_sz - 46, g_layout.menu.title_y,
+                               connect_logo_sz, connect_logo_sz};
   if (tw_title)
     connect_logo_dst.y = tw_title->base.rect.y + (tw_title->base.rect.h - connect_logo_sz) / 2;
 
@@ -466,7 +471,6 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
   if (tw_version)
     ui_widget_place(&tw_version->base, g_layout.menu.title_x + g_layout_cfg.version_x_offset,
                     g_layout.menu.title_y + g_layout_cfg.version_y_offset);
-
 
   int lan_heading_y = input_panel.y + input_panel.h + g_layout_cfg.input_field_v_gap;
 
@@ -604,10 +608,12 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
        * triangular corners of the cell don't light the gem (#93). */
       for (int i = 0; i < lan_connect_count; i++)
         if (lan_connect[i])
-          lan_connect[i]->base.hovered = diamond_button_hit(lan_connect[i], mouse_pos.x, mouse_pos.y);
+          lan_connect[i]->base.hovered =
+              diamond_button_hit(lan_connect[i], mouse_pos.x, mouse_pos.y);
       for (int i = 0; i < reg_connect_count; i++)
         if (reg_connect[i])
-          reg_connect[i]->base.hovered = diamond_button_hit(reg_connect[i], mouse_pos.x, mouse_pos.y);
+          reg_connect[i]->base.hovered =
+              diamond_button_hit(reg_connect[i], mouse_pos.x, mouse_pos.y);
       if (e.type == SDL_QUIT) {
         running = false;
       } else if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
@@ -757,9 +763,9 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
 
       uint64_t reg_ping_sig = 0;
       for (int i = 0; i < reg_found_count; i++)
-        reg_ping_sig = reg_ping_sig * 1099511628211ULL +
-                       (uint64_t)(uint32_t)ping_probe_get(ping_probe, reg_found[i].ip,
-                                                          reg_found[i].tcp_port);
+        reg_ping_sig =
+            reg_ping_sig * 1099511628211ULL +
+            (uint64_t)(uint32_t)ping_probe_get(ping_probe, reg_found[i].ip, reg_found[i].tcp_port);
       bool reg_ping_changed = (reg_ping_sig != prev_reg_ping_sig);
       if (reg_fetch_due || reg_ping_changed) {
         if (reg_fetch_due) {
@@ -775,16 +781,16 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
         if (reg_found_count > 0) {
           ServerRow_t rows[REG_MAX_SHOWN];
           for (int i = 0; i < reg_found_count; i++) {
-            rows[i] = (ServerRow_t){reg_found[i].name,         reg_found[i].ip,
-                                    reg_found[i].tcp_port,     reg_found[i].player_count,
-                                    reg_found[i].max_players,  reg_found[i].in_progress,
-                                    reg_found[i].start_time,   PING_PENDING};
+            rows[i] = (ServerRow_t){reg_found[i].name,        reg_found[i].ip,
+                                    reg_found[i].tcp_port,    reg_found[i].player_count,
+                                    reg_found[i].max_players, reg_found[i].in_progress,
+                                    reg_found[i].start_time,  PING_PENDING};
             rows[i].ping_ms = ping_probe_get(ping_probe, reg_found[i].ip, reg_found[i].tcp_port);
           }
-          reg_connect_count = server_table_build(
-              &reg_table, &reg_tbl_reg, font,
-              servers_top_y + reg_heading_h + g_layout_cfg.input_field_v_gap, rows, reg_found_count,
-              reg_connect);
+          reg_connect_count =
+              server_table_build(&reg_table, &reg_tbl_reg, font,
+                                 servers_top_y + reg_heading_h + g_layout_cfg.input_field_v_gap,
+                                 rows, reg_found_count, reg_connect);
           if (tw_reg_heading)
             ui_widget_place(&tw_reg_heading->base,
                             g_viewport.x + (g_viewport.w - tw_reg_heading->base.rect.w) / 2,
@@ -847,10 +853,14 @@ int menu_display_connect(PlayerConfig_t *player_config, char *host_str, uint16_t
           for (int i = 0; i < found_count; i++) {
             /* LAN discovery carries no start_time, so uptime is unknown (0 ->
              * the table shows "-"). */
-            rows[i] = (ServerRow_t){found[i].name,         found[i].ip,
-                                    found[i].tcp_port,      found[i].player_count,
-                                    found[i].max_players,   found[i].in_progress,
-                                    0,                      PING_PENDING};
+            rows[i] = (ServerRow_t){found[i].name,
+                                    found[i].ip,
+                                    found[i].tcp_port,
+                                    found[i].player_count,
+                                    found[i].max_players,
+                                    found[i].in_progress,
+                                    0,
+                                    PING_PENDING};
             rows[i].ping_ms = ping_probe_get(ping_probe, found[i].ip, found[i].tcp_port);
           }
           lan_connect_count =
@@ -1113,17 +1123,14 @@ static bool hotkey_action_excludes(const char *a, const char *b) {
    * in-game (hand_rank on every keydown, discard only during the draw — but the
    * editor can't know the phase, so keep them globally distinct).  mute is not
    * listed: hotkeys_conflict() asks both ways, and mute excludes every action. */
-  static const char *const check_conflicts[] = {"bet",  "fold",      "complete",
+  static const char *const check_conflicts[] = {"bet",     "fold",      "complete",
                                                 "discard", "hand_rank", NULL};
-  static const char *const call_conflicts[] = {"raise", "fold",      "complete",
+  static const char *const call_conflicts[] = {"raise",   "fold",      "complete",
                                                "discard", "hand_rank", NULL};
-  static const char *const bet_conflicts[] = {"check", "fold", "discard",
-                                              "hand_rank", NULL};
-  static const char *const fold_conflicts[] = {"bet",      "check",     "call",
-                                               "raise",    "complete",  "discard",
-                                               "hand_rank", NULL};
-  static const char *const raise_conflicts[] = {"call", "fold", "discard",
-                                                "hand_rank", NULL};
+  static const char *const bet_conflicts[] = {"check", "fold", "discard", "hand_rank", NULL};
+  static const char *const fold_conflicts[] = {"bet",      "check",   "call",      "raise",
+                                               "complete", "discard", "hand_rank", NULL};
+  static const char *const raise_conflicts[] = {"call", "fold", "discard", "hand_rank", NULL};
   static const char *const complete_conflicts[] = {"call",    "check",     "fold",
                                                    "discard", "hand_rank", NULL};
 
@@ -1131,9 +1138,8 @@ static bool hotkey_action_excludes(const char *a, const char *b) {
     const char *name;
     const char *const *conflicts;
   } table[] = {
-      {"check", check_conflicts},       {"call", call_conflicts},
-      {"bet", bet_conflicts},           {"fold", fold_conflicts},
-      {"raise", raise_conflicts},       {"complete", complete_conflicts},
+      {"check", check_conflicts}, {"call", call_conflicts},   {"bet", bet_conflicts},
+      {"fold", fold_conflicts},   {"raise", raise_conflicts}, {"complete", complete_conflicts},
   };
 
   for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
@@ -1182,10 +1188,10 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
 
   /* Back arrow (top-left). */
   char *back_img_path = canfigger_path_join(path->data, "images/arrow_back.png");
-  ImageWidget_t *back_img = back_img_path ? image_widget_create(back_img_path,
-                                                                g_layout_cfg.back_btn_size,
-                                                                g_layout_cfg.back_btn_size)
-                                          : NULL;
+  ImageWidget_t *back_img = back_img_path
+                                ? image_widget_create(back_img_path, g_layout_cfg.back_btn_size,
+                                                      g_layout_cfg.back_btn_size)
+                                : NULL;
   free(back_img_path);
   if (back_img) {
     back_img->base.rect.x = g_layout.menu.back_img_x;
@@ -1214,10 +1220,12 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     const char *field = (const char *)((const uint8_t *)player_config + e->offset);
     snprintf(row->keyname, sizeof(row->keyname), "%s", field);
 
-    row->label = text_widget_create(setting_label(e->key), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+    row->label =
+        text_widget_create(setting_label(e->key), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
-    row->value = text_widget_create(key_label(row->keyname), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
+    row->value =
+        text_widget_create(key_label(row->keyname), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->value)
       ui_register(&reg, &row->value->base);
     n_rows++;
@@ -1272,9 +1280,9 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     ui_register(&reg, &btn_save->base);
   }
   if (btn_defaults) {
-    btn_defaults->base.rect.x =
-        (btn_save ? btn_save->base.rect.x + btn_save->base.rect.w + g_layout_cfg.settings_save_btn_gap
-                  : panel_x);
+    btn_defaults->base.rect.x = (btn_save ? btn_save->base.rect.x + btn_save->base.rect.w +
+                                                g_layout_cfg.settings_save_btn_gap
+                                          : panel_x);
     btn_defaults->base.rect.y = buttons_y;
     ui_register(&reg, &btn_defaults->base);
   }
@@ -1431,8 +1439,8 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     if (btn_save) {
       bool dirty = false;
       for (size_t r = 0; r < n_rows && !dirty; r++) {
-        const char *field =
-            (const char *)((const uint8_t *)player_config + player_config_entries[rows[r].cfg_idx].offset);
+        const char *field = (const char *)((const uint8_t *)player_config +
+                                           player_config_entries[rows[r].cfg_idx].offset);
         if (strcmp(rows[r].keyname, field) != 0)
           dirty = true;
       }
@@ -1501,7 +1509,8 @@ static void menu_display_hotkeys(PlayerConfig_t *player_config, SdlContext_t *sd
     SDL_Point mp;
     SDL_GetMouseState(&mp.x, &mp.y);
     for (int r = page_start; r < page_end; r++) {
-      SDL_Rect b = {box_x, panel_top + (r - page_start) * row_h + (row_h - box_h) / 2, box_w, box_h};
+      SDL_Rect b = {box_x, panel_top + (r - page_start) * row_h + (row_h - box_h) / 2, box_w,
+                    box_h};
       bool active = (capturing == r);
       bool hover = SDL_PointInRect(&mp, &b);
       SDL_SetRenderDrawColor(sdl_context->renderer, 25, 25, 25, 255);
@@ -1542,18 +1551,18 @@ static void store_setting(PlayerConfig_t *player_config, size_t cfg_idx, const c
   player_config_set_field(player_config, cfg_idx, num);
 }
 
-void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_context,
-                                  Font_t *font, const Path_t *path) {
+void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_context, Font_t *font,
+                           const Path_t *path) {
   const int input_w = g_layout_cfg.settings_input_w;
 
   UIRegistry_t reg = {0};
 
   /* Back arrow (top-left). */
   char *back_img_path = canfigger_path_join(path->data, "images/arrow_back.png");
-  ImageWidget_t *back_img = back_img_path ? image_widget_create(back_img_path,
-                                                                g_layout_cfg.back_btn_size,
-                                                                g_layout_cfg.back_btn_size)
-                                          : NULL;
+  ImageWidget_t *back_img = back_img_path
+                                ? image_widget_create(back_img_path, g_layout_cfg.back_btn_size,
+                                                      g_layout_cfg.back_btn_size)
+                                : NULL;
   free(back_img_path);
   if (back_img) {
     back_img->base.rect.x = g_layout.menu.back_img_x;
@@ -1594,8 +1603,8 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
     row->init_str[0] = '\0';
     row->init_checked = false;
 
-    row->label = text_widget_create(setting_label(player_config_entries[i].key), font->fonts[FONT_DEFAULT],
-                                    DC_TEXT_ON_DARK);
+    row->label = text_widget_create(setting_label(player_config_entries[i].key),
+                                    font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
 
@@ -1656,7 +1665,8 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
     row->label = text_widget_create(_("Hotkeys"), font->fonts[FONT_DEFAULT], DC_TEXT_ON_DARK);
     if (row->label)
       ui_register(&reg, &row->label->base);
-    row->button = button_widget_create_styled(_("Edit"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
+    row->button =
+        button_widget_create_styled(_("Edit"), &ROLE_PRIMARY, font->fonts, (SDL_Keycode)0);
     if (row->button)
       ui_register(&reg, &row->button->base);
     n_rows++;
@@ -1782,7 +1792,8 @@ void menu_display_settings(PlayerConfig_t *player_config, SdlContext_t *sdl_cont
             SDL_PointInRect(&mouse_pos, &btn_quit_settings->base.rect);
       for (int r = page_start; r < page_end; r++) {
         if (rows[r].checkbox)
-          rows[r].checkbox->base.hovered = SDL_PointInRect(&mouse_pos, &rows[r].checkbox->base.rect);
+          rows[r].checkbox->base.hovered =
+              SDL_PointInRect(&mouse_pos, &rows[r].checkbox->base.rect);
         if (rows[r].button)
           rows[r].button->base.hovered = SDL_PointInRect(&mouse_pos, &rows[r].button->base.rect);
       }

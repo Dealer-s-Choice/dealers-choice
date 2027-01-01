@@ -99,11 +99,11 @@ void hotkey_overlay_render(SDL_Renderer *renderer, const Font_t *font, bool in_g
   /* Size the panel and the key column from the actual rendered text widths, so a
    * long description can never run under the key column. */
   int max_desc = 0, max_key = 0, max_hdr = 0;
-#define WIDEN(var, w)                                                                                \
-  do {                                                                                              \
+#define WIDEN(var, w)                                                                              \
+  do {                                                                                             \
     int _w = (w);                                                                                  \
-    if (_w > (var))                                                                                 \
-      (var) = _w;                                                                                   \
+    if (_w > (var))                                                                                \
+      (var) = _w;                                                                                  \
   } while (0)
 
   WIDEN(max_hdr, measure_w(title_font, title));

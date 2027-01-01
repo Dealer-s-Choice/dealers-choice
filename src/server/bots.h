@@ -65,7 +65,7 @@ typedef struct Bots_t {
   char host[TCPME_ADDRSTRLEN];
   uint16_t port;
   int32_t delay_ms; /* see bot_run() */
-  int to_start; /* bots from server.conf or --bots that have yet to be started */
+  int to_start;     /* bots from server.conf or --bots that have yet to be started */
   bool seated[MAX_CLIENTS];
   /* Twice the seats: a bot that was removed may still be exiting when the next
    * one starts. */

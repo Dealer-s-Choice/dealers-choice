@@ -51,9 +51,9 @@ typedef enum { LOOP_BREAK, LOOP_CONTINUE, LOOP_OK, LOOP_ERROR } ELoop_t;
 
 /* Classification of a message read from the turn player's socket. */
 typedef enum {
-  TURN_MSG_ACTION,   /* MSG_PLAYER_ACTION — game action from the turn player */
-  TURN_MSG_ADMIN,  /* an admin request (see is_admin_opcode) from the player on turn */
-  TURN_MSG_NONE,  /* a ping response or a late message: keep waiting for an action */
+  TURN_MSG_ACTION,     /* MSG_PLAYER_ACTION — game action from the turn player */
+  TURN_MSG_ADMIN,      /* an admin request (see is_admin_opcode) from the player on turn */
+  TURN_MSG_NONE,       /* a ping response or a late message: keep waiting for an action */
   TURN_MSG_DISCONNECT, /* connection closed or unrecognised data */
 } ETurnMsg_t;
 
@@ -71,7 +71,7 @@ void broadcast_turn_id(const ArgsBroadcastGameState_t *args);
 void broadcast_status(const ArgsBroadcastGameState_t *args, EStatus_t status, const char *nick,
                       uint32_t amount, int hand_rank);
 void broadcast_action_announce(const ArgsBroadcastGameState_t *args, int8_t player_id, int verb,
-                              uint32_t amount);
+                               uint32_t amount);
 void broadcast_game_type(const ArgsBroadcastGameState_t *args);
 
 uint8_t count_active_clients(const bool *slot_taken);

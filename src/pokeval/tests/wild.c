@@ -489,7 +489,7 @@ _MAIN_HEAD_
   assert(POKEVAL_evaluate_hand_wild(hands[0].hand_5, DH_CARD_TWO) == POKEVAL_FLUSH);
   assert(POKEVAL_evaluate_hand_wild(hands[1].hand_5, DH_CARD_TWO) == POKEVAL_FLUSH);
   assert(n_wins == 1);
-  assert(hands[0].won);  /* higher fifth-card kicker wins */
+  assert(hands[0].won); /* higher fifth-card kicker wins */
   assert(!hands[1].won);
 }
 

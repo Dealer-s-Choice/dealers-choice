@@ -30,7 +30,8 @@ bool wait_for_turn(SocketContext_t *sc, GameState_t *gs, ClientState_t *cs, int8
     if (s == RECV_ERROR)
       break;
     if (s == RECV_NOTHING) {
-      if (cs->turn_id == turn && gs->draw_phase == draw_phase && prompted(cs, client_id, draw_phase))
+      if (cs->turn_id == turn && gs->draw_phase == draw_phase &&
+          prompted(cs, client_id, draw_phase))
         return true;
       dc_sleep_ms(20);
     }

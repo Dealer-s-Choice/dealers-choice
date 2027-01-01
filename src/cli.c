@@ -94,21 +94,20 @@ CliArgs_t parse_cli_args(int argc, char *argv[]) {
     OPT_CLIENT_DISCOVERY_PORT,
   };
 
-  static const glopt_option_t options[] = {{"server", GLOPT_NO_ARG, OPT_SERVER, 0},
-                                           {"host", GLOPT_REQUIRED_ARG, OPT_HOST, 0},
-                                           {"port", GLOPT_REQUIRED_ARG, OPT_PORT, 0},
-                                           {"version", GLOPT_NO_ARG, OPT_VERSION, 0},
-                                           {"verbose", GLOPT_NO_ARG, OPT_VERBOSE, 0},
-                                           {"debug", GLOPT_NO_ARG, OPT_DEBUG, 0},
-                                           {"disable-audio", GLOPT_NO_ARG, OPT_DISABLE_AUDIO, 0},
-                                           {"auto-connect", GLOPT_NO_ARG, OPT_AUTO_CONNECT, 0},
-                                           {"card-preview", GLOPT_NO_ARG, OPT_CARD_PREVIEW, 0},
-                                           {"log-file", GLOPT_REQUIRED_ARG, OPT_LOG_FILE, 0},
-                                           {"disable-registry-browser", GLOPT_NO_ARG,
-                                            OPT_DISABLE_REGISTRY_BROWSER, 0},
-                                           {"discovery-port", GLOPT_REQUIRED_ARG,
-                                            OPT_CLIENT_DISCOVERY_PORT, 0},
-                                           {NULL, 0, 0, 0}};
+  static const glopt_option_t options[] = {
+      {"server", GLOPT_NO_ARG, OPT_SERVER, 0},
+      {"host", GLOPT_REQUIRED_ARG, OPT_HOST, 0},
+      {"port", GLOPT_REQUIRED_ARG, OPT_PORT, 0},
+      {"version", GLOPT_NO_ARG, OPT_VERSION, 0},
+      {"verbose", GLOPT_NO_ARG, OPT_VERBOSE, 0},
+      {"debug", GLOPT_NO_ARG, OPT_DEBUG, 0},
+      {"disable-audio", GLOPT_NO_ARG, OPT_DISABLE_AUDIO, 0},
+      {"auto-connect", GLOPT_NO_ARG, OPT_AUTO_CONNECT, 0},
+      {"card-preview", GLOPT_NO_ARG, OPT_CARD_PREVIEW, 0},
+      {"log-file", GLOPT_REQUIRED_ARG, OPT_LOG_FILE, 0},
+      {"disable-registry-browser", GLOPT_NO_ARG, OPT_DISABLE_REGISTRY_BROWSER, 0},
+      {"discovery-port", GLOPT_REQUIRED_ARG, OPT_CLIENT_DISCOVERY_PORT, 0},
+      {NULL, 0, 0, 0}};
 
   glopt_parser_t parser;
   glopt_init(&parser, options);

@@ -167,7 +167,7 @@ typedef struct PendingClient_t {
   bool ready_to_join; /* the header and the claim below have been read */
   unsigned char claim[RECONNECT_TOKEN_LEN];
   const struct BotProc_t *bot; /* the bot whose token this was, or NULL */
-  uint32_t deadline; /* dc_get_ticks() value past which the connection is closed */
+  uint32_t deadline;           /* dc_get_ticks() value past which the connection is closed */
 } PendingClient_t;
 
 typedef struct {
