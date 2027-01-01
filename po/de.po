@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: dealers-choice\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 06:17-0600\n"
+"POT-Creation-Date: 2027-01-01 11:34-0600\n"
 "PO-Revision-Date: 2026-12-30 06:19-0600\n"
 "Last-Translator: Andy <andy@prometheus.localhost.localdomain>\n"
 "Language-Team: German <translation-team-de@lists.sourceforge.net>\n"
@@ -86,12 +86,6 @@ msgstr "%s gewinnt %u (%s)"
 #, c-format
 msgid "%s brings in for %u"
 msgstr "%s zahlt das Bring-in: %u"
-
-#. TRANSLATORS: The "ante" is what each player pays before a hand starts.
-#: src/game/game.c:190
-#, c-format
-msgid "%s antes %u"
-msgstr "%s setzt Ante: %u"
 
 #: src/game/game.c:189
 #, c-format
@@ -169,99 +163,108 @@ msgstr "Royal Flush"
 msgid "Sound off"
 msgstr "Ton aus"
 
-#: src/ui/client.c:268 src/ui/graphics.c:152
+#: src/ui/client.c:277 src/ui/graphics.c:152
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: src/ui/client.c:274 src/ui/client.c:289
+#: src/ui/client.c:283 src/ui/client.c:298
 #, c-format
 msgid "Attempting connection to: %s... (%d/%d)"
 msgstr "Verbindung zu %s wird aufgebaut... (%d/%d)"
 
-#: src/ui/game_logic.c:307 src/ui/menus.c:1078
+#: src/ui/game_logic.c:322 src/ui/hotkey_table.c:39
 msgid "Check"
 msgstr "Checken"
 
-#: src/ui/game_logic.c:307
+#: src/ui/game_logic.c:322
 msgid "checked"
 msgstr "checkt"
 
-#: src/ui/game_logic.c:307 src/ui/menus.c:1079
+#: src/ui/game_logic.c:322 src/ui/hotkey_table.c:40
 msgid "Bet"
 msgstr "Setzen"
 
-#: src/ui/game_logic.c:307
+#: src/ui/game_logic.c:322
 msgid "bet"
 msgstr "setzt"
 
-#: src/ui/game_logic.c:308 src/ui/menus.c:1080
+#: src/ui/game_logic.c:323 src/ui/hotkey_table.c:41
 msgid "Fold"
 msgstr "Aufgeben"
 
-#: src/ui/game_logic.c:308
+#: src/ui/game_logic.c:323
 msgid "folded"
 msgstr "gibt auf"
 
-#: src/ui/game_logic.c:308 src/ui/menus.c:1081
+#. call shares "c" with check and complete shares "r" with raise; this is
+#. * safe because the betting modes that offer each pair are mutually
+#. * exclusive in game_logic.c.  Keep in sync with src/dc_config.c.
+#: src/ui/game_logic.c:323 src/ui/hotkey_table.c:45
 msgid "Call"
 msgstr "Mitgehen"
 
-#: src/ui/game_logic.c:308
+#: src/ui/game_logic.c:323
 msgid "called"
 msgstr "geht mit"
 
-#: src/ui/game_logic.c:309 src/ui/menus.c:1082
+#: src/ui/game_logic.c:324 src/ui/hotkey_table.c:46
 msgid "Raise"
 msgstr "Erhöhen"
 
-#: src/ui/game_logic.c:309
+#: src/ui/game_logic.c:324
 msgid "raised"
 msgstr "erhöht um"
 
-#: src/ui/game_logic.c:309 src/ui/menus.c:1083
+#: src/ui/game_logic.c:324 src/ui/hotkey_table.c:47
 msgid "Complete"
 msgstr "Ergänzen"
 
-#: src/ui/game_logic.c:309
+#: src/ui/game_logic.c:324
 msgid "completed"
 msgstr "ergänzt auf"
 
-#: src/ui/game_logic.c:310 src/ui/menus.c:1084
+#: src/ui/game_logic.c:325 src/ui/hotkey_table.c:48
 msgid "Discard"
 msgstr "Ablegen"
 
-#: src/ui/game_logic.c:310
+#: src/ui/game_logic.c:325
 msgid "drew"
 msgstr "tauscht"
 
-#: src/ui/game_logic.c:691 src/ui/game_select.c:243
+#: src/ui/game_logic.c:873 src/ui/game_select.c:249
 msgid "Kick"
 msgstr "Entfernen"
 
-#: src/ui/game_logic.c:693 src/ui/game_select.c:245
+#: src/ui/game_logic.c:875 src/ui/game_select.c:251
 msgid "Ban"
 msgstr "Sperren"
 
-#: src/ui/game_logic.c:695 src/ui/game_select.c:252
+#: src/ui/game_logic.c:877 src/ui/game_select.c:258
 msgid "Add bot"
 msgstr "Bot hinzufügen"
 
-#: src/ui/game_logic.c:717 src/ui/game_select.c:74 src/ui/game_select.c:177
+#: src/ui/game_logic.c:899 src/ui/game_select.c:74 src/ui/game_select.c:176
 msgid "Deuces Wild"
 msgstr "Zweien sind Joker"
 
-#: src/ui/game_logic.c:757
+#: src/ui/game_logic.c:941
 msgid "Open"
 msgstr "Frei"
 
-#: src/ui/game_logic.c:1494
+#. TRANSLATORS: The "ante" is what each player pays before a hand starts.
+#: src/ui/game_logic.c:1056
+#, c-format
+msgid "%s antes %u"
+msgstr "%s setzt Ante: %u"
+
+#: src/ui/game_logic.c:1688
 #, c-format
 msgid "You may only discard a maximum of %d cards"
 msgstr "Du darfst höchstens %d Karten ablegen"
 
 #. TRANSLATORS: Shown in place of a poker hand name ("Pair", "Flush") when
 #. the player has folded or has not seen any of their cards yet.
-#: src/ui/game_logic.c:1611
+#: src/ui/game_logic.c:1807
 msgid "No hand"
 msgstr "Kein Blatt"
 
@@ -287,42 +290,44 @@ msgstr "Gemeinschaftskarten"
 msgid "Showdown"
 msgstr "Showdown"
 
-#: src/ui/game_select.c:177
+#. Present Deuces Wild as a modifier: a "Wild card:" label beside the toggle,
+#. the two centered as one unit below the variant columns. If the server makes
+#. deuces wild there is nothing to toggle, and the label says so alone.
+#: src/ui/game_select.c:176
 msgid "Wild card:"
 msgstr "Joker:"
 
-#: src/ui/game_select.c:201 src/ui/menus.c:204
+#: src/ui/game_select.c:202 src/ui/menus.c:204
 msgid "Players"
 msgstr "Spieler"
 
-#. TRANSLATORS: Column heading in the lobby: how many coins each player has.
 #: src/ui/game_select.c:207
 msgid "Coins"
 msgstr "Münzen"
 
-#: src/ui/game_select.c:205
+#: src/ui/game_select.c:211
 msgid "Dealer"
 msgstr "Geber"
 
-#: src/ui/game_select.c:209 src/ui/menus.c:205
+#: src/ui/game_select.c:215 src/ui/menus.c:205
 msgid "Ping"
 msgstr "Ping"
 
-#: src/ui/game_select.c:213 src/ui/menus.c:463
+#: src/ui/game_select.c:219 src/ui/menus.c:468
 #, c-format
 msgid "Version %s"
 msgstr "Version %s"
 
-#: src/ui/game_select.c:230
+#: src/ui/game_select.c:236
 msgid "Waiting for more players..."
 msgstr "Warten auf weitere Spieler..."
 
-#: src/ui/game_select.c:236
+#: src/ui/game_select.c:242
 msgid "Waiting for dealer to select game..."
 msgstr "Der Geber wählt ein Spiel..."
 
 #. Show dealing screen immediately after click
-#: src/ui/game_select.c:659
+#: src/ui/game_select.c:672
 msgid "Dealing..."
 msgstr "Karten werden ausgeteilt..."
 
@@ -365,9 +370,6 @@ msgstr "Setzen (die Wettrunde eröffnen)"
 msgid "Fold (give up the hand)"
 msgstr "Aufgeben (das Blatt weglegen)"
 
-#. call shares "c" with check and complete shares "r" with raise; this is
-#. * safe because the betting modes that offer each pair are mutually
-#. * exclusive in game_logic.c.  Keep in sync with src/dc_config.c.
 #: src/ui/hotkey_table.c:45
 msgid "Call (match the current bet)"
 msgstr "Mitgehen (den aktuellen Einsatz bezahlen)"
@@ -385,8 +387,16 @@ msgid "Discard (draw new cards)"
 msgstr "Ablegen (neue Karten ziehen)"
 
 #: src/ui/hotkey_table.c:49
+msgid "Best hand"
+msgstr "Bestes Blatt"
+
+#: src/ui/hotkey_table.c:49
 msgid "Show your current best hand"
 msgstr "Dein aktuell bestes Blatt anzeigen"
+
+#: src/ui/hotkey_table.c:50
+msgid "Sound on/off"
+msgstr "Ton ein/aus"
 
 #: src/ui/hotkey_table.c:50
 msgid "Turn the sound off or on"
@@ -433,168 +443,158 @@ msgstr "IP"
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/menus.c:204
+#: src/ui/menus.c:205
 msgid "Uptime (days)"
 msgstr "Laufzeit (Tage)"
 
-#: src/ui/menus.c:205 src/ui/menus.c:320
+#: src/ui/menus.c:205 src/ui/menus.c:322
 msgid "Connect"
 msgstr "Verbinden"
 
-#: src/ui/menus.c:293
+#: src/ui/menus.c:295
 msgid "The server is full."
 msgstr "Der Server ist voll."
 
-#: src/ui/menus.c:295
+#: src/ui/menus.c:297
 msgid "You are banned from this server."
 msgstr "Du bist auf diesem Server gesperrt."
 
-#: src/ui/menus.c:297
+#: src/ui/menus.c:299
 msgid "You connected too many times. Wait a minute and try again."
 msgstr ""
 "Du hast dich zu oft verbunden. Warte eine Minute und versuche es erneut."
 
-#: src/ui/menus.c:299
+#: src/ui/menus.c:301
 msgid "There are too many connections from your address."
 msgstr "Von deiner Adresse gibt es zu viele Verbindungen."
 
-#: src/ui/menus.c:301
+#: src/ui/menus.c:303
 msgid "You were kicked by an admin."
 msgstr "Ein Admin hat dich entfernt."
 
-#: src/ui/menus.c:303
+#: src/ui/menus.c:305
 msgid "You were disconnected because you ran out of time too often."
 msgstr "Du wurdest getrennt, weil deine Zeit zu oft abgelaufen ist."
 
-#: src/ui/menus.c:305
+#: src/ui/menus.c:307
 msgid "The connection to the server was lost."
 msgstr "Die Verbindung zum Server ist abgebrochen."
 
-#: src/ui/menus.c:307
+#: src/ui/menus.c:309
 msgid "Could not connect to the server."
 msgstr "Verbindung zum Server nicht möglich."
 
-#: src/ui/menus.c:309
+#: src/ui/menus.c:311
 msgid "The server uses a different protocol version."
 msgstr "Der Server verwendet eine andere Protokollversion."
 
-#: src/ui/menus.c:313
+#: src/ui/menus.c:315
 msgid "The server closed the connection before you could join."
 msgstr "Der Server hat die Verbindung getrennt, bevor du beitreten konntest."
 
-#: src/ui/menus.c:322 src/ui/menus.c:1751
+#: src/ui/menus.c:324 src/ui/menus.c:1755
 msgid "Settings"
 msgstr "Einstellungen"
 
-#. Manual-entry table (settings style): a dark panel with a "nick" row and a
-#. "host" + "port" row. Light labels read on the dark panel.
-#: src/ui/menus.c:344
+#: src/ui/menus.c:347
 msgid "nick:"
 msgstr "Name:"
 
-#: src/ui/menus.c:345
+#: src/ui/menus.c:349
 msgid "host:"
 msgstr "Server:"
 
-#: src/ui/menus.c:346
+#: src/ui/menus.c:351
 msgid "port:"
 msgstr "Port:"
 
-#: src/ui/menus.c:413 src/ui/menus.c:1271 src/ui/menus.c:1713
+#: src/ui/menus.c:418 src/ui/menus.c:1273 src/ui/menus.c:1717
 msgid "Save"
 msgstr "Speichern"
 
-#: src/ui/menus.c:423 src/ui/menus.c:1273 src/ui/menus.c:1723
+#: src/ui/menus.c:428 src/ui/menus.c:1275 src/ui/menus.c:1727
 msgid "Load Defaults"
 msgstr "Standard laden"
 
-#: src/ui/menus.c:491
+#: src/ui/menus.c:495
 msgid "The registry in Settings is not valid."
 msgstr "Die Registry in den Einstellungen ist ungültig."
 
-#: src/ui/menus.c:504
+#: src/ui/menus.c:508
 msgid "Servers on LAN"
 msgstr "Server im LAN"
 
-#: src/ui/menus.c:570
+#: src/ui/menus.c:574
 msgid "Internet servers"
 msgstr "Server im Internet"
 
-#: src/ui/menus.c:1070
+#: src/ui/menus.c:1080
 msgid "Language"
 msgstr "Sprache"
 
-#: src/ui/menus.c:1071
+#: src/ui/menus.c:1081
 msgid "Sound volume"
 msgstr "Lautstärke"
 
-#: src/ui/menus.c:1072
+#: src/ui/menus.c:1082
 msgid "Sound on your turn"
 msgstr "Ton, wenn du dran bist"
 
-#: src/ui/menus.c:1073
+#: src/ui/menus.c:1083
 msgid "Connection attempts"
 msgstr "Verbindungsversuche"
 
-#: src/ui/menus.c:1074
+#: src/ui/menus.c:1084
 msgid "Password"
 msgstr "Passwort"
 
 #. TRANSLATORS: The address of a service that lists internet servers.
-#: src/ui/menus.c:1076
+#: src/ui/menus.c:1086
 msgid "Server registry"
 msgstr "Server-Registry"
 
-#: src/ui/menus.c:1077
+#: src/ui/menus.c:1087
 msgid "LAN discovery port"
 msgstr "Port für LAN-Suche"
 
-#: src/ui/menus.c:1085
-msgid "Best hand"
-msgstr "Bestes Blatt"
-
-#: src/ui/menus.c:1086
-msgid "Sound on/off"
-msgstr "Ton ein/aus"
-
-#: src/ui/menus.c:1256 src/ui/menus.c:1695
+#: src/ui/menus.c:1258 src/ui/menus.c:1699
 msgid "Prev"
 msgstr "Zurück"
 
-#: src/ui/menus.c:1258 src/ui/menus.c:1697
+#: src/ui/menus.c:1260 src/ui/menus.c:1701
 msgid "Next"
 msgstr "Weiter"
 
 #. Hint above the table (registered so it auto-renders/destroys).
-#: src/ui/menus.c:1293 src/ui/menus.c:1425
+#: src/ui/menus.c:1295 src/ui/menus.c:1427
 msgid "Click an action, then press a key"
 msgstr "Klicke auf eine Aktion und drücke dann eine Taste"
 
-#: src/ui/menus.c:1302 src/ui/menus.c:1662
+#: src/ui/menus.c:1304 src/ui/menus.c:1665
 msgid "Hotkeys"
 msgstr "Tastenkürzel"
 
-#: src/ui/menus.c:1340
+#: src/ui/menus.c:1342
 msgid "That key is reserved - pick another"
 msgstr "Diese Taste ist reserviert - wähle eine andere"
 
-#: src/ui/menus.c:1369
+#: src/ui/menus.c:1371
 msgid "That key is already used - pick another"
 msgstr "Diese Taste ist schon belegt - wähle eine andere"
 
-#: src/ui/menus.c:1404
+#: src/ui/menus.c:1406
 msgid "Defaults restored"
 msgstr "Standardwerte wiederhergestellt"
 
-#: src/ui/menus.c:1423
+#: src/ui/menus.c:1425
 msgid "press a key..."
 msgstr "Taste drücken..."
 
-#: src/ui/menus.c:1476 src/ui/menus.c:2012
+#: src/ui/menus.c:1478 src/ui/menus.c:2017
 #, c-format
 msgid "Page %d / %d"
 msgstr "Seite %d / %d"
 
-#: src/ui/menus.c:1665
+#: src/ui/menus.c:1669
 msgid "Edit"
 msgstr "Ändern"

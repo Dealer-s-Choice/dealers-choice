@@ -1,4 +1,6 @@
-- (in-progress)
+2027-01-01
+
+- dealers-choice 0.0.16:
   * Bump protocol version to 11 (incompatible with earlier releases)
   + Redesigned menus: connect, lobby, settings and hotkeys screens
   + New poker variant: 5-card triple draw
