@@ -295,6 +295,11 @@ msgstr "Jolly:"
 msgid "Players"
 msgstr "Giocatori"
 
+#. TRANSLATORS: Column heading in the lobby: how many coins each player has.
+#: src/ui/game_select.c:207
+msgid "Coins"
+msgstr "Monete"
+
 #: src/ui/game_select.c:205
 msgid "Dealer"
 msgstr "Mazziere"

@@ -31,6 +31,7 @@
  * client_internal.h. */
 
 #include <canfigger.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -192,12 +193,19 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
   DealerWidget_t *dealer_widgets[MAX_PLAYERS] = {0};
   int8_t selected_nick = -1;
   PingWidget_t *ping_widgets[MAX_PLAYERS] = {0};
+  TextWidget_t *coins_widgets[MAX_PLAYERS] = {0};
+  int32_t shown_coins[MAX_PLAYERS] = {0};
   UITable_t table = {0};
   bool table_needs_rebuild = true;
 
   TextWidget_t *connected_tw =
       text_widget_create(_("Players"), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
   ui_register(&registry, &connected_tw->base);
+
+  // TRANSLATORS: Column heading in the lobby: how many coins each player has.
+  TextWidget_t *coins_label_tw =
+      text_widget_create(_("Coins"), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
+  ui_register(&registry, &coins_label_tw->base);
 
   TextWidget_t *dealer_label_tw =
       text_widget_create(_("Dealer"), font->fonts[FONT_DEFAULT_BOLD], DC_TEXT_ON_DARK);
@@ -338,25 +346,13 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
     detect_player_changes(game_state, was_connected, joined, left);
     for (int i = 0; i < MAX_PLAYERS; i++) {
       if (left[i]) {
-        if (nick_widgets[i]) {
-          ui_unregister(&registry, &nick_widgets[i]->base);
-          ui_widget_destroy(&nick_widgets[i]->base);
-          nick_widgets[i] = NULL;
-        }
+        UI_REMOVE(&registry, nick_widgets[i]);
         if (selected_nick == i)
           selected_nick = -1;
 
-        if (dealer_widgets[i]) {
-          ui_unregister(&registry, &dealer_widgets[i]->base);
-          ui_widget_destroy(&dealer_widgets[i]->base);
-          dealer_widgets[i] = NULL;
-        }
-
-        if (ping_widgets[i]) {
-          ui_unregister(&registry, &ping_widgets[i]->base);
-          ui_widget_destroy(&ping_widgets[i]->base);
-          ping_widgets[i] = NULL;
-        }
+        UI_REMOVE(&registry, dealer_widgets[i]);
+        UI_REMOVE(&registry, ping_widgets[i]);
+        UI_REMOVE(&registry, coins_widgets[i]);
       }
       if (joined[i] || left[i])
         table_needs_rebuild = true;
@@ -376,10 +372,11 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
 
     // printf("game_state is connected %d\n", game_state->player[i].is_connected);
     if (table_needs_rebuild) {
-      ui_table_begin(&table, g_viewport.w / 10, g_viewport.h / 2, 3);
+      ui_table_begin(&table, g_viewport.w / 10, g_viewport.h / 2, 4);
       ui_table_add(&table, 0, 0, &connected_tw->base);
-      ui_table_add(&table, 0, 1, &dealer_label_tw->base);
-      ui_table_add(&table, 0, 2, &ping_label_tw->base);
+      ui_table_add(&table, 0, 1, &coins_label_tw->base);
+      ui_table_add(&table, 0, 2, &dealer_label_tw->base);
+      ui_table_add(&table, 0, 3, &ping_label_tw->base);
 
       Player_t *client = &game_state->player[my_id];
       Player_t *start = client;
@@ -398,6 +395,13 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
           ui_register(&registry, &nick_widgets[id]->base);
         }
 
+        /* coins: the amount is filled in below, where changes are followed */
+        if (!coins_widgets[id]) {
+          coins_widgets[id] = text_widget_create("0", font->fonts[FONT_BOLD], DC_TEXT_ON_DARK);
+          ui_register(&registry, &coins_widgets[id]->base);
+          shown_coins[id] = 0;
+        }
+
         /* dealer indicator */
         if (!dealer_widgets[id]) {
           dealer_widgets[id] = dealer_widget_create(game_state->dealer_id == id);
@@ -413,8 +417,9 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
 
         /* table */
         ui_table_add(&table, row, 0, &nick_widgets[id]->base);
-        ui_table_add(&table, row, 1, &dealer_widgets[id]->base);
-        ui_table_add(&table, row, 2, &ping_widgets[id]->base);
+        ui_table_add(&table, row, 1, &coins_widgets[id]->base);
+        ui_table_add(&table, row, 2, &dealer_widgets[id]->base);
+        ui_table_add(&table, row, 3, &ping_widgets[id]->base);
 
         row++;
         n_clients++;
@@ -432,6 +437,16 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
       ping_widget_update(ping_widgets[i], client_state->ping_times[i]);
       if (ping_widgets[i]->base.rect.w != old_w)
         table.dirty = true;
+    }
+
+    for (int i = 0; i < MAX_PLAYERS; i++) {
+      if (!coins_widgets[i] || shown_coins[i] == game_state->player[i].coins)
+        continue;
+      shown_coins[i] = game_state->player[i].coins;
+      char coins_str[24];
+      snprintf(coins_str, sizeof coins_str, "%" PRId32, shown_coins[i]);
+      text_widget_set_text(coins_widgets[i], coins_str);
+      table.dirty = true;
     }
 
     for (int i = 0; i < MAX_PLAYERS; i++) {
@@ -479,8 +494,9 @@ EGameSelResult_t handle_game_selection(const PlayerConfig_t *player_config,
          name lengths join and leave. Widths are sized for the SIZEOF_NICK cap. */
       table.col_align[0] = 1; /* Players column: left-justified */
       table.col_width[0] = 300;
-      table.col_width[1] = 120;
+      table.col_width[1] = 200;
       table.col_width[2] = 120;
+      table.col_width[3] = 120;
       ui_table_layout(&table);
       table.dirty = false;
       table_needs_rebuild = false;

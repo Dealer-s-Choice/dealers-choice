@@ -1112,21 +1112,9 @@ EGameLogicResult_t handle_game_logic(const PlayerConfig_t *player_config,
       if (left[id]) {
         if (selected_nick == id)
           selected_nick = -1;
-        if (game_nick_widgets[id]) {
-          ui_unregister(&registry, &game_nick_widgets[id]->base);
-          ui_widget_destroy(&game_nick_widgets[id]->base);
-          game_nick_widgets[id] = NULL;
-        }
-        if (game_coin_widgets[id]) {
-          ui_unregister(&registry, &game_coin_widgets[id]->base);
-          ui_widget_destroy(&game_coin_widgets[id]->base);
-          game_coin_widgets[id] = NULL;
-        }
-        if (game_coins_tw[id]) {
-          ui_unregister(&registry, &game_coins_tw[id]->base);
-          ui_widget_destroy(&game_coins_tw[id]->base);
-          game_coins_tw[id] = NULL;
-        }
+        UI_REMOVE(&registry, game_nick_widgets[id]);
+        UI_REMOVE(&registry, game_coin_widgets[id]);
+        UI_REMOVE(&registry, game_coins_tw[id]);
       }
       if (!game_state->player[id].is_connected || game_nick_widgets[id])
         continue;

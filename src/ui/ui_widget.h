@@ -67,6 +67,18 @@ void ui_register(UIRegistry_t *reg, UIWidget_t *w);
 
 void ui_unregister(UIRegistry_t *reg, UIWidget_t *w);
 
+/* Unregister and destroy a widget, then clear the pointer to it. Does nothing if
+ * the pointer is NULL. A macro because every widget type has its own pointer type;
+ * widget is evaluated more than once. */
+#define UI_REMOVE(reg, widget)                                                                     \
+  do {                                                                                             \
+    if (widget) {                                                                                  \
+      ui_unregister((reg), &(widget)->base);                                                       \
+      ui_widget_destroy(&(widget)->base);                                                          \
+      (widget) = NULL;                                                                             \
+    }                                                                                              \
+  } while (0)
+
 void ui_destroy_all(UIRegistry_t *reg);
 
 void ui_render_all(UIRegistry_t *reg);
