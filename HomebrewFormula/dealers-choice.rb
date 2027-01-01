@@ -10,12 +10,10 @@ class DealersChoice < Formula
   desc "Casual multiplayer online poker game"
   homepage "https://dealer-s-choice.github.io/"
   # The release asset, not the tag archive: meson dist bundles the subprojects.
-  url "https://github.com/Dealer-s-Choice/dealers_choice/releases/download/v0.0.15/dealers-choice-0.0.15.tar.xz"
-  sha256 "c8c7030d281c0e8f14faf7473478f366ad2f22391f05f9f7deaa33066df39b89"
+  url "https://github.com/Dealer-s-Choice/dealers-choice/releases/download/v0.0.16/dealers-choice-0.0.16.tar.xz"
+  sha256 "f65071c2280fca7d514f9d3655cc9e2174259b68d9f889ddd877876d579a6af6"
   license "MIT"
-  # No head spec yet: trunk needs canfigger >= 0.3.3 and homebrew-core has
-  # 0.3.2, while std_meson_args blocks the wrap fallback. Add it back once
-  # canfigger 0.3.3 is in homebrew-core.
+  head "https://github.com/Dealer-s-Choice/dealers-choice.git", branch: "trunk"
 
   depends_on "meson" => :build
   depends_on "ninja" => :build
