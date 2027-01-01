@@ -48,6 +48,8 @@
   * bugfix: client froze on leaving a game if sound was suspended or its server
     had stopped
   * bugfix: client quit on a damaged coin image
+  * bugfix: desktop menu entry opened a terminal window, and offered the game
+    for opening unknown files
   * bugfix: empty or too large number in Settings could close the game
   * bugfix: new setting could damage the last line of a player.conf without a
     final newline
