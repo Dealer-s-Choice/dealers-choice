@@ -1,5 +1,6 @@
 #include "ui_widget.h"
 #include "graphics.h"
+#include "util.h"
 
 void ui_widget_render(UIWidget_t *w) {
   if (!w)
@@ -90,8 +91,10 @@ void ui_table_begin(UITable_t *t, int x, int y, int cols) {
 }
 
 void ui_table_add(UITable_t *t, int row, int col, UIWidget_t *w) {
-  if (row < 0 || row >= UI_TABLE_MAX_ROWS || col < 0 || col >= UI_TABLE_MAX_COLS)
+  if (row < 0 || row >= UI_TABLE_MAX_ROWS || col < 0 || col >= UI_TABLE_MAX_COLS) {
+    dc_log(DC_LOG_ERROR, "ui_table_add: no cell at row %d, column %d", row, col);
     return;
+  }
 
   t->cells[row][col] = w;
 
