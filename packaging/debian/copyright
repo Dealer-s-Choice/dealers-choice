@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: dealers-choice
 Upstream-Contact: Andy Alt <arch_stanton5995@proton.me>
-Source: https://github.com/Dealer-s-Choice/dealers_choice
+Source: https://github.com/Dealer-s-Choice/dealers-choice
 
 Files: *
 Copyright: Dealer's Choice contributors
@@ -58,6 +58,10 @@ Files: subprojects/pcg/*
 Copyright: 2014 Melissa O'Neill
 License: Apache-2.0
 
+Files: src/gettext.h
+Copyright: 1995-2024 Free Software Foundation, Inc.
+License: LGPL-2.1+
+
 Files: src/pokeval/* src/deckhandler/* subprojects/canfigger/*
 Copyright: Andy Alt
 License: MIT
@@ -79,6 +83,9 @@ License: CC0-1.0
 
 License: Apache-2.0
  On Debian systems, see /usr/share/common-licenses/Apache-2.0.
+
+License: LGPL-2.1+
+ On Debian systems, see /usr/share/common-licenses/LGPL-2.1.
 
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a

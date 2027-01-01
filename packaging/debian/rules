@@ -4,11 +4,10 @@
 
 override_dh_auto_configure:
 	dh_auto_configure -- \
-		--buildtype=release \
-		--wrap-mode forcefallback \
-		--prefix=/usr \
+		--wrap-mode=nofallback \
+		--force-fallback-for=miniaudio \
 		--bindir=games \
-		-Dstrip=true\
-		-Db_sanitize=none \
-		-Db_pie=true \
 		-Db_lto=true
+
+execute_after_dh_install:
+	rm debian/dealers-choice/usr/share/dealers-choice/server.conf

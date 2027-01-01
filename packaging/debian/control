@@ -4,6 +4,10 @@ Priority: optional
 Maintainer: Andy Alt <arch_stanton5995@proton.me>
 Build-Depends: debhelper-compat (= 13),
                gettext,
+               libcanfigger-dev (>= 0.3.3),
+# Not used directly: without it, OBS cannot choose a JPEG library for Debian 13
+               libjpeg-dev,
+               libpcg-c-dev,
                libprotobuf-c-dev,
                libsdl2-dev,
                libsdl2-image-dev,
@@ -11,7 +15,7 @@ Build-Depends: debhelper-compat (= 13),
                libsodium-dev,
                meson (>= 0.61.0),
                ninja-build,
-               pkg-config
+               pkgconf
 Standards-Version: 4.6.2
 Homepage: https://dealer-s-choice.github.io/
 Rules-Requires-Root: no
@@ -19,7 +23,17 @@ Rules-Requires-Root: no
 Package: dealers-choice
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: Networked multiplayer poker game supporting draw, stud,
- and community-card variants, including Texas Hold'em and Omaha,
- with optional wild cards. The deal rotates around the table, and
- the dealer chooses the game before each hand.
+Recommends: dealers-choice-server
+Description: Networked multiplayer poker game
+ Dealer's Choice has draw, stud and community-card games, including
+ Texas Hold'em and Omaha, with optional wild cards. The deal rotates
+ around the table, and the dealer chooses the game before each hand.
+
+Package: dealers-choice-server
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Breaks: dealers-choice (<< 0.0.16-2~)
+Replaces: dealers-choice (<< 0.0.16-2~)
+Description: Server for the Dealer's Choice poker game
+ Players connect to it over a network. It needs no graphics, sound or
+ display, and can add computer players to the table.

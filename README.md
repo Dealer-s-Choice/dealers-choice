@@ -142,7 +142,8 @@ See [docs/TRANSLATE.md](docs/TRANSLATE.md)
 
 | System | How to install |
 |---|---|
-| Linux | AppImage, `.deb` or Flatpak from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) |
+| Debian 13, Ubuntu 24.04 and 26.04 | [`apt`](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/INSTALL.md#debian-and-ubuntu) |
+| Other Linux systems | AppImage or Flatpak from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) |
 | Windows | `setup.exe` from the [Releases page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest) |
 | macOS | [Homebrew](https://github.com/Dealer-s-Choice/dealers-choice/blob/trunk/INSTALL.md#macos) |
 

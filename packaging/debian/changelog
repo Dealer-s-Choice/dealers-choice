@@ -1,23 +1,99 @@
-dealers-choice (0.0.16) unstable; urgency=medium
+dealers-choice (0.0.16-2) unstable; urgency=medium
 
-  * New upstream release.
+  * Split the server into its own package, dealers-choice-server
 
- -- Andy Alt <arch_stanton5995@proton.me>  Fri, 01 Jan 2027 00:00:00 +0000
+ -- Andy Alt <arch_stanton5995@proton.me>  Fri, 01 Jan 2027 14:37:14 -0600
 
-dealers-choice (0.0.15) unstable; urgency=medium
+dealers-choice (0.0.16-1) unstable; urgency=medium
 
-  * New upstream release.
+  * New upstream release
+  * Bump protocol version to 11 (incompatible with earlier releases)
+  * Redesigned menus: connect, lobby, settings and hotkeys screens
+  * New poker variant: 5-card triple draw
+  * LAN game discovery: list of local servers on the connect screen, with a
+    connect button and ping
+  * Seat and chips kept after a lost connection or closed game; rejoin with the
+    same name, unless a new player needed the seat or the server stopped
+  * Reason shown for a failed join or a disconnection
+  * Each player's coins shown in the lobby
+  * Pick discards with the mouse or keys 1-5, even before your turn
+  * Selected cards easier to see: raised, with a brighter border
+  * Amount owed to call shown next to the bet amount
+  * Rank of your current hand shown in the lower-right corner (toggle: "h")
+  * Stud games: card-back strip on the cards your opponents cannot see
+  * Antes shown in the message window
+  * Coins fly to the pot from the player who pays
+  * Key to turn the sound off and on during a game (default "m")
+  * F1: list of keys, on the connect screen, in the lobby and during a game
+  * "Load defaults" button on the Hotkeys screen
+  * Add and improve card backs
+  * Much lower CPU use without a hardware renderer (card backs and game name
+    not animated)
+  * "Add bot" button for admins, in the lobby and during a game
+  * Server option to start with bots: --bots, or "bots" in server.conf
+  * Bots give up their seat when a person wants to join a full table
+  * Bots now part of the server; dealers-choice-bot removed
+  * Separate server program: dealers-choice-server
+  * Server options --game-type (allow only one game) and --deuces-wild (whether
+    the dealer can choose wild deuces)
+  * Server option to turn off LAN discovery: --disable-lan-discovery, or
+    "lan_discovery = no" in server.conf
+  * Action timeouts add up across hands; repeated ones disconnect the player
+  * Allow commas in names and passwords in the config files
+  * bugfix: a hostile server could crash the client
+  * bugfix: client could use a huge amount of memory soon after joining a game
+  * bugfix: client quit on a failed or canceled connection
+  * bugfix: client could not join a server with two addresses if the first did
+    not answer
+  * bugfix: client did not start without a hardware renderer (classic SDL2)
+  * bugfix: client froze on leaving a game if sound was suspended or its server
+    had stopped
+  * bugfix: client quit on a damaged coin image
+  * bugfix: desktop menu entry opened a terminal window, and offered the game
+    for opening unknown files
+  * bugfix: empty or too large number in Settings could close the game
+  * bugfix: new setting could damage the last line of a player.conf without a
+    final newline
+  * bugfix: some key presses missed during a game
+  * bugfix: late click could count in the next betting round, or cost you your
+    draw and disconnect you
+  * bugfix: no game name or Deuces Wild status, and false face-down cards,
+    after joining a game in progress
+  * bugfix: draw count not shown when a player drew no cards
+  * bugfix: folded player's shading could cover cards on the table
+  * bugfix: some card-back patterns cut off in a small window
+  * bugfix: message panel background, turn timer and rounded corners missing in
+    a window smaller than 1920x1080, without a hardware renderer
+  * bugfix: message about the discard limit covered your cards
+  * bugfix: hand ended too early, or the wrong player won, when someone who
+    joined during the hand disconnected
+  * bugfix: betting round could end before everyone had a turn
+  * bugfix: players missed their draw if the first player to draw left
+  * bugfix: 7-card no peek: cards of a player who folded, left or was kicked
+    still had to be beaten
+  * bugfix: server hung if a player left just as a hand started
+  * bugfix: one lost connection could disconnect another player
+  * bugfix: kicking or banning a player on their turn stalled the table
+  * bugfix: admin lost their draw by kicking or banning someone during it, and
+    the player stayed
+  * bugfix: any player could kick or ban others with a modified client
+  * bugfix: banned player could rejoin with a modified client
+  * bugfix: connection limits also applied to players on the server's computer
+  * bugfix: server accepted bets and games not on its own lists
+  * bugfix: memory corruption in the server on a malformed draw request
+  * bugfix: out-of-bounds read in the server on a malformed lobby message
+  * bugfix: two out-of-bounds reads on a malformed network message
+  * bugfix: hostile server could corrupt memory in the client and bots
+  * bugfix: bots folded too often
+  * bugfix: bots bet as if they held three of a kind or better before all of
+    their cards were dealt
+  * bugfix: bots in Omaha folded to cards on the board as if another player
+    held them
+  * bugfix: bots quit California lowball when all 5 of their cards were bad
+  * Draft translations for all languages, Dutch added (machine-made;
+    corrections welcome)
+  * Player actions (checked, bet, folded, etc.) translated
+  * bugfix: action buttons, game names, server messages and other labels not
+    translated
 
- -- Andy Alt <arch_stanton5995@proton.me>  Mon, 15 Jun 2026 00:00:00 +0000
-
-dealers-choice (0.0.14) unstable; urgency=medium
-
-  * New upstream release.
-
- -- Andy Alt <arch_stanton5995@proton.me>  Mon, 08 Jun 2026 00:00:00 +0000
-
-dealers-choice (0.0.13) unstable; urgency=medium
-
-  * New upstream release.
-
- -- Andy Alt <arch_stanton5995@proton.me>  Fri, 24 Apr 2026 00:00:00 +0000
+ -- Andy Alt <arch_stanton5995@proton.me>  Fri, 01 Jan 2027 14:30:00 -0600

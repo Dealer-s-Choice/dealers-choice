@@ -1,4 +1,6 @@
 - (in-progress)
+  + Debian and Ubuntu: packages from an apt repository, instead of .deb files on
+    the Releases page
 
 2027-01-01
 

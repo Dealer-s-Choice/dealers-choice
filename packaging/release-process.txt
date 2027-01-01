@@ -31,6 +31,13 @@ test locally with simulated lag
   packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml. Otherwise the
   Flatpak is built with the old version.
 
+- Check for new versions of the libraries in the Flatpak manifest
+  (packaging/flatpak/io.github.dealer_s_choice.dealers-choice.yml), security
+  fixes above all: SDL2_image, SDL2_ttf, libsodium and protobuf-c. The Flatpak
+  runtime has a new version every August: change runtime-version in the manifest
+  and the image tag in .github/workflows/flatpak.yml. Then run the Flatpak
+  workflow by hand.
+
 - Run meson fmt and clang-format, in a commit of their own:
     meson fmt -eir
     git ls-files '*.c' '*.h' | xargs clang-format -i
@@ -43,7 +50,6 @@ test locally with simulated lag
 - Checkout release branch
 - Update ChangeLog: set the release date and version (replace "in progress")
 - Bump version in meson.build (remove -dev suffix)
-- Add the version to packaging/debian/changelog, with the same date
 - Update po and pot files:
     meson compile dealers-choice-pot
     ninja dealers-choice-update-po
@@ -66,7 +72,7 @@ test locally with simulated lag
   Take checksums for the packages only after this step.
 
 - Update packaging and make sure it builds with this tarball: PKGBUILD,
-  SlackBuild, openSUSE. Commit locally; publish after the GitHub release.
+  SlackBuild, openSUSE, Debian. Commit locally; publish after the GitHub release.
   Fix what this turns up on the release branch, then rebuild the tarball and
   update the checksums in all of them.
 - Update the screenshots before posting the release
@@ -78,7 +84,7 @@ test locally with simulated lag
 
     *Attach source tarball and sha256sum from meson-dist/*
 
-- The Windows, Debian, AppImage, Flatpak and Fil-C builds run automatically on the
+- The Windows, AppImage, Flatpak and Fil-C builds run automatically on the
   release tag and attach to the release -- no manual workflow_dispatch needed.
   Confirm they finished and the artifacts attached.
 
@@ -112,6 +118,20 @@ In the osc container, in the checkout of games/dealers-choice:
   one after the other: the tests use fixed ports.
 - After the GitHub release: compare the tarball's checksum with the release
   page, then commit and submit
+
+## Debian and Ubuntu
+
+The packages are built on OBS, in home:andy5995:packages, from packaging/debian.
+In the osc container, in that checkout:
+
+- Add the version to packaging/debian/changelog (X.Y.Z-1), with the same entries
+  as the openSUSE changelog
+- Name the release tarball dealers-choice_X.Y.Z.orig.tar.xz, copy packaging/debian
+  into the unpacked source as debian/, and run dpkg-source -b on it
+- Replace the .dsc, .orig.tar.xz and .debian.tar.xz, run osc addremove
+- osc build --clean Debian_13 x86_64 <the .dsc>
+- After the GitHub release: compare the tarball's checksum with the release page,
+  then commit. Install from the public address once OBS has published it.
 
 ## Slackbuild
 

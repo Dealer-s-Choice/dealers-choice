@@ -24,13 +24,34 @@ server. To run the server:
 
 ### Debian and Ubuntu
 
-Download the `.deb` package for your computer from the [Releases
-page](https://github.com/Dealer-s-Choice/dealers-choice/releases/latest): `amd64`
-for most PCs, or `arm64`. To install it:
+There are packages for Debian 13, Ubuntu 24.04 and Ubuntu 26.04, for 64-bit PCs and
+64-bit ARM. They come from a [package repository on the openSUSE Build
+Service](https://build.opensuse.org/project/show/home:andy5995:packages). Add it
+once, and `apt` also installs new versions of the game with your other updates.
+On other versions of Debian or Ubuntu, use the [AppImage](#appimage) or the
+[Flatpak](#flatpak).
+
+First choose your system. For Ubuntu, use `xUbuntu_24.04` or `xUbuntu_26.04` in
+place of `Debian_13`:
 
 ```sh
-sudo apt install ./dealers-choice_*.deb
+SYSTEM=Debian_13
 ```
+
+Then, in the same terminal:
+
+```sh
+URL=https://download.opensuse.org/repositories/home:/andy5995:/packages/$SYSTEM
+sudo apt install curl gpg
+sudo install -d /etc/apt/keyrings
+curl -fsSL $URL/Release.key | gpg --dearmor | sudo tee /etc/apt/keyrings/andy5995.gpg > /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/andy5995.gpg] $URL/ /" | sudo tee /etc/apt/sources.list.d/andy5995.list
+sudo apt update
+sudo apt install dealers-choice
+```
+
+This installs the game and the server. For a computer that only runs the server,
+install `dealers-choice-server` instead of `dealers-choice` in the last command.
 
 ### Flatpak
 
