@@ -25,10 +25,10 @@ jobs:
       matrix:
         include:
           - os: freebsd
-            version: '15.0'
+            version: '15.2'
             install: sudo pkg install -y git gettext libsodium meson ninja pkgconf protobuf-c python3 sdl2 sdl2_image sdl2_ttf
           - os: openbsd
-            version: '7.9'
+            version: '8.0'
             install: |
               echo https://cdn.openbsd.org/pub/OpenBSD | sudo tee /etc/installurl
               sudo pkg_add git gettext libsodium meson ninja pkgconf protobuf-c python3 sdl2 sdl2-image sdl2-ttf
