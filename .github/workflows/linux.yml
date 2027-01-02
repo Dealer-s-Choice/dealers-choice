@@ -76,6 +76,19 @@ jobs:
       run: meson compile -C _build
     - name: Test
       run: meson test --setup=Three_pass --no-stdsplit -v -C _build
+    # Run without meson, which would report a missing weston as skipped.
+    - name: Wayland test
+      if: matrix.name == 'asan'
+      run: |
+        sudo apt-get install --no-install-recommends -y weston libdecor-0-plugin-1-gtk
+        OUT_DIR=wayland-test scripts/wayland-test.sh _build
+    - name: Upload Wayland logs and screenshots
+      if: failure() && matrix.name == 'asan'
+      uses: actions/upload-artifact@v7
+      with:
+        name: wayland-test
+        path: wayland-test
+        if-no-files-found: ignore
 
   # The headless programs built with Fil-C, a memory-safe C compiler: a bad
   # memory access stops the test that made it. The image sets CC and holds the

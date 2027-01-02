@@ -294,6 +294,43 @@ defaults to 40; default tests are `test_raises test_check`.
 Do **not** run it under `tc netem` — DC_TEST's short timeouts make latency look
 like failures (see the netem section).
 
+### scripts/wayland-test.sh — the client on Wayland
+
+Plays two minutes of real hands with two graphical clients on Wayland, one on a
+1920x1080 screen and one on 1280x1024, and saves a screenshot of each. The
+windows are hidden, so it can run on an X11 desktop too.
+
+**You need `weston`**, with its headless backend, GL renderer and
+`weston-screenshooter`. On Arch they are all in the `weston` package; other
+systems may split them up. Without them the test is skipped.
+
+    meson test -C _build_asan --benchmark wayland
+    PLAY_S=30 meson test -C _build_asan --benchmark wayland   # only to see that it starts and joins
+
+The bots choose the games. To play only one, set `GAME_TYPE` to its number from
+`dealers-choice-server --list-games`. To repeat a failure, take the number from the
+last "Dealer selected game" line in `server.log`.
+
+A plain `meson test` leaves it out; `--benchmark` is what runs it. The logs and
+screenshots go to `tests/wayland-test/` in the build directory. The script also
+runs without meson: `scripts/wayland-test.sh [build directory]`.
+
+Run it after a change to how the window or renderer is created, to fullscreen, or
+to input handling, and after an SDL update. Most drawing changes (cards, colors,
+layout) do not need it.
+
+`PASS` means that the clients started on Wayland, were still playing in the last
+finished hand, did not crash and closed when asked. Look at the screenshots to see if the picture is right.
+
+The hidden screens have no mouse or keyboard. To test clicking, typing and
+fullscreen (F11), open Weston in a window and start the client in it from
+another terminal, in the build directory:
+
+    weston --socket=dc-manual --width=1600 --height=900
+    WAYLAND_DISPLAY=dc-manual SDL_VIDEODRIVER=wayland ./dealers-choice
+
+Weston does not show how the title bar looks on GNOME or KDE.
+
 ## Running the binaries directly
 
 When running binaries by hand (not via `meson test` / `game_logic.py`):

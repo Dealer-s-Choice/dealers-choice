@@ -289,3 +289,19 @@ test(
   timeout: 90,
   depends: [server_target, client_connect_exe],
 )
+
+# The client on Wayland. It takes two minutes and is seldom needed, so it is a
+# benchmark: a plain `meson test` leaves it out, and `--benchmark` runs it. The
+# script exits with 77 (skipped) if weston is not installed.
+if host_machine.system() == 'linux'
+  benchmark(
+    'wayland',
+    files('../scripts/wayland-test.sh'),
+    args: [meson.project_build_root()],
+    env: {
+      'OUT_DIR': meson.current_build_dir() / 'wayland-test',
+    },
+    timeout: 300,
+    depends: [exe_target, server_target],
+  )
+endif
