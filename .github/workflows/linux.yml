@@ -98,18 +98,12 @@ jobs:
     needs: sanitizers
     strategy:
       matrix:
-        name: [default]
-        os:
-          - ubuntu-24.04
-        cc:
-          - gcc
-          - clang
-        exclude:
-          - os: ubuntu-24.04
-            cc: gcc
         include:
           - name: dist-test
             os: ubuntu-22.04
+            cc: gcc
+          - name: default
+            os: ubuntu-26.04
             cc: gcc
           - name: Arch Linux
             os: ubuntu-latest
