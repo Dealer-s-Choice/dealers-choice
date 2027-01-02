@@ -46,7 +46,7 @@ Public domain (PD-user — own work by original uploader), via Wikimedia Commons
 ### Created by Dealer's Choice contributors
 
 * dealers-choice_logo.png
-* felt.png (drawn by `scripts/make_felt.py`)
+* felt.png (drawn by `scripts/make_felt.py`, a script by Claude Opus 5.6; modeled on the look of an earlier felt made from [a photo by Emmanuel Correia](https://www.pexels.com/photo/full-shot-of-grey-felt-14535314/))
 * suits/club.svg, suits/diamond.svg, suits/heart.svg, suits/spade.svg
 
 
