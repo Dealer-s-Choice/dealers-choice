@@ -53,7 +53,8 @@ export DEALERSCHOICE_DATADIR="$REPO/data"
 # draw the title bar leak at exit (issue 10). The link order check would reject stdbuf.
 export ASAN_OPTIONS="${ASAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1}:detect_leaks=0:verify_asan_link_order=0"
 export UBSAN_OPTIONS="${UBSAN_OPTIONS:-halt_on_error=1:abort_on_error=1:print_stacktrace=1}"
-CRASH="AddressSanitizer|UndefinedBehaviorSanitizer|ThreadSanitizer|runtime error:|assertion .*failed|filc safety error"
+# shellcheck source=scripts/_harness_common.sh
+. "$REPO/scripts/_harness_common.sh"   # DC_CRASH_PATTERN
 
 failed=0
 fail(){ echo "FAIL: $*"; failed=1; }
@@ -141,7 +142,7 @@ kill -0 "$SERVER" 2>/dev/null || fail "the server ended early"
 hands=$(grep -c "Coins after the hand" "$OUT_DIR/server.log")
 # GTK, which can draw the title bar, and its libraries log harmless complaints, such
 # as that a hidden screen has no keyboard.
-grep -iE "$CRASH" "$OUT_DIR"/server.log "$OUT_DIR"/client-*.log | grep -vE -e "-(CRITICAL|WARNING) \*\*" \
+grep -iE "$DC_CRASH_PATTERN" "$OUT_DIR"/server.log "$OUT_DIR"/client-*.log | grep -vE -e "-(CRITICAL|WARNING) \*\*" \
   && fail "crash or sanitizer report"
 
 echo "Hands finished: $hands. Logs and screenshots: $OUT_DIR"

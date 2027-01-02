@@ -1,12 +1,16 @@
 # Shared setup for the local-server bot harnesses
 # (run_bot_session.sh, disconnect_test.sh).  Source this from a bash
 # script; it defines a few functions and exports common runtime env.
+# soak.sh and wayland-test.sh use only DC_CRASH_PATTERN.
 #
 # Usage:
 #   . "$(dirname "$0")/_harness_common.sh"
 #   dc_locate_binaries           # sets REPO_ROOT, BUILD_DIR, SERVER
 #   dc_write_server_conf <path> <port>
 #   dc_export_runtime_env <out_dir>
+
+# A crash report in a log, for grep -iE.  glibc prints "Assertion `x' failed."
+DC_CRASH_PATTERN="AddressSanitizer|UndefinedBehaviorSanitizer|ThreadSanitizer|runtime error:|heap-use-after|stack-buffer|assertion .*failed|filc safety error"
 
 # Resolve the repo root and the server binary built under
 # _build_dealers_choice.  Aborts with a hint if the build is missing.
