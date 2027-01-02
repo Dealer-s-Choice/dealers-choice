@@ -39,6 +39,9 @@ Quick reminders (details in `tests/README.md`):
   `-Wformat-truncation` and the like).
 - After **server-side** changes, run a short `scripts/soak.sh` and judge it by
   the log (`DONE: all phases passed`), not the exit code.
+- After changes to **window creation, fullscreen, input or the SDL version**, run
+  `meson test -C <builddir> --benchmark wayland` (2 minutes; skipped without
+  `weston`). Not for ordinary drawing changes.
 
 ### Claude Code commands
 

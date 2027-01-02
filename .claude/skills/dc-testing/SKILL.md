@@ -296,6 +296,35 @@ Do not save and restore the viewport: with a logical size set,
 or two at all 333 window sizes tested on SDL 2.32.10, and at none on sdl2-compat
 2.32.76. Cut parts out with a clip rectangle.
 
+### Wayland
+
+`meson test -C <builddir> --benchmark wayland` (`scripts/wayland-test.sh`) plays two
+minutes of hands in hidden Weston sessions and saves screenshots; `tests/README.md`
+has the requirements (`weston`), the limits and the manual test. A plain `meson test`
+leaves it out. If it is skipped because `weston` is missing, tell the user which
+package to install; do not skip the test silently.
+
+Run it for changes to window or renderer creation, fullscreen, input handling or the
+SDL version. Skip it for ordinary drawing changes: the X11 steps above cover those.
+
+- **For mouse, keyboard and fullscreen, run Weston inside Xvfb** and drive it with
+  `xdotool`; the client still uses Wayland. Needs no more than the X11 steps above
+  plus `weston`. Clicking a field, typing and F11 both ways worked (2027-01-02):
+
+  ```sh
+  Xvfb :97 -screen 0 1600x900x24 &
+  env -u WAYLAND_DISPLAY DISPLAY=:97 weston --backend=x11 --socket=dc-in --no-config --idle-time=0 --width=1600 --height=900 &
+  env -u DISPLAY WAYLAND_DISPLAY=dc-in SDL_VIDEODRIVER=wayland ./dealers-choice --disable-audio &
+  DISPLAY=:97 xdotool mousemove X Y click 1       # X Y from a screenshot
+  DISPLAY=:97 import -window root /tmp/a.png
+  ```
+
+- **Nearly all of a leak report at exit comes from libdecor's title bar plugins** (issue
+  10). To check a new one, compare with `SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR=0`: that left
+  311 bytes on 2027-01-02, 128 of them from creating the renderer, the rest not traced.
+- **Close a client that a script started in the background with SIGTERM.** Bash makes
+  such a process ignore SIGINT, so the client looks as if it hangs on exit.
+
 ## Measuring the client's CPU use
 
 A figure means nothing without the game type, the card back, the build, the
